@@ -88,14 +88,17 @@ Status ElectricalSeries::initialize(const Spec& spec)
   }
   SizeArray elecTableDsetSize = ioPtr->getStorageObjectShape(idPath);
   SizeType numElectrodes = elecTableDsetSize.empty() ? 0 : elecTableDsetSize[0];
-  for (const auto& channel : spec.channelVector) {
-    if (channel.getGlobalIndex() >= numElectrodes) {
-      std::cerr << "ElectricalSeries::initialize electrode index "
-                << channel.getGlobalIndex()
-                << " is out of range. Number of electrodes: " << numElectrodes
-                << std::endl;
-      return Status::Failure;
-    }
+  auto outOfRange =
+      std::find_if(spec.channelVector.begin(),
+                   spec.channelVector.end(),
+                   [numElectrodes](const Channel& channel)
+                   { return channel.getGlobalIndex() >= numElectrodes; });
+  if (outOfRange != spec.channelVector.end()) {
+    std::cerr << "ElectricalSeries::initialize electrode index "
+              << outOfRange->getGlobalIndex()
+              << " is out of range. Number of electrodes: " << numElectrodes
+              << std::endl;
+    return Status::Failure;
   }
 
   // Initialize the TimeSeries
