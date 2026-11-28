@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <functional>
 #include <numeric>
 
 #include "nwb/ophys/PlaneSegmentation.hpp"
@@ -140,10 +142,10 @@ Status PlaneSegmentation::addImageMasks(const SizeType& numRois,
   }
   // Number of weights of a mask, i.e., the product of the mask shape
   const SizeArray maskShape = imageMask->recordData()->getShape();
-  SizeType maskSize = 1;
-  for (size_t i = 1; i < maskShape.size(); ++i) {
-    maskSize *= maskShape[i];
-  }
+  const SizeType maskSize = std::accumulate(maskShape.begin() + 1,
+                                            maskShape.end(),
+                                            SizeType(1),
+                                            std::multiplies<SizeType>());
   std::vector<RoiData> rois(numRois);
   for (SizeType i = 0; i < numRois; ++i) {
     rois[i].imageMask = masks + i * maskSize;
@@ -165,13 +167,16 @@ Status PlaneSegmentation::addRois(const std::vector<RoiData>& rois,
   }
   // Check the masks of all ROIs before anything is written
   auto imageMask = getConfiguredColumn("image_mask");
-  for (const auto& roi : rois) {
-    if ((imageMask != nullptr) != (roi.imageMask != nullptr)) {
-      std::cerr << "PlaneSegmentation::addRois: Each ROI must have an image "
-                   "mask if (and only if) the table has an image_mask column."
-                << std::endl;
-      return Status::Failure;
-    }
+  const bool hasImageMask = imageMask != nullptr;
+  if (std::any_of(rois.begin(),
+                  rois.end(),
+                  [hasImageMask](const RoiData& roi)
+                  { return hasImageMask != (roi.imageMask != nullptr); }))
+  {
+    std::cerr << "PlaneSegmentation::addRois: Each ROI must have an image "
+                 "mask if (and only if) the table has an image_mask column."
+              << std::endl;
+    return Status::Failure;
   }
   SizeArray maskShape;
   if (imageMask != nullptr) {
@@ -184,11 +189,11 @@ Status PlaneSegmentation::addRois(const std::vector<RoiData>& rois,
   // Write the ids and the other columns (which also checks their values), and
   // then the masks after the existing rows
   const SizeType numRows = getNumberOfRows();
-  std::vector<Types::RowData> rows;
-  rows.reserve(rois.size());
-  for (const auto& roi : rois) {
-    rows.push_back(roi.columns);
-  }
+  std::vector<Types::RowData> rows(rois.size());
+  std::transform(rois.begin(),
+                 rois.end(),
+                 rows.begin(),
+                 [](const RoiData& roi) { return roi.columns; });
   if (addRowsExcept(rows, ids, {"image_mask"}) != Status::Success) {
     return Status::Failure;
   }
