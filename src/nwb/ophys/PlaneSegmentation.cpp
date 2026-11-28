@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <numeric>
 #include <type_traits>
@@ -257,10 +258,10 @@ Status PlaneSegmentation::addImageMasks(const SizeType& numRois,
   }
   // Number of weights of a mask, i.e., the product of the mask shape
   const SizeArray maskShape = imageMask->recordData()->getShape();
-  SizeType maskSize = 1;
-  for (size_t i = 1; i < maskShape.size(); ++i) {
-    maskSize *= maskShape[i];
-  }
+  const SizeType maskSize = std::accumulate(maskShape.begin() + 1,
+                                            maskShape.end(),
+                                            SizeType(1),
+                                            std::multiplies<SizeType>());
   std::vector<RoiData> rois(numRois);
   for (SizeType i = 0; i < numRois; ++i) {
     rois[i].imageMask = masks + i * maskSize;
@@ -363,11 +364,11 @@ Status PlaneSegmentation::addRois(const std::vector<RoiData>& rois,
   // Write the ids and the other columns (which also checks their values), and
   // then the masks after the existing rows
   const SizeType numRows = getNumberOfRows();
-  std::vector<Types::RowData> rows;
-  rows.reserve(rois.size());
-  for (const auto& roi : rois) {
-    rows.push_back(roi.columns);
-  }
+  std::vector<Types::RowData> rows(rois.size());
+  std::transform(rois.begin(),
+                 rois.end(),
+                 rows.begin(),
+                 [](const RoiData& roi) { return roi.columns; });
   if (addRowsExcept(rows,
                     ids,
                     {"image_mask",
@@ -505,9 +506,12 @@ std::vector<std::vector<EntryT>> readRaggedMasks(
           throw std::invalid_argument(
               "PlaneSegmentation: unsupported data type of the mask index");
         } else if constexpr (std::is_integral_v<typename VectorT::value_type>) {
-          for (const auto& value : values) {
-            ends.push_back(static_cast<SizeType>(value));
-          }
+          ends.resize(values.size());
+          std::transform(values.begin(),
+                         values.end(),
+                         ends.begin(),
+                         [](const auto& value)
+                         { return static_cast<SizeType>(value); });
         } else {
           throw std::invalid_argument(
               "PlaneSegmentation: the mask index must "

@@ -442,8 +442,9 @@ TEST_CASE("TimeSeries::appendSamples", "[spec]")
                                      1,
                                      values.data())
             == Status::Success);
-    REQUIRE(IO::appendTimeSeriesData(nullptr, 0, 1, values.data())
-            == Status::Failure);
+    Status nullStatus = IO::appendTimeSeriesData(nullptr, 0, 1, values.data());
+    // cppcheck-suppress knownConditionTrueFalse
+    REQUIRE(nullStatus == Status::Failure);
     // Timing mode mismatches fail instead of writing inconsistent data
     REQUIRE(rate->appendSamples(2, values.data(), timestamps.data())
             == Status::Failure);
