@@ -154,7 +154,9 @@ TEST_CASE("ogenWorkflowExamples", "[ogen]")
   REQUIRE(readSeries->readSite()->readLocation()->values().data[0] == "VISp");
 
   // Writing without recording objects fails
-  REQUIRE(IO::appendTimeSeriesData(nullptr, 0, power.size(), power.data())
-          == Status::Failure);
+  Status nullStatus =
+      IO::appendTimeSeriesData(nullptr, 0, power.size(), power.data());
+  // cppcheck-suppress knownConditionTrueFalse
+  REQUIRE(nullStatus == Status::Failure);
   readIO->close();
 }
