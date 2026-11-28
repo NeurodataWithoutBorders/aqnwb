@@ -1094,7 +1094,7 @@ AQNWB_TODO_REFERENCES = {
     "child": "src/nwb/ophys/ImagingPlane.hpp (nested specs) and src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD)",
     "chunking": "src/nwb/ophys/OphysUtils.cpp (getDefaultImageSeriesDataConfig)",
     "dataspec": "src/nwb/event/TimestampVectorData.hpp",
-    "dtype": "src/io/BaseIO.hpp (BaseDataType::Compound) and src/nwb/hdmf/table/VectorIndex.cpp (createReferenceAttribute)",
+    "dtype": "src/nwb/hdmf/table/VectorIndex.cpp (createReferenceAttribute)",
     "link": "src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD)",
     "nwbfile-helper": "src/nwb/ophys/OphysUtils.cpp (free functions instead of NWBFile methods)",
     "override": "src/nwb/ecephys/ElectricalSeries.hpp (ElectricalSeries::Spec)",
