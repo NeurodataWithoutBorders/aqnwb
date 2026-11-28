@@ -26,7 +26,7 @@ PREDEFINED           += "REGISTER_SUBCLASS(T, BASE, NAMESPACE)=REGISTER_SUBCLASS
 PREDEFINED           += "REGISTER_SUBCLASS_IMPL(T)=bool T::registered_ = T::registerSubclass();"
 # Spec macros simplified so Doxygen sees only declarations
 PREDEFINED           += "DEFINE_SPEC_FIELD(SPEC, TYPE, MEMBER, SETTER, ...)=TYPE MEMBER = __VA_ARGS__; SPEC& SETTER(TYPE value) /**< Set the MEMBER field. Returns a reference to this spec to allow chaining. */;"
-PREDEFINED           += "INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, SETTER)=template<typename... Args> SPEC& SETTER(Args&&... args) /**< Calls BASE_SPEC::SETTER. Returns a reference to this spec to allow chaining. */;"
+PREDEFINED           += "INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, MEMBER, SETTER)=SPEC& SETTER(decltype(BASE_SPEC::MEMBER) value) /**< Sets BASE_SPEC::MEMBER via BASE_SPEC::SETTER. Returns a reference to this spec to allow chaining. */;"
 PREDEFINED           += H5_HAVE_ROS3_VFD
 PREDEFINED           += AQNWB_HAVE_REMFILE_VFD
 EXPAND_ONLY_PREDEF   = YES

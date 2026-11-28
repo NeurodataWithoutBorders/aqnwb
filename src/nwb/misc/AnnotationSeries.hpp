@@ -43,13 +43,19 @@ public:
       offset = 0.0f;
     }
 
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withData)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withDescription)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withComments)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withContinuity)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withStartingTime)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withStartingTimeRate)
-    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, withControlDescription)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, comments, withComments)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, continuity, withContinuity)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, startingTime, withStartingTime)
+    INHERIT_SPEC_SETTER(Spec,
+                        TimeSeries::Spec,
+                        startingTimeRate,
+                        withStartingTimeRate)
+    INHERIT_SPEC_SETTER(Spec,
+                        TimeSeries::Spec,
+                        controlDescription,
+                        withControlDescription)
 
     /**
      * @brief Validate the spec.
