@@ -54,8 +54,8 @@ public:
                       withImagingPlane,
                       nullptr)
 
-    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, withDescription)
-    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, withColumns)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
 
     /**
      * @brief Validate the spec.
