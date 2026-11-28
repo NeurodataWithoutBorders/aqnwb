@@ -32,19 +32,46 @@ public:
    */
   struct Spec : public ElectricalSeries::Spec
   {
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withData)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withUnit)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withDescription)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withComments)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withConversion)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withResolution)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withOffset)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withContinuity)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withStartingTime)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withStartingTimeRate)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withControlDescription)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withChannelVector)
-    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, withUseChannelConversion)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, unit, withUnit)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        description,
+                        withDescription)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, comments, withComments)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        conversion,
+                        withConversion)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        resolution,
+                        withResolution)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, offset, withOffset)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        continuity,
+                        withContinuity)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        startingTime,
+                        withStartingTime)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        startingTimeRate,
+                        withStartingTimeRate)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        controlDescription,
+                        withControlDescription)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        channelVector,
+                        withChannelVector)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        useChannelConversion,
+                        withUseChannelConversion)
   };
 
 protected:
