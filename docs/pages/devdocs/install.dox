@@ -63,6 +63,8 @@
  * Files with types of disabled modules can still be read, but the objects are represented by the
  * generic `Container` and `Data` classes (use `fallbackToBase=true` with `RegisteredType::create`).
  *
+ * To add a new module, see \ref modules_page.
+ *
  * \subsubsection devbuild_custom_hdf5_sec Using a custom HDF5 installation
  *
  * If you are using a custom installation of **HDF5** that is not being detected
