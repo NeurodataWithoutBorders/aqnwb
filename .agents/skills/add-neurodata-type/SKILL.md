@@ -12,6 +12,7 @@ The developer docs are the source of truth. Read them first and follow them over
 - `docs/pages/devdocs/integrating_extensions.dox`: types from NWB extensions
 - `docs/pages/devdocs/testing.dox`: testing
 - `docs/pages/devdocs/nwb_schema.dox`: the schema version of AqNWB and how to update it
+- `docs/pages/devdocs/modules.dox`: optional modules and how to add one
 
 ## 1. Check the schema
 
@@ -48,8 +49,11 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
 - Change the namespace from the generated one (e.g., `CORE`) to `AQNWB::NWB`, and use `#include "nwb/..."`
   paths. Match the style of the neighboring files: Doxygen comments, `std::cerr` error messages,
   `Status` handling.
-- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`. If the module has a CMake
-  option (e.g., `AQNWB_ENABLE_OPHYS`), add the file under that option.
+- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`. For a type of an optional
+  module (e.g., `src/nwb/ophys`), add it to the `target_sources` of that module's option instead.
+- If the type belongs to a module that AqNWB does not have yet (e.g., `icephys`), stop and ask a maintainer
+  whether the module gets its own CMake option, what it is called, and which modules it requires. Then follow
+  `docs/pages/devdocs/modules.dox`.
 - Register the type in `registerAllTypes()` (`src/nwb/RegisterTypes.cpp`): include the header and call
   `T::registerSubclass()`, inside `#ifdef AQNWB_HAS_<MODULE>` for optional modules. Otherwise statically
   linked applications cannot read the type.
