@@ -123,6 +123,28 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     REQUIRE(spec.channelVector.size() == 2);
     REQUIRE_FALSE(spec.useChannelConversion);
   }
+
+  SECTION("inherited setters accept braced lists and all base overloads")
+  {
+    Types::ChannelVector channels = getMockChannelArrays(2, 1)[0];
+    // A braced list uses the overload with the type of the field
+    auto spec = NWB::SpikeEventSeries::Spec()
+                    .withChannelVector({channels[0], channels[1]})
+                    .withControlDescription({"a", "b"});
+    static_assert(std::is_same_v<decltype(spec), NWB::SpikeEventSeries::Spec>,
+                  "chained setters must return the derived spec");
+    REQUIRE(spec.channelVector.size() == 2);
+    REQUIRE(spec.controlDescription == std::vector<std::string> {"a", "b"});
+
+    // Both withData overloads of TimeSeries::Spec remain available
+    auto configPtr = std::make_shared<const IO::ArrayDataSetConfig>(config);
+    NWB::TimeSeries::Spec::DataConfigPtr dataPtr = configPtr;
+    REQUIRE(NWB::SpikeEventSeries::Spec().withData(dataPtr).data == dataPtr);
+    REQUIRE(NWB::SpikeEventSeries::Spec().withData(configPtr).data == dataPtr);
+    auto copied = NWB::SpikeEventSeries::Spec().withData(config).data;
+    REQUIRE(copied != nullptr);
+    REQUIRE(copied != dataPtr);  // copied via clone
+  }
 }
 
 TEST_CASE("RegisteredTypeSpec validation", "[spec]")

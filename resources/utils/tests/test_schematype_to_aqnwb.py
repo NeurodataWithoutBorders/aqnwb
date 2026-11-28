@@ -148,8 +148,11 @@ def test_scan_aqnwb_types():
     assert "withData" in time_series["setters"]
     assert "withUnit" in time_series["setters"]
     assert ("hdmf-common", "DynamicTable") in aqnwb_types
-    # Inherited setters are re-exposed in the derived spec
-    assert "withData" in aqnwb_types[("core", "ElectricalSeries")]["setters"]
+    # The setters map to the members they set, including re-exposed setters of a derived spec
+    assert time_series["setters"]["withData"] == "data"
+    assert time_series["setters"]["withUnit"] == "unit"
+    assert aqnwb_types[("core", "ElectricalSeries")]["setters"]["withData"] == "data"
+    assert aqnwb_types[("core", "SpikeEventSeries")]["setters"]["withChannelVector"] == "channelVector"
 
 
 def test_existing_aqnwb_types_are_reused(generated):
@@ -185,8 +188,8 @@ def test_spec_fields(generated):
             "withParentDevice, nullptr)") in header
     assert "readParentDevice" in header
     # Inherited setters of the AqNWB Device::Spec
-    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::Device::Spec, withDescription)" in header
-    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::Device::Spec, withManufacturer)" in header
+    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::Device::Spec, description, withDescription)" in header
+    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::Device::Spec, manufacturer, withManufacturer)" in header
     assert "Status initialize(const Spec& spec);" in header
 
 
@@ -212,7 +215,7 @@ def test_initialize_and_validate(generated):
 def test_timeseries_subtype(generated):
     header = read(generated, "TestSeries", "hpp")
     assert "struct Spec : public AQNWB::NWB::TimeSeries::Spec" in header
-    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::TimeSeries::Spec, withData)" in header
+    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::TimeSeries::Spec, data, withData)" in header
     assert "std::shared_ptr<NDX_TEST::TestDevice>, device, withDevice, nullptr" in header
     for category in ("nwbfile-helper", "write-helper", "chunking"):
         assert f"AQNWB-TODO({category})" in header
