@@ -10,16 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 * **Added a Spec-based API to initialize neurodata types:**
-   * Added `RegisteredTypeSpec` and the macros `DEFINE_SPEC_FIELD` and `INHERIT_SPEC_SETTER` to define a nested `Spec` with chainable setters (e.g., `withDescription`) for each `RegisteredType`. `initialize(const Spec&)` checks the spec and the link targets before it writes anything to the file. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384), addresses [#373](https://github.com/NeurodataWithoutBorders/aqnwb/issues/373))
-   * Added `Spec` structs and `initialize(const Spec&)` methods for `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, `ProcessingModule`, and their base types. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384), addresses [#374](https://github.com/NeurodataWithoutBorders/aqnwb/issues/374))
-   * Added `DynamicTable::Spec` and `DynamicTable::initialize(const Spec&)`. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386), addresses [#375](https://github.com/NeurodataWithoutBorders/aqnwb/issues/375))
+   * Added `RegisteredTypeSpec` and the macros `DEFINE_SPEC_FIELD` and `INHERIT_SPEC_SETTER` to define a nested `Spec` with chainable setters (e.g., `withDescription`) for each `RegisteredType`. `initialize(const Spec&)` checks the spec and the link targets before it writes anything to the file. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `Spec` structs and `initialize(const Spec&)` methods for `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, `ProcessingModule`, and their base types. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `DynamicTable::Spec` and `DynamicTable::initialize(const Spec&)`. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Added `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` to append samples (with timestamps or for a sampling rate) to a `TimeSeries`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 * **Updated the `schematype_to_aqnwb` utility to generate the Spec-based API:**
-   * Generate a nested `Spec` and `initialize(const Spec&)` for group types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386), addresses [#375](https://github.com/NeurodataWithoutBorders/aqnwb/issues/375))
+   * Generate a nested `Spec` and `initialize(const Spec&)` for group types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Reuse the types that AqNWB implements instead of generating them again (options `--aqnwb-src-dir` and `--no-reuse-aqnwb-types`). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
-   * Mark the code that needs a design decision with `AQNWB-TODO(<category>)` comments, including the table columns of `DynamicTable` subtypes. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386), fixes [#314](https://github.com/NeurodataWithoutBorders/aqnwb/issues/314))
-* Added `AGENTS.md` and the agent skill `.agents/skills/add-neurodata-type`, which describes how to add a neurodata_type to AqNWB. (@claude, @oruebel, [#387](https://github.com/NeurodataWithoutBorders/aqnwb/pull/387), addresses [#377](https://github.com/NeurodataWithoutBorders/aqnwb/issues/377))
+   * Mark the code that needs a design decision with `AQNWB-TODO(<category>)` comments, including the table columns of `DynamicTable` subtypes. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
+* Added `AGENTS.md` and the agent skill `.agents/skills/add-neurodata-type`, which describes how to add a neurodata_type to AqNWB. (@claude, @oruebel, [#387](https://github.com/NeurodataWithoutBorders/aqnwb/pull/387))
 
 ### Changed
 * **[BREAKING]** The deprecated positional `initialize` methods now check their arguments like the specs, and fail before anything is written. For example, `TimeSeries::initialize` fails for an empty `unit`, and `ElectricalSeries::initialize` fails if the electrodes table does not exist or an electrode index is out of range. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 * Fixed `TimeSeries::writeData` crashing if timestamps or control values are passed for a series without a timestamps or control dataset. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
-* Fixed several bugs in the code generated by the `schematype_to_aqnwb` utility, e.g., for list, bool, and string default values and the `datetime` and `numeric` dtypes. (@claude, @oruebel, [#385](https://github.com/NeurodataWithoutBorders/aqnwb/pull/385), addresses [#376](https://github.com/NeurodataWithoutBorders/aqnwb/issues/376))
+* Fixed several bugs in the code generated by the `schematype_to_aqnwb` utility, e.g., for list, bool, and string default values and the `datetime` and `numeric` dtypes. (@claude, @oruebel, [#385](https://github.com/NeurodataWithoutBorders/aqnwb/pull/385))
 
 ## [0.5.1] - 2026-11-21
 
