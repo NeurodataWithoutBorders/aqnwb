@@ -114,8 +114,8 @@ public:
     DEFINE_SPEC_FIELD(
         Spec, std::optional<float>, resolution, withResolution, std::nullopt)
 
-    INHERIT_SPEC_SETTER(Spec, BaseImage::Spec, withData)
-    INHERIT_SPEC_SETTER(Spec, BaseImage::Spec, withDescription)
+    INHERIT_SPEC_SETTER(Spec, BaseImage::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, BaseImage::Spec, description, withDescription)
 
     /**
      * @brief Validate the spec.

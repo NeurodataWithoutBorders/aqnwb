@@ -37,23 +37,32 @@ public:
                       withMaskedImageSeries,
                       nullptr)
 
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withData)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withUnit)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withDescription)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withComments)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withConversion)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withResolution)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withOffset)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withContinuity)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withStartingTime)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withStartingTimeRate)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withControlDescription)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withFormat)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withDimension)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withExternalFile)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withExternalFileStartingFrame)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withNumSamples)
-    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, withDevice)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, unit, withUnit)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, comments, withComments)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, conversion, withConversion)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, resolution, withResolution)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, offset, withOffset)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, continuity, withContinuity)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, startingTime, withStartingTime)
+    INHERIT_SPEC_SETTER(Spec,
+                        ImageSeries::Spec,
+                        startingTimeRate,
+                        withStartingTimeRate)
+    INHERIT_SPEC_SETTER(Spec,
+                        ImageSeries::Spec,
+                        controlDescription,
+                        withControlDescription)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, format, withFormat)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, dimension, withDimension)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, externalFile, withExternalFile)
+    INHERIT_SPEC_SETTER(Spec,
+                        ImageSeries::Spec,
+                        externalFileStartingFrame,
+                        withExternalFileStartingFrame)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, numSamples, withNumSamples)
+    INHERIT_SPEC_SETTER(Spec, ImageSeries::Spec, device, withDevice)
 
     /**
      * @brief Validate the spec.
