@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 from copy import deepcopy
 from ruamel.yaml import YAML
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 from hdmf.spec import DatasetSpec, GroupSpec, AttributeSpec, SpecNamespace
 from hdmf.spec.spec import Spec
 from pynwb import get_type_map
@@ -1148,7 +1148,9 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
     Returns:
     Dict[Tuple[str, str], Dict]: Mapping of (namespace, type_name) to a dictionary with the
         ``cpp_class``, ``include`` path, ``base`` class name, ``has_spec`` flag, ``spec_class``
-        (the class that defines the Spec used by the type), and the ``setters`` of the Spec.
+        (the class that defines the Spec used by the type), and the ``setters`` of the Spec, i.e., a
+        mapping of each setter name to the member it sets (``None`` for hand-written setters without a
+        member, e.g., ``Images::Spec::withImage``).
     """
     aqnwb_types = {}
     nwb_dir = Path(src_dir) / "nwb"
@@ -1157,10 +1159,11 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
         return aqnwb_types
     class_pattern = re.compile(r"^class\s+(\w+)\s*(?:final\s*)?:\s*public\s+([\w:]+)", re.MULTILINE)
     register_pattern = re.compile(r"^\s*REGISTER_SUBCLASS\(\s*(\w+)\s*,\s*([\w:]+)\s*,\s*([^)]+?)\s*\)", re.MULTILINE)
+    # Patterns for (member, setter). Hand-written setters have no member.
     setter_patterns = [
-        re.compile(r"DEFINE_SPEC_FIELD\(\s*Spec\s*,\s*.+?\s*,\s*\w+\s*,\s*(with\w+)\s*,", re.S),
-        re.compile(r"INHERIT_SPEC_SETTER\(\s*Spec\s*,\s*[\w:]+\s*,\s*(\w+)\s*\)"),
-        re.compile(r"(?<![\w:])Spec&\s+(with\w+)\s*\("),
+        re.compile(r"DEFINE_SPEC_FIELD\(\s*Spec\s*,\s*.+?\s*,\s*(\w+)\s*,\s*(with\w+)\s*,", re.S),
+        re.compile(r"INHERIT_SPEC_SETTER\(\s*Spec\s*,\s*[\w:]+\s*,\s*(\w+)\s*,\s*(\w+)\s*\)", re.S),
+        re.compile(r"(?<![\w:])Spec&\s+()(with\w+)\s*\("),
     ]
     own_specs = {}
     for header in sorted(nwb_dir.rglob("*.hpp")):
@@ -1173,11 +1176,11 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
             if register is None or register.group(1) != class_match.group(1):
                 continue
             type_name, base_name, namespace_expr = register.groups()
-            setters = []
+            setters = {}
             for pattern in setter_patterns:
-                for setter in pattern.findall(body):
-                    if setter not in setters:
-                        setters.append(setter)
+                for member, setter in pattern.findall(body):
+                    if setters.get(setter) is None:
+                        setters[setter] = member or None
             key = (_namespace_from_cpp_expression(namespace_expr), type_name)
             aqnwb_types[key] = {
                 "cpp_class": f"AQNWB::NWB::{type_name}",
@@ -1185,7 +1188,7 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
                 "base": base_name.split("::")[-1],
                 "has_spec": False,
                 "spec_class": None,
-                "setters": [],
+                "setters": {},
             }
             has_own_spec = re.search(r"\bstruct\s+Spec\s*:", body) is not None
             own_specs[type_name] = setters if has_own_spec else None
@@ -1198,7 +1201,7 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
             if own_specs.get(class_name) is not None:
                 info["has_spec"] = True
                 info["spec_class"] = f"AQNWB::NWB::{class_name}"
-                info["setters"] = list(own_specs[class_name])
+                info["setters"] = dict(own_specs[class_name])
                 break
             base = next((v["base"] for k, v in aqnwb_types.items() if k[1] == class_name), None)
             class_name = base if base != class_name else None
@@ -1262,9 +1265,10 @@ def resolve_cpp_type(type_name: str, type_to_namespace_map: Dict[str, str]) -> D
     }
 
 
-def get_spec_setters(type_name: str, all_types: Dict[str, Spec], type_to_namespace_map: Dict[str, str]) -> List[str]:
+def get_spec_setters(type_name: str, all_types: Dict[str, Spec],
+                     type_to_namespace_map: Dict[str, str]) -> Dict[str, Optional[str]]:
     """
-    Get the names of all setters of the Spec of a neurodata_type, including inherited setters.
+    Get all setters of the Spec of a neurodata_type, including inherited setters.
 
     Parameters:
     type_name (str): The name of the neurodata_type.
@@ -1272,20 +1276,21 @@ def get_spec_setters(type_name: str, all_types: Dict[str, Spec], type_to_namespa
     type_to_namespace_map (Dict[str, str]): Mapping of types to their namespaces.
 
     Returns:
-    List[str]: The names of the setters, e.g., ["withDescription", ...].
+    Dict[str, Optional[str]]: Mapping of the setter names to the members they set, e.g.,
+        {"withDescription": "description", ...}. Hand-written setters without a member map to None.
     """
     if type_name is None:
-        return []
+        return {}
     resolved = resolve_cpp_type(type_name, type_to_namespace_map)
     if resolved["is_aqnwb_type"]:
-        return list(resolved["setters"]) if resolved["has_spec"] else []
+        return dict(resolved["setters"]) if resolved["has_spec"] else {}
     neurodata_type = all_types.get(type_name, None)
     if neurodata_type is None or isinstance(neurodata_type, DatasetSpec):
-        return []
+        return {}
     setters = get_spec_setters(getattr(neurodata_type, "neurodata_type_inc", None), all_types, type_to_namespace_map)
-    for field in get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=setters):
-        if field.get("setter") and field["setter"] not in setters:
-            setters.append(field["setter"])
+    for field in get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=list(setters)):
+        if field.get("setter") and field.get("var") is not None and field["setter"] not in setters:
+            setters[field["setter"]] = field["var"]
     return setters
 
 
@@ -1673,8 +1678,8 @@ def get_spec_context(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_n
         spec_class = "AQNWB::NWB::Container"
         base_spec = "AQNWB::NWB::Container::Spec"
     inherited_setters = (get_spec_setters(parent["parent_type"], all_types, type_to_namespace_map)
-                         if parent["parent_type"] else [])
-    fields = get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=inherited_setters)
+                         if parent["parent_type"] else {})
+    fields = get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=list(inherited_setters))
     # Only generate the column stubs if the parent defines its own Spec (e.g., DynamicTable or a
     # generated table type). Subtypes of AqNWB tables such as TimeIntervals get a TODO instead.
     is_table = (uses_aqnwb_dynamic_table(class_name, all_types, type_to_namespace_map)
@@ -1717,11 +1722,20 @@ def render_spec_header(neurodata_type: Spec, all_types: Dict[str, Spec], type_to
     # Re-expose the inherited setters such that setters can be chained
     inherited_setters = ctx["inherited_setters"]
     own_setters = {f["setter"] for f in fields if f["setter"]}
-    inherited_setters = [s for s in inherited_setters if s not in own_setters]
+    inherited_setters = {s: m for s, m in inherited_setters.items() if s not in own_setters}
     if inherited_setters:
         src += "        // Setters inherited from the parent Spec\n"
-        for setter in inherited_setters:
-            src += f"        INHERIT_SPEC_SETTER(Spec, {base_spec}, {setter})\n"
+        for setter, member in inherited_setters.items():
+            if member is not None:
+                src += f"        INHERIT_SPEC_SETTER(Spec, {base_spec}, {member}, {setter})\n"
+            else:
+                # Hand-written setters without a member of their own (e.g., Images::Spec::withImage)
+                src += (f"        template<typename... Args>\n"
+                        f"        Spec& {setter}(Args&&... args)\n"
+                        f"        {{\n"
+                        f"            {base_spec}::{setter}(std::forward<Args>(args)...);\n"
+                        f"            return *this;\n"
+                        f"        }}\n")
         src += "\n"
     src += """        /**
          * @brief Validate the spec.
