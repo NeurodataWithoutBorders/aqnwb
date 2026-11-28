@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <set>
 
 #include "nwb/base/Images.hpp"
@@ -5,6 +6,26 @@
 #include "Utils.hpp"
 
 using namespace AQNWB::NWB;
+
+namespace
+{
+/// Check that all images exist. The caller is used in the error message.
+bool imagesExist(const std::shared_ptr<AQNWB::IO::BaseIO>& io,
+                 const std::vector<std::string>& imagePaths,
+                 const std::string& caller)
+{
+  auto missing = std::find_if(imagePaths.begin(),
+                              imagePaths.end(),
+                              [&io](const std::string& imagePath)
+                              { return !io->objectExists(imagePath); });
+  if (missing != imagePaths.end()) {
+    std::cerr << caller << ": The image " << *missing << " does not exist."
+              << std::endl;
+    return false;
+  }
+  return true;
+}
+}  // namespace
 
 // Initialize the static registered_ members to trigger registration
 REGISTER_SUBCLASS_IMPL(ImageReferences)
@@ -28,12 +49,8 @@ Status ImageReferences::initialize(const std::vector<std::string>& imagePaths)
               << std::endl;
     return Status::Failure;
   }
-  for (const auto& imagePath : imagePaths) {
-    if (!ioPtr->objectExists(imagePath)) {
-      std::cerr << "ImageReferences::initialize: The image " << imagePath
-                << " does not exist." << std::endl;
-      return Status::Failure;
-    }
+  if (!imagesExist(ioPtr, imagePaths, "ImageReferences::initialize")) {
+    return Status::Failure;
   }
   // Chunked, such that images can be appended to the order
   Status status = ioPtr->createReferenceDataSet(m_path, imagePaths, 16);
@@ -51,12 +68,8 @@ Status ImageReferences::append(const std::vector<std::string>& imagePaths)
               << std::endl;
     return Status::Failure;
   }
-  for (const auto& imagePath : imagePaths) {
-    if (!ioPtr->objectExists(imagePath)) {
-      std::cerr << "ImageReferences::append: The image " << imagePath
-                << " does not exist." << std::endl;
-      return Status::Failure;
-    }
+  if (!imagesExist(ioPtr, imagePaths, "ImageReferences::append")) {
+    return Status::Failure;
   }
   if (imagePaths.empty()) {
     return Status::Success;
@@ -194,10 +207,12 @@ Status Images::writeImage(Image& image,
 
 Status Images::setOrderOfImages(const std::vector<std::string>& imageNames)
 {
-  std::vector<std::string> imagePaths;
-  for (const auto& name : imageNames) {
-    imagePaths.push_back(AQNWB::mergePaths(m_path, name));
-  }
+  std::vector<std::string> imagePaths(imageNames.size());
+  std::transform(imageNames.begin(),
+                 imageNames.end(),
+                 imagePaths.begin(),
+                 [this](const std::string& name)
+                 { return AQNWB::mergePaths(m_path, name); });
   auto order = ImageReferences::create(
       AQNWB::mergePaths(m_path, "order_of_images"), getIO());
   if (order == nullptr) {
