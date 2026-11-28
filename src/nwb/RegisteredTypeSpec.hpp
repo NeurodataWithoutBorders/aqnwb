@@ -129,7 +129,21 @@ struct RegisteredTypeSpec
  * Setters defined via `DEFINE_SPEC_FIELD` return a reference to the spec they
  * are defined in. To be able to chain setters of a derived spec with the
  * setters inherited from a base spec, the derived spec re-exposes the
- * inherited setters via this macro.
+ * inherited setters via this macro, e.g.:
+ *
+ * @code
+ * INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, unit, withUnit)
+ * @endcode
+ *
+ * The macro defines two overloads, which both call the setter of the base
+ * spec:
+ * - A setter that takes the type of the field (`decltype(BASE_SPEC::MEMBER)`).
+ *   It accepts braced initializer lists (e.g., `withChannelVector({ch0, ch1})`)
+ *   and documents the type of the field.
+ * - A template that forwards any other arguments to the overloads of the base
+ *   setter (e.g., `TimeSeries::Spec::withData(const BaseArrayDataSetConfig&)`).
+ *   A declaration in the derived spec hides all base overloads with the same
+ *   name, so the template keeps them available.
  *
  * @note
  * The Doxyfile.in defines a simplified expansion of this macro for generating
@@ -138,9 +152,15 @@ struct RegisteredTypeSpec
  *
  * @param SPEC The derived spec type.
  * @param BASE_SPEC The base spec type that defines the setter.
+ * @param MEMBER The member of the base spec that the setter sets.
  * @param SETTER The name of the setter method.
  */
-#define INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, SETTER) \
+#define INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, MEMBER, SETTER) \
+  SPEC& SETTER(decltype(BASE_SPEC::MEMBER) value) \
+  { \
+    BASE_SPEC::SETTER(std::move(value)); \
+    return *this; \
+  } \
   template<typename... Args> \
   SPEC& SETTER(Args&&... args) \
   { \
