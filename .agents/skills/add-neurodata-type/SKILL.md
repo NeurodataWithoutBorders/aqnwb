@@ -48,8 +48,7 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
 - Change the namespace from the generated one (e.g., `CORE`) to `AQNWB::NWB`, and use `#include "nwb/..."`
   paths. Match the style of the neighboring files: Doxygen comments, `std::cerr` error messages,
   `Status` handling.
-- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`. If the module has a CMake
-  option (e.g., `AQNWB_ENABLE_OPHYS`), add the file under that option.
+- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`.
 - Keep the `REGISTER_SUBCLASS` / `REGISTER_SUBCLASS_IMPL` names equal to the schema type and namespace.
 
 ## 4. Resolve all AQNWB-TODO markers
