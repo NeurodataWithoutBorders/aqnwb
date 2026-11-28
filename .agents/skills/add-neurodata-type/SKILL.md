@@ -11,8 +11,24 @@ The developer docs are the source of truth. Read them first and follow them over
   `generate-types` command (including the AQNWB-TODO categories)
 - `docs/pages/devdocs/integrating_extensions.dox`: types from NWB extensions
 - `docs/pages/devdocs/testing.dox`: testing
+- `docs/pages/devdocs/nwb_schema.dox`: the schema version of AqNWB and how to update it
 
-## 1. Generate the starting point
+## 1. Check the schema
+
+AqNWB writes the schema that it was built with to each file (`src/spec/*.hpp`). The type must be defined
+in that schema, with the same definition that you implement.
+
+- Core and hdmf-common types: search for `"neurodata_type_def":"<Type>"` in `src/spec/core.hpp` and
+  `src/spec/hdmf_common.hpp`.
+  - If the type is missing, or its definition differs from the schema version you want to implement,
+    the schema of AqNWB must be updated first, as described in `docs/pages/devdocs/nwb_schema.dox`
+    (`resources/utils/generate_nwb_schema_headers.sh`). Updating the schema affects all types and the
+    `nwb_version` of all files, so do it in a separate pull request, and ask a maintainer before you start.
+- Extension types: generate the spec headers of the extension with `generate-spec` and register the
+  namespace, as described in `docs/pages/devdocs/integrating_extensions.dox`.
+- Generate the code (step 2) from the same schema files that the spec headers were generated from.
+
+## 2. Generate the starting point
 
 ```bash
 mkdir -p build/gen/spec   # build/ is ignored by git
@@ -25,7 +41,7 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
   are generated too. Add them to AqNWB instead of keeping them in an extension.
 - Only take the files for the types you are adding.
 
-## 2. Move the files into the source tree
+## 3. Move the files into the source tree
 
 - Put the class in `src/nwb/<module>/<Type>.{hpp,cpp}`, where `<module>` follows the schema file
   (e.g., `nwb.ophys.yaml` -> `src/nwb/ophys/`). Types of extensions live in the user's project, not in AqNWB.
@@ -36,7 +52,7 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
   option (e.g., `AQNWB_ENABLE_OPHYS`), add the file under that option.
 - Keep the `REGISTER_SUBCLASS` / `REGISTER_SUBCLASS_IMPL` names equal to the schema type and namespace.
 
-## 3. Resolve all AQNWB-TODO markers
+## 4. Resolve all AQNWB-TODO markers
 
 List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at a time, using its reference implementation:
 
@@ -60,7 +76,7 @@ Rules for the Spec and `initialize` (see the developer docs for details):
 - Re-expose inherited setters with `INHERIT_SPEC_SETTER`, and document fields with a `///` comment above `DEFINE_SPEC_FIELD`.
 - Never write to the file before validation succeeds.
 
-## 4. Test
+## 5. Test
 
 - Add `tests/test<Module>.cpp` (Catch2), or extend an existing test file, and register it in `tests/CMakeLists.txt`. Cover:
   - `initialize` from a Spec and reading back with the `read*` methods
@@ -71,7 +87,7 @@ Rules for the Spec and `initialize` (see the developer docs for details):
 - Run nwbinspector on the new `.nwb` files locally if possible:
   `nwbinspector <files> --threshold BEST_PRACTICE_VIOLATION`.
 
-## 5. Finish
+## 6. Finish
 
 - Format: `cmake -D FORMAT_COMMAND=clang-format -P cmake/lint.cmake` (add `-D FIX=YES` to fix).
 - Spelling: `codespell` on the changed files.
