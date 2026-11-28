@@ -1094,14 +1094,14 @@ AQNWB_TODO_REFERENCES = {
     "child": "src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD create methods)",
     "chunking": "src/nwb/NWBFile.cpp (NWBFile::createSpikeEventSeries)",
     "dataspec": "src/nwb/event/TimestampVectorData.hpp",
-    "dtype": "src/nwb/hdmf/table/DynamicTable.hpp (checkRequiredColumnSpec)",
-    "link": "src/nwb/file/ElectrodeGroup.cpp",
+    "dtype": "src/nwb/hdmf/table/VectorIndex.cpp (createReferenceAttribute)",
+    "link": "src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD)",
     "nwbfile-helper": "src/nwb/NWBFile.cpp (NWBFile::createElectricalSeries)",
     "override": "src/nwb/ecephys/ElectricalSeries.hpp (ElectricalSeries::Spec)",
     "parent-spec": "src/nwb/RegisteredTypeSpec.hpp",
     "scalar-dataset": "src/nwb/base/TimeSeries.cpp (starting_time dataset)",
     "table-columns": "src/nwb/event/EventsTable.cpp",
-    "write-helper": "src/io/nwbio_utils.hpp",
+    "write-helper": "src/nwb/base/TimeSeries.hpp (appendSamples) and src/io/nwbio_utils.hpp (appendTimeSeriesData)",
 }
 
 
@@ -1757,7 +1757,8 @@ def render_spec_header(neurodata_type: Spec, all_types: Dict[str, Spec], type_to
     if is_timeseries_type(class_name, all_types):
         src += "\n"
         src += aqnwb_todo("nwbfile-helper", f"Add a convenience function to create {class_name} objects for acquisition if needed")
-        src += aqnwb_todo("write-helper", f"Add a helper function to write data to {class_name} objects if needed")
+        src += aqnwb_todo("write-helper", f"Writing data to {class_name} is covered by TimeSeries::appendSamples and "
+                          f"IO::appendTimeSeriesData. Override appendSamples to add checks if needed")
         src += aqnwb_todo("chunking", f"Choose default chunking for the datasets of {class_name} in the helper functions")
     return src
 
