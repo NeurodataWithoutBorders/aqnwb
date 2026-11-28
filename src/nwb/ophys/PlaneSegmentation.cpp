@@ -506,9 +506,12 @@ std::vector<std::vector<EntryT>> readRaggedMasks(
           throw std::invalid_argument(
               "PlaneSegmentation: unsupported data type of the mask index");
         } else if constexpr (std::is_integral_v<typename VectorT::value_type>) {
-          for (const auto& value : values) {
-            ends.push_back(static_cast<SizeType>(value));
-          }
+          ends.resize(values.size());
+          std::transform(values.begin(),
+                         values.end(),
+                         ends.begin(),
+                         [](const auto& value)
+                         { return static_cast<SizeType>(value); });
         } else {
           throw std::invalid_argument(
               "PlaneSegmentation: the mask index must "

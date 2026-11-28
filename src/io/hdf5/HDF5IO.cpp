@@ -970,13 +970,17 @@ AQNWB::IO::DataBlockGeneric HDF5IO::readDatasetImpl(
     for (int i = 0; i < fileType.getNmembers(); ++i) {
       fileMembers.push_back(fileType.getMemberName(static_cast<unsigned>(i)));
     }
-    for (const auto& member : memoryType->members) {
-      if (std::find(fileMembers.begin(), fileMembers.end(), member.name)
-          == fileMembers.end())
-      {
-        throw std::invalid_argument("HDF5IO::readCompoundDataset: " + dataPath
-                                    + " has no member '" + member.name + "'.");
-      }
+    auto missing = std::find_if(
+        memoryType->members.begin(),
+        memoryType->members.end(),
+        [&fileMembers](const IO::BaseDataType::CompoundMember& member)
+        {
+          return std::find(fileMembers.begin(), fileMembers.end(), member.name)
+              == fileMembers.end();
+        });
+    if (missing != memoryType->members.end()) {
+      throw std::invalid_argument("HDF5IO::readCompoundDataset: " + dataPath
+                                  + " has no member '" + missing->name + "'.");
     }
     std::vector<uint8_t> buffer(numElements * memoryType->compoundSize);
     try {

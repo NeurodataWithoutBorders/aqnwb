@@ -553,15 +553,6 @@ public:
   static hid_t getNativeNumericTypeId(const IO::BaseDataType& type);
 
   /**
-   * @brief Get the native type of an integer or float type.
-   *
-   * Files may store non-native types (e.g., big-endian types). When they are
-   * read with the native type, HDF5 converts the values.
-   *
-   * @param type The type of a dataset or attribute in the file.
-   * @return The native type for integers and floats, otherwise the type.
-   */
-  /**
    * @brief Implementation of readDataset and readCompoundDataset.
    * @param dataPath The path to the dataset.
    * @param start The starting indices for the slice.
@@ -580,6 +571,15 @@ public:
       const SizeArray& block,
       const IO::BaseDataType* memoryType);
 
+  /**
+   * @brief Get the native type of an integer or float type.
+   *
+   * Files may store non-native types (e.g., big-endian types). When they are
+   * read with the native type, HDF5 converts the values.
+   *
+   * @param type The type of a dataset or attribute in the file.
+   * @return The native type for integers and floats, otherwise the type.
+   */
   static H5::DataType toNativeNumericType(const H5::DataType& type);
 
   /**
