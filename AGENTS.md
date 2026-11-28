@@ -3,10 +3,7 @@
 AqNWB is a C++17 library for acquiring neurophysiology data directly in the NWB format.
 
 - **Repository guide:** `.github/copilot-instructions.md` covers the layout, build, test, lint, and CI workflows. It applies to all coding agents, not only Copilot.
-- **Developer documentation:** `docs/pages/devdocs/` is the source of truth for design decisions. Key pages:
-  - `registered_types.dox`: RegisteredType, the field macros, the Spec convention, and `generate-types`
-  - `integrating_extensions.dox`
-  - `testing.dox`
+- **Developer documentation:** `docs/pages/devdocs/` is the source of truth for design decisions. 
 
 ## Skills
 
