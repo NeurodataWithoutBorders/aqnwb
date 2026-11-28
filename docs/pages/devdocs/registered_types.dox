@@ -368,7 +368,8 @@
  *     ``validate()``. Fixed values of the fields defined by the type itself are not part of the spec and are
  *     written as constants by ``initialize``.
  * - **Inherited setters:** To allow chaining of inherited setters, re-expose them in the derived spec
- *   via the \ref INHERIT_SPEC_SETTER macro (one line per setter).
+ *   via the \ref INHERIT_SPEC_SETTER macro, with one line per setter that names the member and the setter of
+ *   the base spec (e.g., ``INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, unit, withUnit)``).
  * - **Validation:** Override ``Status validate() const`` to check the values of the spec against
  *   the schema (e.g., that required values are set). Validation must not require access to the file
  *   and overrides must call ``validate`` of their base spec first.
