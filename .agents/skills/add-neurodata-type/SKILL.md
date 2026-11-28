@@ -78,9 +78,11 @@ Rules for the Spec and `initialize` (see the developer docs for details):
 ## 5. Test
 
 - Add `tests/test<Module>.cpp` (Catch2), or extend an existing test file, and register it in `tests/CMakeLists.txt`. Cover:
+  - registration with the `RegisteredType` registry
   - `initialize` from a Spec and reading back with the `read*` methods
   - `validate()` rejecting invalid specs, with no object created
   - writing data for acquisition types
+  - reading data from file
 - Write at least one `.nwb` file to `tests/data`, so that the CI `validate` job checks it with nwbinspector.
 - Build and test with `cmake --preset=ci-<os>` (`ubuntu`, `macos`, or `windows`), then `cmake --build build` and `ctest --test-dir build --output-on-failure`. See `.github/copilot-instructions.md` for details.
 - Run nwbinspector on the new `.nwb` files locally if possible:
