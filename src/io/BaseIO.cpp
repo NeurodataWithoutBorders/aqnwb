@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 
 #include "io/BaseIO.hpp"
@@ -37,12 +38,14 @@ BaseDataType BaseDataType::Compound(const std::vector<CompoundMember>& members,
                                   + members[i].name
                                   + "' does not fit into the compound size.");
     }
-    for (size_t j = 0; j < i; ++j) {
-      if (members[j].name == members[i].name) {
-        throw std::invalid_argument(
-            "BaseDataType::Compound: Duplicate member name '" + members[i].name
-            + "'.");
-      }
+    const std::string& name = members[i].name;
+    if (std::any_of(members.begin(),
+                    members.begin() + static_cast<std::ptrdiff_t>(i),
+                    [&name](const CompoundMember& other)
+                    { return other.name == name; }))
+    {
+      throw std::invalid_argument(
+          "BaseDataType::Compound: Duplicate member name '" + name + "'.");
     }
   }
   BaseDataType result(T_COMPOUND, 1);

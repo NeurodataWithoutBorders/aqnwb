@@ -476,7 +476,7 @@ public:
    * @brief Returns the data type of the dataset.
    * @return The data type of the dataset.
    */
-  inline BaseDataType getType() const { return m_type; }
+  inline const BaseDataType& getType() const { return m_type; }
 
   /**
    * @brief Returns the shape of the dataset.

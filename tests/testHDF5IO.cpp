@@ -848,6 +848,7 @@ TEST_CASE("HDF5IO; compound data type validation and layouts", "[hdf5io]")
       memType.insertMember("value", 8, H5::PredType::NATIVE_DOUBLE);
       struct Entry
       {
+        // cppcheck-suppress unusedStructMember ; written through memType
         int32_t id;
         double value;
       };
