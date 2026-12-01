@@ -66,11 +66,46 @@ public:
      * @return Status::Success if the spec is valid, otherwise Status::Failure.
      */
     Status validate() const override;
+
+    /**
+     * @brief Get the path of the target column.
+     * @return The target path.
+     */
+    std::vector<std::string> getReferencedPaths() const override
+    {
+      return {targetPath};
+    }
   };
 
   /// @brief Deprecated name of the spec of a VectorIndex column.
   using DataSpec [[deprecated("use ColumnSpec<VectorIndex>")]] =
       ColumnSpec<VectorIndex>;
+
+  /**
+   * @brief Create the spec of a VectorIndex column.
+   * @deprecated Use ColumnSpec<VectorIndex>::create with a VectorIndex::Spec.
+   * Used by the deprecated constructor `VectorIndex::DataSpec(name, config,
+   * description, targetPath)`.
+   * @param name The name of the column.
+   * @param dataConfig The configuration of the dataset.
+   * @param description The description of the column.
+   * @param targetPath The path of the target column.
+   * @return The spec of the column.
+   */
+  [[deprecated("use ColumnSpec<VectorIndex>::create")]]
+  static std::shared_ptr<ColumnSpec<VectorIndex>> createDataSpec(
+      const std::string& name,
+      const IO::ArrayDataSetConfig& dataConfig,
+      const std::string& description,
+      const std::string& targetPath)
+  {
+    return ColumnSpec<VectorIndex>::create(name,
+                                           Spec()
+                                               .withData(dataConfig)
+                                               .withDescription(description)
+                                               .withTargetPath(targetPath));
+  }
+  using VectorData::createDataSpec;
 
   /**
    * @brief Virtual destructor.

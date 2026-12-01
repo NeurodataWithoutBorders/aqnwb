@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_approx.hpp>
@@ -535,6 +536,22 @@ TEST_CASE("Deprecated methods and names of dataset types and column specs",
                   "DataSpecPtr must be ColumnSpecPtr");
     static_assert(std::is_same_v<NWB::Data::DataSpecBase, NWB::ColumnSpecBase>,
                   "Data::DataSpecBase must be ColumnSpecBase");
+    // The constructors of the old DataSpec structs are kept
+    NWB::VectorData::DataSpec constructed("col", floatConfig, "a column");
+    REQUIRE(constructed.name == "col");
+    REQUIRE(constructed.getSpec().description == "a column");
+    NWB::VectorIndex::DataSpec indexSpec(
+        "col_index", indexConfig, "index", "/table/col");
+    REQUIRE(indexSpec.getSpec().targetPath == "/table/col");
+    NWB::ElementIdentifiers::DataSpec idSpec("id", floatConfig);
+    REQUIRE(idSpec.getDataConfig() != nullptr);
+    NWB::TimestampVectorData::DataSpec timestampSpec(
+        "timestamp", floatConfig, "times", 0.5f);
+    REQUIRE(timestampSpec.getSpec().resolution.value() == Catch::Approx(0.5f));
+    NWB::DurationVectorData::DataSpec durationSpec(
+        "duration", floatConfig, "durations");
+    REQUIRE_FALSE(durationSpec.getSpec().resolution.has_value());
+
     auto column =
         NWB::VectorData::createDataSpec("col", floatConfig, "a column");
     REQUIRE(column->name == "col");
@@ -605,6 +622,64 @@ TEST_CASE("Specs of dataset types and column specs", "[spec]")
     REQUIRE(data->initialize(NWB::VectorData::Spec().withDescription("x"))
             == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/no_data"));
+
+    // Link targets without the attributes required by the type
+    io->createArrayDataSet(floatConfig, "/plain");
+    auto linkedData = NWB::Data::create("/linked_data", io);
+    REQUIRE(linkedData->initialize(NWB::Data::Spec().withData(
+                IO::LinkArrayDataSetConfig("/plain")))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/linked_data"));
+    auto plainData = NWB::Data::create("/plain_data", io);
+    REQUIRE(plainData->initialize(NWB::Data::Spec().withData(floatConfig))
+            == Status::Success);
+    auto linkedVector = NWB::VectorData::create("/linked_vector", io);
+    REQUIRE(linkedVector->initialize(
+                NWB::VectorData::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/plain_data"))
+                    .withDescription("x"))
+            == Status::Failure);  // no description
+    REQUIRE_FALSE(io->objectExists("/linked_vector"));
+
+    // Index targets that do not exist or are not datasets
+    IO::ArrayDataSetConfig indexConfig(IO::BaseDataType::U32, {0}, {10});
+    auto index = NWB::VectorIndex::create("/index", io);
+    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
+                                  .withData(indexConfig)
+                                  .withDescription("index")
+                                  .withTargetPath("/missing"))
+            == Status::Failure);
+    io->createGroup("/group");
+    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
+                                  .withData(indexConfig)
+                                  .withDescription("index")
+                                  .withTargetPath("/group"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/index"));
+  }
+
+  SECTION("linked timestamps")
+  {
+    auto timestamps = NWB::TimestampVectorData::create("/timestamps", io);
+    REQUIRE(timestamps->initialize(NWB::TimestampVectorData::Spec()
+                                       .withData(floatConfig)
+                                       .withDescription("times"))
+            == Status::Success);
+    // Linked data keeps the attributes of its target
+    auto linked = NWB::TimestampVectorData::create("/linked_timestamps", io);
+    REQUIRE(linked->initialize(
+                NWB::TimestampVectorData::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/timestamps"))
+                    .withDescription("times")
+                    .withResolution(0.1f))
+            == Status::Failure);  // the resolution cannot be set
+    REQUIRE_FALSE(io->objectExists("/linked_timestamps"));
+    REQUIRE(linked->initialize(
+                NWB::TimestampVectorData::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/timestamps"))
+                    .withDescription("times"))
+            == Status::Success);
+    REQUIRE(io->isLink("/linked_timestamps"));
   }
 
   SECTION("column specs")
@@ -727,6 +802,48 @@ TEST_CASE("Specs of table types", "[spec]")
                 ->initialize(NWB::MeaningsTable::Spec())
             == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    // The target of a MeaningsTable must be an existing dataset
+    io->createGroup("/a_group");
+    for (const std::string target : {"/missing", "/a_group"}) {
+      REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                  ->initialize(NWB::MeaningsTable::Spec()
+                                   .withTargetPath(target)
+                                   .withValueType(IO::BaseDataType::I32))
+              == Status::Failure);
+      REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    }
+
+    // Columns that reference objects which do not exist and are not earlier
+    // columns of the table
+    auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+    columns.push_back(NWB::ColumnSpec<NWB::VectorIndex>::create(
+        "values_index",
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::U32, SizeArray {0}, SizeArray {10}))
+            .withDescription("index")
+            .withTargetPath("/bad_table/values")));
+    columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "values",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+            .withDescription("values")));
+    REQUIRE(
+        NWB::DynamicTable::create("/bad_table", io)
+            ->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    columns))
+        == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_table"));
+    // In the right order, the index refers to an earlier column
+    std::swap(columns[1], columns[2]);
+    REQUIRE(
+        NWB::DynamicTable::create("/bad_table", io)
+            ->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    columns))
+        == Status::Success);
   }
   io->close();
 }

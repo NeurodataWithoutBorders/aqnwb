@@ -74,6 +74,18 @@ public:
      * Status::Failure.
      */
     Status validate() const override;
+
+    /**
+     * @brief Get the paths of the objects that the dataset references (e.g.,
+     * the target of a VectorIndex).
+     *
+     * A DynamicTable checks that these objects exist (or are earlier columns
+     * of the table) before it writes anything. Specs with reference fields
+     * override it.
+     *
+     * @return The referenced paths (empty by default).
+     */
+    virtual std::vector<std::string> getReferencedPaths() const { return {}; }
   };
 
   /// @brief Deprecated name of ColumnSpecBase.
@@ -165,6 +177,23 @@ public:
                          std::string,
                          "namespace",
                          The name of the namespace)
+
+protected:
+  /**
+   * @brief Check that the target of linked data has the given attributes.
+   *
+   * The initialize methods of the dataset types call it before anything is
+   * written, with the attributes that their type requires, since the
+   * attributes of linked data are not written.
+   *
+   * @param spec The spec of the dataset.
+   * @param requiredAttributes The attributes the target must have.
+   * @return Status::Success if the data is not a link or the target exists
+   * and has the attributes, otherwise Status::Failure.
+   */
+  Status checkLinkedDataTarget(
+      const Spec& spec,
+      const std::vector<std::string>& requiredAttributes) const;
 };
 
 /**
