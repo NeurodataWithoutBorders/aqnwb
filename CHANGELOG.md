@@ -47,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * **Migration Note:** Use `columnSpec->getDataConfig()` for the dataset configuration and `columnSpec->getSpec()` for the other fields (e.g., `getSpec().description`).
 * `NWBFile::createEventsTable` and `NWBFile::createTimeIntervals` return `nullptr` for invalid column specs instead of throwing `std::invalid_argument`. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
    * **Migration Note:** Check the returned pointer instead of catching the exception.
-* `NWBFile::initialize` fails for an empty identifier, and fails for an invalid subject or general metadata before the file structure is written. (@claude, @oruebel, [#403](https://github.com/NeurodataWithoutBorders/aqnwb/pull/403))
+* **[BREAKING]** `NWBFile::initialize` fails for an empty identifier (`""`), also in the deprecated positional version, and fails for an invalid subject or general metadata before the file structure is written. This only affects code that passed an empty string as the identifier. (@claude, @oruebel, [#403](https://github.com/NeurodataWithoutBorders/aqnwb/pull/403))
    * **Migration Note:** Pass a non-empty identifier, e.g., `generateUuid()`.
 
 ### Deprecated
