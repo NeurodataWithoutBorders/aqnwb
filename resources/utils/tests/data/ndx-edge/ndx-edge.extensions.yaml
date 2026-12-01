@@ -39,7 +39,7 @@ groups:
       doc: Attribute of the optional group
 - neurodata_type_def: EdgeTrials
   neurodata_type_inc: TimeIntervals
-  doc: A subtype of an AqNWB table without its own Spec
+  doc: A subtype of an AqNWB table whose default columns need arguments
 - neurodata_type_def: EdgeSeries
   neurodata_type_inc: TimeSeries
   doc: A TimeSeries that redefines the data

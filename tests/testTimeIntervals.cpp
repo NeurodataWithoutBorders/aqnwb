@@ -107,24 +107,30 @@ TEST_CASE("TimeIntervals - column spec validation", "[TimeIntervals]")
   REQUIRE(timeIntervals->validateColumnSpecs(wrongStopTimeDataType)
           == Status::Failure);
 
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStartTimeSpecType),
-      std::invalid_argument);
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStartTimeShape),
-      std::invalid_argument);
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStartTimeDataType),
-      std::invalid_argument);
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStopTimeSpecType),
-      std::invalid_argument);
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStopTimeShape),
-      std::invalid_argument);
-  REQUIRE_THROWS_AS(
-      timeIntervals->initialize("Test intervals", wrongStopTimeDataType),
-      std::invalid_argument);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStartTimeSpecType))
+          == Status::Failure);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStartTimeShape))
+          == Status::Failure);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStartTimeDataType))
+          == Status::Failure);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStopTimeSpecType))
+          == Status::Failure);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStopTimeShape))
+          == Status::Failure);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test intervals")
+                                        .withColumns(wrongStopTimeDataType))
+          == Status::Failure);
 
   io->close();
 }
@@ -146,7 +152,8 @@ TEST_CASE("TimeIntervals - Initialize and Add Rows", "[TimeIntervals]")
 
       REQUIRE(timeIntervals != nullptr);
 
-      Status status = timeIntervals->initialize("Test epochs");
+      Status status = timeIntervals->initialize(
+          TimeIntervals::Spec().withDescription("Test epochs"));
       REQUIRE(status == Status::Success);
 
       // Verify intervals group was created
@@ -208,7 +215,8 @@ TEST_CASE("TimeIntervals - Initialize and Add Rows", "[TimeIntervals]")
 
       REQUIRE(timeIntervals != nullptr);
 
-      Status status = timeIntervals->initialize("Test epochs");
+      Status status = timeIntervals->initialize(
+          TimeIntervals::Spec().withDescription("Test epochs"));
       REQUIRE(status == Status::Success);
 
       // Verify intervals group was NOT created
@@ -231,7 +239,10 @@ TEST_CASE("TimeIntervals - Initialize and Add Rows", "[TimeIntervals]")
 
       auto specs = TimeIntervals::createDefaultColumnSpecs(
           "/intervals/epochs", 100, true);
-      Status status = timeIntervals->initialize("Test epochs with tags", specs);
+      Status status = timeIntervals->initialize(
+          TimeIntervals::Spec()
+              .withDescription("Test epochs with tags")
+              .withColumns(specs));
       REQUIRE(status == Status::Success);
 
       // Verify intervals group was created
@@ -320,7 +331,10 @@ TEST_CASE("TimeIntervals - float64 start_time and stop_time", "[TimeIntervals]")
                   .withDescription(
                       "Start or stop time of the interval, in seconds."));
         });
-    REQUIRE(timeIntervals->initialize("Test epochs", specs) == Status::Success);
+    REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                          .withDescription("Test epochs")
+                                          .withColumns(specs))
+            == Status::Success);
     for (size_t i = 0; i < startTimes.size(); ++i) {
       AQNWB::Types::RowData row = {{"start_time", startTimes[i]},
                                    {"stop_time", stopTimes[i]}};
@@ -372,7 +386,9 @@ TEST_CASE("TimeIntervals - invalid start_time data type", "[TimeIntervals]")
                 .withDescription("Start time of the interval, in seconds."));
       });
   // invalid column specs are rejected by DynamicTable::initialize
-  REQUIRE_THROWS_AS(timeIntervals->initialize("Test epochs", specs),
-                    std::invalid_argument);
+  REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
+                                        .withDescription("Test epochs")
+                                        .withColumns(specs))
+          == Status::Failure);
   io->close();
 }
