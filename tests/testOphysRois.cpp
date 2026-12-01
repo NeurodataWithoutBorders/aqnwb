@@ -202,12 +202,12 @@ TEST_CASE("PlaneSegmentation with pixel and voxel masks", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "pixel mask session",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("pixel mask session")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
