@@ -72,10 +72,16 @@ public:
    * All fields are optional; only the fields that are set are written. Set it
    * via NWBFile::Spec::withGeneralMetadata. Field names follow PyNWB's
    * `NWBFile` arguments (e.g., `stimulusNotes` for `/general/stimulus`).
-   * `data_collection` is set via NWBFile::Spec::withDataCollection.
    */
   struct GeneralMetadataSpec
   {
+    /// @brief Information about the data collection methods
+    /// (`data_collection`).
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      dataCollection,
+                      withDataCollection,
+                      std::nullopt)
     /// @brief General description of the experiment (`experiment_description`).
     DEFINE_SPEC_FIELD(GeneralMetadataSpec,
                       std::optional<std::string>,
@@ -226,15 +232,6 @@ public:
                       sessionDescription,
                       withSessionDescription,
                       "a recording session")
-    /**
-     * @brief Information about the data collection methods
-     * (`/general/data_collection`). Optional.
-     */
-    DEFINE_SPEC_FIELD(Spec,
-                      std::optional<std::string>,
-                      dataCollection,
-                      withDataCollection,
-                      std::nullopt)
     /**
      * @brief ISO 8601 start time of the session (`session_start_time`).
      * Optional; the current time is used if it is not set.
@@ -855,7 +852,6 @@ protected:
    *
    * @param identifierText The identifier text for the NWBFile.
    * @param description A description of the NWBFile session.
-   * @param dataCollection Information about the data collection methods.
    * @param sessionStartTime ISO formatted time string with the session start
    * time
    * @param timestampsReferenceTime ISO formatted time string with the timestamp
@@ -864,7 +860,6 @@ protected:
    */
   Status createFileStructure(const std::string& identifierText,
                              const std::string& description,
-                             const std::string& dataCollection,
                              const std::string& sessionStartTime,
                              const std::string& timestampsReferenceTime);
 

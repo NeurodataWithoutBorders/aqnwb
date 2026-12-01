@@ -41,14 +41,16 @@ TEST_CASE("eventsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus =
-        nwbfile->initialize(NWB::NWBFile::Spec()
-                                .withIdentifier(generateUuid())
-                                .withSessionDescription("a recording session")
-                                .withDataCollection("data collection info")
-                                .withSessionStartTime(currentTime)
-                                .withTimestampsReferenceTime(currentTime)
-                                .withSubject(subjectSpec));
+    Status initStatus = nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("a recording session")
+            .withSessionStartTime(currentTime)
+            .withTimestampsReferenceTime(currentTime)
+            .withSubject(subjectSpec)
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "data collection info")));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_events_rowbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
@@ -152,14 +154,16 @@ TEST_CASE("eventsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus =
-        nwbfile->initialize(NWB::NWBFile::Spec()
-                                .withIdentifier(generateUuid())
-                                .withSessionDescription("a recording session")
-                                .withDataCollection("data collection info")
-                                .withSessionStartTime(currentTime)
-                                .withTimestampsReferenceTime(currentTime)
-                                .withSubject(subjectSpec));
+    Status initStatus = nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("a recording session")
+            .withSessionStartTime(currentTime)
+            .withTimestampsReferenceTime(currentTime)
+            .withSubject(subjectSpec)
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "data collection info")));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_events_colbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
@@ -280,14 +284,16 @@ TEST_CASE("eventsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus =
-        nwbfile->initialize(NWB::NWBFile::Spec()
-                                .withIdentifier(generateUuid())
-                                .withSessionDescription("a recording session")
-                                .withDataCollection("data collection info")
-                                .withSessionStartTime(currentTime)
-                                .withTimestampsReferenceTime(currentTime)
-                                .withSubject(subjectSpec));
+    Status initStatus = nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("a recording session")
+            .withSessionStartTime(currentTime)
+            .withTimestampsReferenceTime(currentTime)
+            .withSubject(subjectSpec)
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "data collection info")));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_events_meanings_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
