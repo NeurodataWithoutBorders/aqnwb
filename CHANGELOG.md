@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * Added `Spec` structs and `initialize(const Spec&)` methods for the table types `DynamicTable`, `TimeIntervals`, `EventsTable`, `ElectrodesTable`, and `MeaningsTable`. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
    * Added `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` to append samples (with timestamps or for a sampling rate) to a `TimeSeries`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseIO::isLink` to check whether a location in the file is a link. The default implementation returns `false`; `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 
 ### Changed
 * **[BREAKING]** The deprecated positional `initialize` methods now check their arguments like the specs, and fail before anything is written. For example, `TimeSeries::initialize` fails for an empty `unit`, and `ElectricalSeries::initialize` fails if the electrodes table does not exist or an electrode index is out of range. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
@@ -41,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 * Fixed `TimeSeries::writeData` crashing if timestamps or control values are passed for a series without a timestamps or control dataset. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed `AnnotationSeries::writeAnnotation` crashing for a series without timestamps and ignoring a failure to write the control data. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed `Subject::initialize` creating the subject group before it fails for a `dateOfBirth` that is not an ISO 8601 date. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 
 ## [0.5.1] - 2026-11-21
 
