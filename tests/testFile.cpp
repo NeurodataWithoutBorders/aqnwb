@@ -36,7 +36,7 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     };
 
     auto electrodeTable = NWB::ElectrodesTable::create(io);
-    electrodeTable->initialize();
+    electrodeTable->initialize(NWB::ElectrodesTable::Spec());
     electrodeTable->addElectrodes(channels);
     electrodeTable
         ->finalize();  // Finalize the table so we can read the column names
@@ -115,7 +115,7 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     io->createGroup("/general");
     io->createGroup("/general/extracellular_ephys");
     auto electrodeTable = NWB::ElectrodesTable::create(io);
-    electrodeTable->initialize();
+    electrodeTable->initialize(NWB::ElectrodesTable::Spec());
     electrodeTable->finalize();
     io->close();
   }
@@ -187,24 +187,30 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     REQUIRE(electrodeTable->validateColumnSpecs(wrongGroupNameDataType)
             == Status::Failure);
 
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationSpecType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationShape),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationDataType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameSpecType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameShape),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameDataType),
-        std::invalid_argument);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationSpecType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationShape))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationDataType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameSpecType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameShape))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameDataType))
+            == Status::Failure);
 
     io->close();
   }

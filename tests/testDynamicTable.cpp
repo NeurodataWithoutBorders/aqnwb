@@ -42,7 +42,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("A test dynamic table");
+    Status status = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("A test dynamic table"));
     REQUIRE(status == Status::Success);
 
     // Test reading description
@@ -100,7 +101,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with a column spec");
+    Status status = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Table with a column spec"));
     REQUIRE(status == Status::Success);
 
     // Create a column spec for a new column
@@ -150,7 +152,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with columns");
+    Status status = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Table with columns"));
     REQUIRE(status == Status::Success);
 
     // Add string vector data column
@@ -200,7 +203,8 @@ TEST_CASE("DynamicTable", "[table]")
       io->open();
 
       auto table = NWB::DynamicTable::create(tablePath, io);
-      Status status = table->initialize("Table for appending");
+      Status status = table->initialize(
+          NWB::DynamicTable::Spec().withDescription("Table for appending"));
       REQUIRE(status == Status::Success);
 
       // Add initial column
@@ -272,7 +276,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with invalid colname reorder");
+    Status status = table->initialize(NWB::DynamicTable::Spec().withDescription(
+        "Table with invalid colname reorder"));
     REQUIRE(status == Status::Success);
 
     IO::ArrayDataSetConfig emptyConfig(BaseDataType::V_STR, {0}, {2});
@@ -349,12 +354,18 @@ TEST_CASE("DynamicTable", "[table]")
     REQUIRE(table->validateColumnSpecs(wrongIdShape) == Status::Failure);
     REQUIRE(table->validateColumnSpecs(wrongIdDataType) == Status::Failure);
 
-    REQUIRE_THROWS_AS(table->initialize("Test Table", wrongIdSpecType),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize("Test Table", wrongIdShape),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize("Test Table", wrongIdDataType),
-                      std::invalid_argument);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec()
+                                  .withDescription("Test Table")
+                                  .withColumns(wrongIdSpecType))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec()
+                                  .withDescription("Test Table")
+                                  .withColumns(wrongIdShape))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec()
+                                  .withDescription("Test Table")
+                                  .withColumns(wrongIdDataType))
+            == Status::Failure);
 
     io->close();
   }
@@ -378,7 +389,9 @@ TEST_CASE("DynamicTable", "[table]")
       io->open();
 
       auto table = NWB::DynamicTable::create(tablePath, io);
-      Status status = table->initialize("Table with event columns");
+      Status status =
+          table->initialize(NWB::DynamicTable::Spec().withDescription(
+              "Table with event columns"));
       REQUIRE(status == Status::Success);
 
       IO::ArrayDataSetConfig eventConfig(
@@ -474,7 +487,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with meanings");
+    Status status = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Table with meanings"));
     REQUIRE(status == Status::Success);
 
     // Add string vector data column
@@ -610,7 +624,9 @@ TEST_CASE("DynamicTable", "[table]")
                 IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
             .withDescription("String column")));
 
-    Status status = table->initialize("Table with rows", specs);
+    Status status = table->initialize(NWB::DynamicTable::Spec()
+                                          .withDescription("Table with rows")
+                                          .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Initially 0 rows
@@ -670,7 +686,10 @@ TEST_CASE("DynamicTable", "[table]")
                 IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
             .withDescription("String column")));
 
-    Status status = table->initialize("Table with explicit IDs", specs);
+    Status status =
+        table->initialize(NWB::DynamicTable::Spec()
+                              .withDescription("Table with explicit IDs")
+                              .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Add single row with explicit ID
@@ -727,7 +746,9 @@ TEST_CASE("DynamicTable", "[table]")
             .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
             .withDescription("Float column")));
 
-    Status status = table->initialize("Table with rows", specs);
+    Status status = table->initialize(NWB::DynamicTable::Spec()
+                                          .withDescription("Table with rows")
+                                          .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Add single row
@@ -804,7 +825,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table built with addColumn");
+    Status status = table->initialize(NWB::DynamicTable::Spec().withDescription(
+        "Table built with addColumn"));
     REQUIRE(status == Status::Success);
 
     // Add a string column using addColumn(vectorData, values)
@@ -847,7 +869,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table built with addColumn no values");
+    Status status = table->initialize(NWB::DynamicTable::Spec().withDescription(
+        "Table built with addColumn no values"));
     REQUIRE(status == Status::Success);
 
     // Initialize and add a float column without writing data yet
@@ -930,7 +953,10 @@ TEST_CASE("DynamicTable", "[table]")
                 IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
             .withDescription("String column")));
 
-    Status status = table->initialize("Table with ragged array", specs);
+    Status status =
+        table->initialize(NWB::DynamicTable::Spec()
+                              .withDescription("Table with ragged array")
+                              .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Add target column for ragged array
@@ -1052,7 +1078,10 @@ TEST_CASE("DynamicTable", "[table]")
                   IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
               .withDescription("String column")));
 
-      Status status = table->initialize("Table with ragged array", specs);
+      Status status =
+          table->initialize(NWB::DynamicTable::Spec()
+                                .withDescription("Table with ragged array")
+                                .withColumns(specs));
       REQUIRE(status == Status::Success);
 
       // Add target column for ragged array
@@ -1162,7 +1191,9 @@ TEST_CASE("DynamicTable", "[table]")
             .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
             .withDescription("Float column")));
 
-    Status status = table->initialize("Table with rows", specs);
+    Status status = table->initialize(NWB::DynamicTable::Spec()
+                                          .withDescription("Table with rows")
+                                          .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Add target column for ragged array
@@ -1318,7 +1349,10 @@ TEST_CASE("DynamicTable", "[table]")
             .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
             .withDescription("Float column")));
 
-    Status status = table->initialize("Table for toString test", specs);
+    Status status =
+        table->initialize(NWB::DynamicTable::Spec()
+                              .withDescription("Table for toString test")
+                              .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Add VectorData column for ragged array target
@@ -1403,7 +1437,10 @@ TEST_CASE("DynamicTable", "[table]")
                 IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
             .withDescription("String column")));
 
-    Status status = table->initialize("Table for edge cases", specs);
+    Status status =
+        table->initialize(NWB::DynamicTable::Spec()
+                              .withDescription("Table for edge cases")
+                              .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Test readColumn with non-existent column
@@ -1446,7 +1483,8 @@ TEST_CASE("DynamicTable", "[table]")
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with columns");
+    Status status = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Table with columns"));
     REQUIRE(status == Status::Success);
 
     // Add string vector data column

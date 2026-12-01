@@ -21,6 +21,20 @@ public:
                     DynamicTable,
                     AQNWB::SPEC::CORE::namespaceName)
 
+  /**
+   * @brief Specification for initializing an ElectrodesTable.
+   *
+   * Same fields as DynamicTable::Spec, with the default description
+   * "metadata about extracellular electrodes".
+   */
+  struct Spec : public DynamicTable::Spec
+  {
+    /// @brief Constructor. Sets the default description.
+    Spec() { description = "metadata about extracellular electrodes"; }
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
+  };
+
 protected:
   /**
    * @brief Constructor.
@@ -82,17 +96,31 @@ public:
   /**
    * @brief Initializes the ElectrodesTable.
    *
-   * Initializes the ElectrodesTable by creating NWB related attributes and
-   * adding required columns.
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param description The description of the table (default: "metadata about
    * extracellular electrodes")
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
+   * @throw std::invalid_argument if the column specs are invalid.
    */
+  [[deprecated(
+      "Use ElectrodesTable::initialize(const ElectrodesTable::Spec&)")]]
   Status initialize(const std::string& description =
                         "metadata about extracellular electrodes",
                     const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initializes the ElectrodesTable from a spec.
+   *
+   * Initializes the ElectrodesTable by creating NWB related attributes and
+   * adding required columns.
+   *
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
 
   /**
    * @brief Finalizes the ElectrodesTable.

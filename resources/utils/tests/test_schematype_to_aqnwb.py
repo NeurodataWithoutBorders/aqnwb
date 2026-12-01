@@ -290,11 +290,12 @@ def generated_edge(tmp_path_factory) -> Path:
 
 def test_scan_is_per_class():
     aqnwb_types = generator.scan_aqnwb_types(AQNWB_SRC_DIR)
-    # Types without their own Spec inherit the Spec of their base class
+    # A Spec alias (`using Spec = DynamicTable::Spec;`) counts as the type's own Spec
     time_intervals = aqnwb_types[("core", "TimeIntervals")]
     assert time_intervals["has_spec"]
-    assert time_intervals["spec_class"] == "AQNWB::NWB::DynamicTable"
-    # Setters of other classes or structs in the same header are not included
+    assert time_intervals["spec_class"] == "AQNWB::NWB::TimeIntervals"
+    # Types without their own Spec inherit the Spec of their base class. Setters of other classes
+    # or structs in the same header are not included
     assert aqnwb_types[("core", "NWBFile")]["spec_class"] == "AQNWB::NWB::NWBContainer"
     assert not any(s.startswith("withExperiment") for s in aqnwb_types[("core", "NWBFile")]["setters"])
 
@@ -325,12 +326,12 @@ def test_untyped_groups_and_names(generated_edge):
     assert "} // namespace NDX_EDGE" in header
 
 
-def test_subtype_of_aqnwb_table_without_own_spec(generated_edge):
+def test_subtype_of_aqnwb_table(generated_edge):
     header = read(generated_edge, "EdgeTrials", "hpp")
     impl = read(generated_edge, "EdgeTrials", "cpp")
-    assert "struct Spec : public AQNWB::NWB::DynamicTable::Spec" in header
-    assert "Status status = AQNWB::NWB::DynamicTable::initialize(spec);" in impl
-    assert "AQNWB-TODO(parent-spec): AQNWB::NWB::TimeIntervals does not define its own Spec" in impl
+    assert "struct Spec : public AQNWB::NWB::TimeIntervals::Spec" in header
+    assert "Status status = AQNWB::NWB::TimeIntervals::initialize(spec);" in impl
+    assert "AQNWB-TODO(parent-spec)" not in impl
     assert "AQNWB-TODO(table-columns)" in impl
     # No stubs that would call TimeIntervals::createDefaultColumnSpecs without arguments
     assert "createDefaultColumnSpecs();" not in header

@@ -44,6 +44,15 @@ DynamicTable::~DynamicTable() {}
 Status DynamicTable::initialize(const std::string& description,
                                 const std::vector<ColumnSpecPtr>& columnSpecs)
 {
+  const auto effectiveSpecs =
+      columnSpecs.empty() ? createDefaultColumnSpecs() : columnSpecs;
+  throwIfInvalidColumnSpecs(effectiveSpecs);
+  return initialize(
+      Spec().withDescription(description).withColumns(effectiveSpecs));
+}
+
+Status DynamicTable::initialize(const Spec& spec)
+{
   auto ioPtr = getIO();
   if (!ioPtr) {
     std::cerr << "DynamicTable::initialize IO object has been deleted."
@@ -53,16 +62,21 @@ Status DynamicTable::initialize(const std::string& description,
 
   // Check the column specs before anything is written
   const auto effectiveSpecs =
-      columnSpecs.empty() ? createDefaultColumnSpecs() : columnSpecs;
-  Status validationStatus = validateColumnSpecs(effectiveSpecs);
-  if (validationStatus != Status::Success) {
-    throw std::invalid_argument(
-        "DynamicTable::initialize: provided column specs are invalid.");
+      spec.columns.empty() ? createDefaultColumnSpecs() : spec.columns;
+  if (validateColumnSpecs(effectiveSpecs) != Status::Success) {
+    std::cerr << "DynamicTable::initialize: Invalid column specs for " << m_path
+              << std::endl;
+    return Status::Failure;
   }
 
-  Status containerStatus = Container::initialize();
-  if (description != "") {
-    ioPtr->createAttribute(description, m_path, "description");
+  // Validates the spec and creates the group
+  Status containerStatus = Container::initialize(spec);
+  if (containerStatus != Status::Success) {
+    return Status::Failure;
+  }
+  if (spec.description != "") {
+    containerStatus = containerStatus
+        && ioPtr->createAttribute(spec.description, m_path, "description");
   }
 
   clearColumns();
@@ -70,22 +84,13 @@ Status DynamicTable::initialize(const std::string& description,
   return containerStatus && configureStatus;
 }
 
-Status DynamicTable::initialize(const Spec& spec)
+void DynamicTable::throwIfInvalidColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
-  if (spec.validate() != Status::Success) {
-    std::cerr << "DynamicTable::initialize: Invalid spec for " << getTypeName()
-              << " " << m_path << std::endl;
-    return Status::Failure;
+  if (validateColumnSpecs(columnSpecs) != Status::Success) {
+    throw std::invalid_argument(
+        "DynamicTable::initialize: provided column specs are invalid.");
   }
-  // Validate the columns before the table is created in the file
-  const auto effectiveSpecs =
-      spec.columns.empty() ? createDefaultColumnSpecs() : spec.columns;
-  if (validateColumnSpecs(effectiveSpecs) != Status::Success) {
-    std::cerr << "DynamicTable::initialize: Invalid column specs for " << m_path
-              << std::endl;
-    return Status::Failure;
-  }
-  return initialize(spec.description, effectiveSpecs);
 }
 
 Status DynamicTable::validateColumnSpecs(
@@ -870,11 +875,12 @@ std::shared_ptr<MeaningsTable> DynamicTable::createMeaningsTable(
   // Initialize the MeaningsTable with the target VectorData and value data type
   auto specs =
       MeaningsTable::createDefaultColumnSpecs(valueDataType, rowChunkSize);
-  Status initStatus =
-      meaningsTable->initialize(*columnVectorData,
-                                valueDataType,
-                                "Meanings table for column: " + columnName,
-                                specs);
+  Status initStatus = meaningsTable->initialize(
+      MeaningsTable::Spec()
+          .withTargetPath(columnVectorData->getPath())
+          .withValueType(valueDataType)
+          .withDescription("Meanings table for column: " + columnName)
+          .withColumns(specs));
 
   // Report error if initialization failed
   if (initStatus != Status::Success) {
