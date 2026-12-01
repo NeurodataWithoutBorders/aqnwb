@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * Added `NWBFile::Spec` and `NWBFile::initialize(const Spec&)`. The spec, including the subject and the general metadata, is checked before anything is written. (@claude, @oruebel, [#403](https://github.com/NeurodataWithoutBorders/aqnwb/pull/403))
    * Added `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` to append samples (with timestamps or for a sampling rate) to a `TimeSeries`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
-   * Added `BaseIO::isLink` to check whether a location in the file is a link. The default implementation returns `false`; `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseIO::isLink` to check whether a location in the file is a link. `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 * **Updated the `schematype_to_aqnwb` utility to generate the Spec-based API:**
    * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Reuse the types that AqNWB implements instead of generating them again (options `--aqnwb-src-dir` and `--no-reuse-aqnwb-types`). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * **Migration Note:** Replace aggregate or designated initialization with the setters, e.g., `Subject::Spec().withSubjectId("mouse1").withAge("P90D")`.
 * **[BREAKING]** `Device::initialize` no longer accepts the arguments of `Container::initialize`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * **Migration Note:** Call `Device::initialize` with a `Device::Spec`.
+* **[BREAKING]** `BaseIO::isLink` is a new pure virtual method. `TimeSeries::appendSamples` uses it to refuse to append to linked data, also after the file was reopened. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * **Migration Note:** Custom IO backends must implement `isLink`.
 * **[BREAKING]** For custom table types: `DynamicTable::validateDataSpecs` is renamed to `validateColumnSpecs`, and `checkRequiredColumnSpec` takes the class of the column instead of its spec type. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
    * **Migration Note:** Override `validateColumnSpecs`, and replace, e.g., `checkRequiredColumnSpec<VectorData::DataSpec>(...)` with `checkRequiredColumnSpec<VectorData>(...)`.
 * **[BREAKING]** The spec of a table column is no longer an `ArrayDataSetConfig`, and its fields are part of the `Spec` of the column type. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
