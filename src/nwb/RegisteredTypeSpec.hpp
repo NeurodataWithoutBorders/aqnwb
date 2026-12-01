@@ -1,7 +1,9 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 #include "Types.hpp"
@@ -81,6 +83,54 @@ struct RegisteredTypeSpec
   virtual Types::Status validate() const { return Types::Status::Success; }
 };
 
+namespace detail
+{
+/**
+ * @brief Parameter type of the typed setter of a spec field.
+ *
+ * `T` for a field of type `std::optional<T>`, so that the setter accepts
+ * braced initializer lists (e.g., `withKeywords({"a", "b"})`), otherwise the
+ * type of the field.
+ */
+template<typename T>
+struct SpecSetterParam
+{
+  /// @brief The parameter type.
+  using type = T;
+};
+
+/// @brief Specialization for optional fields.
+template<typename T>
+struct SpecSetterParam<std::optional<T>>
+{
+  /// @brief The parameter type.
+  using type = T;
+};
+
+/// @brief Parameter type of the typed setter of a spec field.
+template<typename T>
+using SpecSetterParamT = typename SpecSetterParam<T>::type;
+
+/**
+ * @brief Whether an argument of type `U` sets an optional field directly.
+ *
+ * True if the field is a `std::optional<T>` and `U` is `std::optional<T>` or
+ * `std::nullopt_t`, e.g., to unset the field via `std::nullopt`.
+ */
+template<typename Field, typename U>
+struct IsOptionalSpecArg : std::false_type
+{
+};
+
+/// @brief Specialization for optional fields.
+template<typename T, typename U>
+struct IsOptionalSpecArg<std::optional<T>, U>
+    : std::bool_constant<std::is_same_v<std::decay_t<U>, std::optional<T>>
+                         || std::is_same_v<std::decay_t<U>, std::nullopt_t>>
+{
+};
+}  // namespace detail
+
 }  // namespace AQNWB::NWB
 
 /**
@@ -92,6 +142,11 @@ struct RegisteredTypeSpec
  * Required fields should use a plain type. Optional fields should use
  * `std::optional<T>` with `std::nullopt` as the default value, so that the
  * `initialize` method only writes the field if it has been set.
+ *
+ * The setter of an optional field takes a `T`, so it also accepts braced
+ * initializer lists (e.g., `withKeywords({"a", "b"})`). A second overload
+ * takes a `std::optional<T>` or `std::nullopt` (to unset the field). For other
+ * fields, the setter takes the type of the field.
  *
  * The field is documented via a regular Doxygen comment block preceding the
  * macro, e.g.:
@@ -116,9 +171,18 @@ struct RegisteredTypeSpec
  */
 #define DEFINE_SPEC_FIELD(SPEC, TYPE, MEMBER, SETTER, ...) \
   TYPE MEMBER = __VA_ARGS__; \
-  SPEC& SETTER(TYPE value) \
+  SPEC& SETTER(::AQNWB::NWB::detail::SpecSetterParamT<TYPE> value) \
   { \
     MEMBER = std::move(value); \
+    return *this; \
+  } \
+  template<typename U, \
+           std::enable_if_t< \
+               ::AQNWB::NWB::detail::IsOptionalSpecArg<TYPE, U>::value, \
+               int> = 0> \
+  SPEC& SETTER(U&& value) \
+  { \
+    MEMBER = std::forward<U>(value); \
     return *this; \
   }
 
@@ -137,9 +201,10 @@ struct RegisteredTypeSpec
  *
  * The macro defines two overloads, which both call the setter of the base
  * spec:
- * - A setter that takes the type of the field (`decltype(BASE_SPEC::MEMBER)`).
- *   It accepts braced initializer lists (e.g., `withChannelVector({ch0, ch1})`)
- *   and documents the type of the field.
+ * - A setter that takes the type of the field (`decltype(BASE_SPEC::MEMBER)`),
+ *   or `T` for a field of type `std::optional<T>`, as the setters defined via
+ *   `DEFINE_SPEC_FIELD`. It accepts braced initializer lists (e.g.,
+ *   `withChannelVector({ch0, ch1})`) and documents the type of the field.
  * - A template that forwards any other arguments to the overloads of the base
  *   setter (e.g., `TimeSeries::Spec::withData(const BaseArrayDataSetConfig&)`).
  *   A declaration in the derived spec hides all base overloads with the same
@@ -156,7 +221,9 @@ struct RegisteredTypeSpec
  * @param SETTER The name of the setter method.
  */
 #define INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, MEMBER, SETTER) \
-  SPEC& SETTER(decltype(BASE_SPEC::MEMBER) value) \
+  SPEC& SETTER( \
+      ::AQNWB::NWB::detail::SpecSetterParamT<decltype(BASE_SPEC::MEMBER)> \
+          value) \
   { \
     BASE_SPEC::SETTER(std::move(value)); \
     return *this; \
