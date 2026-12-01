@@ -62,18 +62,16 @@ Status VectorData::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // A linked dataset must have the description of its target. Checked
+  // before anything is written.
+  if (checkLinkedDataTarget(spec, {"description"}) != Status::Success) {
+    return Status::Failure;
+  }
   // Validates the spec and creates the dataset
   if (Data::initialize(spec) != Status::Success) {
     return Status::Failure;
   }
-  const IO::BaseArrayDataSetConfig& dataConfig = *spec.data;
-  if (dataConfig.isLink()) {
-    // A linked dataset must have the description of its target
-    const auto* linkConfig =
-        dynamic_cast<const IO::LinkArrayDataSetConfig*>(&dataConfig);
-    if (linkConfig) {
-      return linkConfig->validateTarget(*ioPtr, {}, {}, {"description"});
-    }
+  if (spec.data->isLink()) {
     return Status::Success;
   }
   return ioPtr->createAttribute(spec.description, m_path, "description");
