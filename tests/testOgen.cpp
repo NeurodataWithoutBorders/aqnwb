@@ -84,13 +84,14 @@ TEST_CASE("ogenWorkflowExamples", "[ogen]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "an optogenetics session",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
-          == Status::Success);
+  REQUIRE(
+      nwbfile->initialize(NWB::NWBFile::Spec()
+                              .withIdentifier(generateUuid())
+                              .withSessionDescription("an optogenetics session")
+                              .withSessionStartTime(currentTime)
+                              .withTimestampsReferenceTime(currentTime)
+                              .withSubject(getTestSubjectSpec()))
+      == Status::Success);
 
   // [example_ogen_snippet]
   // Create the device and the stimulation site
