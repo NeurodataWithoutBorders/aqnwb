@@ -180,10 +180,7 @@ TEST_CASE("Subject", "[file]")
                     .withSessionDescription("Subject integration test")
                     .withSessionStartTime(currentTime)
                     .withTimestampsReferenceTime(currentTime)
-                    .withSubject(std::optional(subjectSpec))
-                    .withGeneralMetadata(
-                        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
-                            "Subject test data collection")))
+                    .withSubject(std::optional(subjectSpec)))
             == Status::Success);
     REQUIRE(io->objectExists("/general/subject"));
     REQUIRE(io->objectExists("/general/subject/subject_id"));
