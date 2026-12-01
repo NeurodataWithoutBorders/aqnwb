@@ -61,7 +61,6 @@ TEST_CASE("ophys ROI types", "[ophys]")
                                   .withEmissionLambda(510.0f)));
   REQUIRE(imagingPlane != nullptr);
 
-  // [example_ophys_rois_snippet]
   // Create the PlaneSegmentation with an image_mask column for masks of
   // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
   const SizeArray maskShape = {8, 6};
@@ -111,7 +110,6 @@ TEST_CASE("ophys ROI types", "[ophys]")
                                     fluorescence->getRecordingObjectIndex(),
                                     100,
                                     samples.data());
-  // [example_ophys_rois_snippet]
   REQUIRE(planeSegmentation != nullptr);
   REQUIRE(fluorescence != nullptr);
   REQUIRE(status == Status::Success);
@@ -226,7 +224,6 @@ TEST_CASE("PlaneSegmentation with pixel and voxel masks", "[ophys]")
                                   .withDescription("green channel")
                                   .withEmissionLambda(510.0f)));
 
-  // [example_ophys_pixel_masks_snippet]
   // A PlaneSegmentation with the ROIs defined by pixel masks
   auto pixelSegmentation = NWB::Ophys::createPlaneSegmentation(
       *nwbfile,
@@ -239,7 +236,6 @@ TEST_CASE("PlaneSegmentation with pixel and voxel masks", "[ophys]")
   Status status = pixelSegmentation->addPixelMasks(
       {{{0, 0, 1.0f}, {0, 1, 0.5f}},
        {{5, 5, 1.0f}, {5, 6, 1.0f}, {6, 5, 1.0f}}});
-  // [example_ophys_pixel_masks_snippet]
   REQUIRE(status == Status::Success);
   REQUIRE(pixelSegmentation->addPixelMasks({{{9, 9, 0.25f}}})
           == Status::Success);
