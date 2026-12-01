@@ -518,7 +518,7 @@ public:
    * column spec list.
    *
    * This overload is useful when the caller has already constructed a column
-   * spec vector (e.g. via EventsTable::createDefaultDataSpecs() followed by
+   * spec vector (e.g. via EventsTable::createDefaultColumnSpecs() followed by
    * push_back() calls to add custom columns) and wants to pass it directly
    * instead of using the individual resolution/flag parameters.
    *
@@ -530,7 +530,7 @@ public:
    * @param sourceDescription Optional short text description of where the
    * events came from.
    * @param columnSpecs Pre-built vector of column specs (e.g. from
-   * EventsTable::createDefaultDataSpecs() with additional custom specs
+   * EventsTable::createDefaultColumnSpecs() with additional custom specs
    * appended).
    * @return The generated EventsTable or nullptr if failed.
    */
@@ -538,7 +538,7 @@ public:
       const std::string& name,
       const std::string& description,
       const std::string& sourceDescription,
-      const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs);
+      const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs);
 
   /**
    * @brief Create the Epochs table in the INTERVALS_PATH group.
@@ -590,7 +590,7 @@ public:
    * pre-built column spec list.
    *
    * This overload is useful when the caller has already constructed a column
-   * spec vector (e.g. via TimeIntervals::createDefaultDataSpecs() followed by
+   * spec vector (e.g. via TimeIntervals::createDefaultColumnSpecs() followed by
    * push_back() calls to add custom columns) and wants to pass it directly.
    *
    * Note, this function will fail if the file is in a mode where
@@ -604,7 +604,7 @@ public:
   std::shared_ptr<TimeIntervals> createTimeIntervals(
       const std::string& name,
       const std::string& description,
-      const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs);
+      const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs);
 
   /**
    * @brief Create ElectricalSeries objects to record data into.

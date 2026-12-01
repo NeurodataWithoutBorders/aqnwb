@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <stdexcept>
 
 #include "nwb/hdmf/table/VectorIndex.hpp"
 
@@ -18,12 +19,70 @@ VectorIndex::VectorIndex(const std::string& path,
 }
 
 // Initialize the object
+namespace
+{
+/// Check that the type and shape of the data of a VectorIndex are valid.
+bool isValidIndexConfig(const AQNWB::IO::BaseDataType& dataType,
+                        const SizeArray& shape)
+{
+  const bool isUnsigned = dataType.type == AQNWB::IO::BaseDataType::Type::T_U8
+      || dataType.type == AQNWB::IO::BaseDataType::Type::T_U16
+      || dataType.type == AQNWB::IO::BaseDataType::Type::T_U32
+      || dataType.type == AQNWB::IO::BaseDataType::Type::T_U64;
+  return isUnsigned && shape.size() == 1;
+}
+}  // namespace
+
+Status VectorIndex::Spec::validate() const
+{
+  Status status = VectorData::Spec::validate();
+  if (targetPath.empty()) {
+    std::cerr << "VectorIndex::Spec::validate: targetPath must be set."
+              << std::endl;
+    status = Status::Failure;
+  }
+  // The type of linked data is checked by initialize
+  const auto* arrayConfig =
+      dynamic_cast<const IO::ArrayDataSetConfig*>(data.get());
+  if (arrayConfig != nullptr
+      && !isValidIndexConfig(arrayConfig->getType(), arrayConfig->getShape()))
+  {
+    std::cerr << "VectorIndex::Spec::validate: The data must be 1D with an "
+                 "unsigned integer type."
+              << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 Status VectorIndex::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                                const std::string& description,
                                const std::string& targetPath)
 {
-  Status initStatus = Status::Success;
+  // Keep the exceptions of the positional method for invalid data
+  auto ioPtr = getIO();
+  if (ioPtr) {
+    SizeArray shape, chunking;
+    BaseDataType dataType;
+    if (dataConfig.getProperties(ioPtr.get(), shape, chunking, dataType)
+            == Status::Success
+        && !isValidIndexConfig(dataType, shape))
+    {
+      throw std::invalid_argument(
+          "VectorIndex::initialize invalid dataConfig requires a 1D unsigned "
+          "int type");
+    }
+  }
+  // Use the configuration without copying it
+  Spec spec;
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  spec.description = description;
+  spec.targetPath = targetPath;
+  return initialize(spec);
+}
 
+Status VectorIndex::initialize(const Spec& spec)
+{
   // Get the io pointer.
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -37,39 +96,36 @@ Status VectorIndex::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
     return Status::Failure;
   }
 
-  // Make sure that dataConfig uses a unsigned int data type as required
-  // Extract shape, chunking, and data type from the config
-  SizeArray shape, chunking;
+  // Check the data type and shape (also of linked data) before anything is
+  // written
   BaseDataType dataType;
-  Status propStatus =
-      dataConfig.getProperties(ioPtr.get(), shape, chunking, dataType);
-  if (propStatus != Status::Success) {
-    std::cerr << "VectorIndex::initialize could not retrieve dataset properties"
-              << std::endl;
+  if (spec.data != nullptr) {
+    SizeArray shape, chunking;
+    if (spec.data->getProperties(ioPtr.get(), shape, chunking, dataType)
+        != Status::Success)
+    {
+      std::cerr
+          << "VectorIndex::initialize could not retrieve dataset properties"
+          << std::endl;
+      return Status::Failure;
+    }
+    if (!isValidIndexConfig(dataType, shape)) {
+      std::cerr << "VectorIndex::initialize: The data must be 1D with an "
+                   "unsigned integer type."
+                << std::endl;
+      return Status::Failure;
+    }
+  }
+
+  // Validates the spec and creates the dataset and the description
+  Status initStatus = VectorData::initialize(spec);
+  if (initStatus != Status::Success) {
     return Status::Failure;
   }
 
-  if (dataType.type != IO::BaseDataType::Type::T_U8
-      && dataType.type != IO::BaseDataType::Type::T_U16
-      && dataType.type != IO::BaseDataType::Type::T_U32
-      && dataType.type != IO::BaseDataType::Type::T_U64)
-  {
-    throw std::invalid_argument(
-        "VectorIndex::initialize invalid dataConfig requires a unsigned int "
-        "type");
-  }
-  if (shape.size() != 1) {
-    throw std::invalid_argument(
-        "VectorIndex::initialize invalid dataConfig requires 1D shape");
-  }
-
-  // Call parent initialize method.
-  Status parentInitStatus = VectorData::initialize(dataConfig, description);
-  initStatus = initStatus && parentInitStatus;
-
   // Initialize the target attribute
   Status targetStatus =
-      ioPtr->createReferenceAttribute(targetPath, getPath(), "target");
+      ioPtr->createReferenceAttribute(spec.targetPath, getPath(), "target");
   initStatus = initStatus && targetStatus;
 
   // Save the data type and current index for use in appendRow
