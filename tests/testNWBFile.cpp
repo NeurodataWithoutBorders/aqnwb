@@ -560,7 +560,7 @@ TEST_CASE("createEventsTableInstance with post initialization", "[nwb]")
   std::string sourceDescription = "Test source description";
   float timestampResolution = 1.0f / 30000.0f;
   std::optional<float> durationResolution = std::nullopt;  // no duration column
-  auto specs = NWB::EventsTable::createDefaultDataSpecs(
+  auto specs = NWB::EventsTable::createDefaultColumnSpecs(
       timestampResolution, false, durationResolution, true, 100);
   Status initStatus =
       eventsTable->initialize(description, sourceDescription, specs);

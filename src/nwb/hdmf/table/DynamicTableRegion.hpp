@@ -19,7 +19,7 @@ namespace AQNWB::NWB
  *
  * The data are the (zero-based) indices of the referenced rows of the target
  * table, which is referenced by the `table` attribute. DynamicTableRegion can
- * be used as a column of a DynamicTable (via DataSpec) or as a dataset of
+ * be used as a column of a DynamicTable (via ColumnSpec) or as a dataset of
  * another type, e.g., the `electrodes` of an ElectricalSeries or the `rois` of
  * a RoiResponseSeries.
  */
@@ -27,58 +27,26 @@ class DynamicTableRegion : public VectorData
 {
 public:
   /**
-   * @brief Runtime configuration for creating and initializing a
-   * DynamicTableRegion column.
+   * @brief Specification for initializing a DynamicTableRegion.
+   *
+   * The data must be a 1D array of integers. To use a DynamicTableRegion as a
+   * column of a DynamicTable, use ColumnSpec<DynamicTableRegion>.
    */
-  struct DataSpec : public Data::DataSpec<DynamicTableRegion>
+  struct Spec : public VectorData::Spec
   {
-    /**
-     * @brief Construct the DataSpec.
-     * @param datasetName The name of the column.
-     * @param dataConfig The configuration of the dataset. Must use an
-     * integer data type and a 1D shape.
-     * @param columnDescription The description of the column.
-     * @param columnTablePath The path of the referenced DynamicTable.
-     */
-    DataSpec(const std::string& datasetName,
-             const IO::ArrayDataSetConfig& dataConfig,
-             const std::string& columnDescription,
-             const std::string& columnTablePath)
-        : Data::DataSpec<DynamicTableRegion>(datasetName, dataConfig)
-        , description(columnDescription)
-        , tablePath(columnTablePath)
-    {
-    }
+    /// @brief The path of the referenced DynamicTable. Required.
+    DEFINE_SPEC_FIELD(Spec, std::string, tablePath, withTablePath, "")
 
-    virtual ~DataSpec() override = default;
-
-    /// @brief Description of what this table region points to.
-    std::string description;
-
-    /// @brief The path of the referenced DynamicTable.
-    std::string tablePath;
+    // Setters inherited from VectorData::Spec
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, description, withDescription)
 
     /**
-     * @brief Initialize the DynamicTableRegion from this spec.
-     * @param data The DynamicTableRegion to initialize.
-     * @return Status::Success if successful, otherwise Status::Failure.
+     * @brief Validate the spec.
+     * @return Status::Success if the spec is valid, otherwise Status::Failure.
      */
-    Status initialize(Data& data) const override;
+    Status validate() const override;
   };
-
-  /**
-   * @brief Create the DataSpec for a DynamicTableRegion column.
-   * @param name The name of the column.
-   * @param dataConfig The configuration of the dataset.
-   * @param description The description of the column.
-   * @param tablePath The path of the referenced DynamicTable.
-   * @return The DataSpec.
-   */
-  static std::shared_ptr<DataSpec> createDataSpec(
-      const std::string& name,
-      const IO::ArrayDataSetConfig& dataConfig,
-      const std::string& description,
-      const std::string& tablePath);
 
   // Register the DynamicTableRegion as a subclass of VectorData
   REGISTER_SUBCLASS(DynamicTableRegion,
@@ -91,21 +59,17 @@ public:
   ~DynamicTableRegion() override;
 
   /**
-   * @brief Initialize the DynamicTableRegion.
+   * @brief Initialize the DynamicTableRegion from a spec.
    *
-   * Creates the dataset with the description attribute and the reference to
-   * the target table.
+   * Checks the data type and shape of the data (also of linked data) and that
+   * the referenced table exists, then creates the dataset with the description
+   * attribute and the reference to the table. Nothing is written if a check
+   * fails.
    *
-   * @param dataConfig The configuration of the dataset. Must use an integer
-   * data type and a 1D shape.
-   * @param description Description of what this table region points to.
-   * @param tablePath The path of the referenced DynamicTable. The table must
-   * exist.
+   * @param spec The specification of the DynamicTableRegion.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status initialize(const IO::BaseArrayDataSetConfig& dataConfig,
-                    const std::string& description,
-                    const std::string& tablePath);
+  Status initialize(const Spec& spec);
 
   DEFINE_REFERENCED_REGISTERED_FIELD(
       readTable,

@@ -75,12 +75,10 @@ public:
    *
    * Example:
    * @code
-   * auto columns = PlaneSegmentation::createDefaultDataSpecs();
-   * columns.push_back(PlaneSegmentation::createImageMaskDataSpec({512, 512}));
-   * auto spec = PlaneSegmentation::Spec()
-   *                 .withDescription("ROIs detected online")
-   *                 .withColumns(columns)
-   *                 .withImagingPlane(imagingPlane);
+   * auto columns = PlaneSegmentation::createDefaultColumnSpecs();
+   * columns.push_back(PlaneSegmentation::createImageMaskColumnSpec({512,
+   * 512})); auto spec = PlaneSegmentation::Spec() .withDescription("ROIs
+   * detected online") .withColumns(columns) .withImagingPlane(imagingPlane);
    * @endcode
    */
   struct Spec : public DynamicTable::Spec
@@ -113,7 +111,7 @@ public:
      * Checks that the description is not empty, that the imagingPlane is set,
      * and that at least one mask column (image_mask, pixel_mask, or
      * voxel_mask) is configured. The columns are validated by
-     * validateDataSpecs.
+     * validateColumnSpecs.
      *
      * @return Status::Success if the spec is valid, otherwise Status::Failure.
      */
@@ -128,7 +126,7 @@ public:
   /**
    * @brief Initializes the PlaneSegmentation from a spec.
    *
-   * Uses createDefaultDataSpecs() if no columns are specified and creates the
+   * Uses createDefaultColumnSpecs() if no columns are specified and creates the
    * (empty) reference_images group and the link to the imaging plane.
    *
    * @param spec The specification of the PlaneSegmentation.
@@ -139,11 +137,11 @@ public:
 
   /**
    * @brief Create the default column specs of the table, i.e., only the id
-   * column. Add the image_mask column via createImageMaskDataSpec.
+   * column. Add the image_mask column via createImageMaskColumnSpec.
    * @param rowChunkSize Chunk size for the id column.
    * @return The default column specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
       const SizeType rowChunkSize = 100);
 
   /**
@@ -153,39 +151,39 @@ public:
    * (shape [num_rois, x, y] or [num_rois, x, y, z]) and one mask per chunk.
    *
    * @param maskShape The shape of a mask, i.e., [x, y] or [x, y, z].
-   * @return The DataSpec of the column.
+   * @return The spec of the column.
    */
-  static DataSpecPtr createImageMaskDataSpec(const SizeArray& maskShape);
+  static ColumnSpecPtr createImageMaskColumnSpec(const SizeArray& maskShape);
 
   /**
    * @brief Create the specs of the pixel_mask and pixel_mask_index columns.
    * @param tablePath The path of the PlaneSegmentation.
    * @param chunkSize Chunk size of the pixel_mask column (in entries).
-   * @return The DataSpecs of the pixel_mask and pixel_mask_index columns.
+   * @return The column specs of the pixel_mask and pixel_mask_index columns.
    */
-  static std::vector<DataSpecPtr> createPixelMaskDataSpecs(
+  static std::vector<ColumnSpecPtr> createPixelMaskColumnSpecs(
       const std::string& tablePath, const SizeType chunkSize = 1024);
 
   /**
    * @brief Create the specs of the voxel_mask and voxel_mask_index columns.
    * @param tablePath The path of the PlaneSegmentation.
    * @param chunkSize Chunk size of the voxel_mask column (in entries).
-   * @return The DataSpecs of the voxel_mask and voxel_mask_index columns.
+   * @return The column specs of the voxel_mask and voxel_mask_index columns.
    */
-  static std::vector<DataSpecPtr> createVoxelMaskDataSpecs(
+  static std::vector<ColumnSpecPtr> createVoxelMaskColumnSpecs(
       const std::string& tablePath, const SizeType chunkSize = 1024);
 
   /**
    * @brief Validate the column specs of the table.
    *
-   * In addition to the checks of DynamicTable::validateDataSpecs, checks that
+   * In addition to the checks of DynamicTable::validateColumnSpecs, checks that
    * the image_mask column (if present) is a 3D or 4D float VectorData.
    *
-   * @param dataSpecs The column specs to validate.
+   * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specs are valid, otherwise Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
 
   /**
    * @brief The data of a region of interest (ROI), i.e., of a row of the
