@@ -30,13 +30,16 @@ TEST_CASE("createProcessingModule", "[processingmodule]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(NWB::NWBFile::Spec()
-                          .withIdentifier(generateUuid())
-                          .withSessionDescription("Test processing module")
-                          .withDataCollection("Test data collection")
-                          .withSessionStartTime(getCurrentTime())
-                          .withTimestampsReferenceTime(getCurrentTime())
-                          .withSubject(getTestSubjectSpec()));
+  nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test processing module")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec())
+          .withGeneralMetadata(
+              NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                  "Test data collection")));
 
   // create and initialize a ProcessingModule
   auto processingModule = nwbfile->createProcessingModule("test_module");
@@ -72,13 +75,16 @@ TEST_CASE("createMultipleProcessingModules", "[processingmodule]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(NWB::NWBFile::Spec()
-                          .withIdentifier(generateUuid())
-                          .withSessionDescription("Test processing modules")
-                          .withDataCollection("Test data collection")
-                          .withSessionStartTime(getCurrentTime())
-                          .withTimestampsReferenceTime(getCurrentTime())
-                          .withSubject(getTestSubjectSpec()));
+  nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test processing modules")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec())
+          .withGeneralMetadata(
+              NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                  "Test data collection")));
 
   // create and initialize two ProcessingModules
   auto module1 = nwbfile->createProcessingModule("module1");
@@ -126,10 +132,12 @@ TEST_CASE("ProcessingModule createNWBDataInterface and readNWBDataInterface",
         NWB::NWBFile::Spec()
             .withIdentifier(generateUuid())
             .withSessionDescription("Test processing module time series")
-            .withDataCollection("Test data collection")
             .withSessionStartTime(getCurrentTime())
             .withTimestampsReferenceTime(getCurrentTime())
-            .withSubject(getTestSubjectSpec()));
+            .withSubject(getTestSubjectSpec())
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "Test data collection")));
 
     // create processing module
     auto processingModule = nwbfile->createProcessingModule("ecephys");
@@ -226,10 +234,12 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
         NWB::NWBFile::Spec()
             .withIdentifier(generateUuid())
             .withSessionDescription("Test processing module dynamic table")
-            .withDataCollection("Test data collection")
             .withSessionStartTime(getCurrentTime())
             .withTimestampsReferenceTime(getCurrentTime())
-            .withSubject(getTestSubjectSpec()));
+            .withSubject(getTestSubjectSpec())
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "Test data collection")));
 
     // create processing module
     auto processingModule = nwbfile->createProcessingModule("analysis_module");
