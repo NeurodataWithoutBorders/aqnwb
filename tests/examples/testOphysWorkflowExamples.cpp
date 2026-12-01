@@ -25,12 +25,13 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
     std::string currentTime = getCurrentTime();
-    Status status = nwbfile->initialize(generateUuid(),
-                                        "a two-photon imaging session",
-                                        "",
-                                        currentTime,
-                                        currentTime,
-                                        getTestSubjectSpec());
+    Status status = nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("a two-photon imaging session")
+            .withSessionStartTime(currentTime)
+            .withTimestampsReferenceTime(currentTime)
+            .withSubject(getTestSubjectSpec()));
     // [example_ophys_nwbfile_snippet]
     REQUIRE(status == Status::Success);
 
