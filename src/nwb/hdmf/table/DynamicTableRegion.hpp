@@ -46,6 +46,15 @@ public:
      * @return Status::Success if the spec is valid, otherwise Status::Failure.
      */
     Status validate() const override;
+
+    /**
+     * @brief Get the path of the referenced table.
+     * @return The table path.
+     */
+    std::vector<std::string> getReferencedPaths() const override
+    {
+      return {tablePath};
+    }
   };
 
   // Register the DynamicTableRegion as a subclass of VectorData

@@ -3,6 +3,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "Types.hpp"
 #include "io/BaseIO.hpp"
@@ -64,6 +65,13 @@ public:
    */
   virtual const IO::ArrayDataSetConfig* getDataConfig() const = 0;
 
+  /**
+   * @brief Get the paths of the objects that the column references (e.g.,
+   * the target of a VectorIndex), see Data::Spec::getReferencedPaths.
+   * @return The referenced paths.
+   */
+  virtual std::vector<std::string> getReferencedPaths() const = 0;
+
   /// @brief The name of the column, i.e., of the dataset relative to the table.
   std::string name;
 };
@@ -105,6 +113,30 @@ public:
   ColumnSpec(const std::string& columnName, SpecType spec)
       : ColumnSpecBase(columnName)
       , m_spec(std::move(spec))
+  {
+  }
+
+  /**
+   * @brief Constructor with the arguments of the deprecated `DataT::DataSpec`
+   * constructors (e.g., `VectorData::DataSpec(name, config, description)`).
+   *
+   * @deprecated Use ColumnSpec<DataT>::create(name, DataT::Spec()...) instead.
+   * Forwards the arguments to the deprecated `DataT::createDataSpec`, so it is
+   * available for the types that had a `DataSpec` before.
+   *
+   * @param columnName The name of the column.
+   * @param dataConfig The configuration of the dataset.
+   * @param args The remaining arguments of `DataT::createDataSpec` (e.g., the
+   * description).
+   */
+  template<typename... Args>
+  [[deprecated("use ColumnSpec<DataT>::create(name, DataT::Spec()...)")]]
+  ColumnSpec(const std::string& columnName,
+             const IO::ArrayDataSetConfig& dataConfig,
+             Args&&... args)
+      : ColumnSpecBase(columnName)
+      , m_spec(createDeprecatedSpec(
+            columnName, dataConfig, std::forward<Args>(args)...))
   {
   }
 
@@ -189,7 +221,42 @@ public:
     return dynamic_cast<const IO::ArrayDataSetConfig*>(m_spec.data.get());
   }
 
+  /**
+   * @brief Get the paths of the objects that the column references.
+   * @return The referenced paths of the spec of the column object.
+   */
+  std::vector<std::string> getReferencedPaths() const override
+  {
+    return m_spec.getReferencedPaths();
+  }
+
 private:
+  /**
+   * @brief Build the spec from the arguments of a deprecated `DataSpec`
+   * constructor via the deprecated `DataT::createDataSpec`.
+   */
+  template<typename... Args>
+  static SpecType createDeprecatedSpec(const std::string& columnName,
+                                       const IO::ArrayDataSetConfig& dataConfig,
+                                       Args&&... args)
+  {
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+    return DataT::createDataSpec(
+               columnName, dataConfig, std::forward<Args>(args)...)
+        ->getSpec();
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+  }
+
   /// @brief The spec of the column object.
   SpecType m_spec;
 };
