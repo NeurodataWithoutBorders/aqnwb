@@ -294,10 +294,41 @@ def test_scan_is_per_class():
     time_intervals = aqnwb_types[("core", "TimeIntervals")]
     assert time_intervals["has_spec"]
     assert time_intervals["spec_class"] == "AQNWB::NWB::TimeIntervals"
-    # Types without their own Spec inherit the Spec of their base class. Setters of other classes
-    # or structs in the same header are not included
-    assert aqnwb_types[("core", "NWBFile")]["spec_class"] == "AQNWB::NWB::NWBContainer"
-    assert not any(s.startswith("withExperiment") for s in aqnwb_types[("core", "NWBFile")]["setters"])
+    # Setters of other structs in the same class (NWBFile::GeneralMetadataSpec) are not included
+    nwbfile = aqnwb_types[("core", "NWBFile")]
+    assert nwbfile["spec_class"] == "AQNWB::NWB::NWBFile"
+    assert "withIdentifier" in nwbfile["setters"]
+    assert not any(s.startswith("withExperiment") for s in nwbfile["setters"])
+    assert "withDataCollection" not in nwbfile["setters"]
+
+
+def test_scan_inherits_the_spec_of_the_base_class(tmp_path):
+    # Types without their own Spec use the Spec of their nearest base class with a Spec
+    header = tmp_path / "nwb" / "test" / "Types.hpp"
+    header.parent.mkdir(parents=True)
+    header.write_text(
+        "class Base : public NWBContainer\n"
+        "{\n"
+        "public:\n"
+        '  REGISTER_SUBCLASS(Base, NWBContainer, "test")\n'
+        "  struct Spec : public NWBContainer::Spec\n"
+        "  {\n"
+        '    DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")\n'
+        "  };\n"
+        "};\n"
+        "class Derived : public Base\n"
+        "{\n"
+        "public:\n"
+        '  REGISTER_SUBCLASS(Derived, Base, "test")\n'
+        "};\n"
+    )
+    aqnwb_types = generator.scan_aqnwb_types(tmp_path)
+    assert aqnwb_types[("test", "Base")]["has_spec"]
+    derived = aqnwb_types[("test", "Derived")]
+    # has_spec means that a Spec is available, also an inherited one
+    assert derived["has_spec"]
+    assert derived["spec_class"] == "AQNWB::NWB::Base"
+    assert "withDescription" in derived["setters"]
 
 
 def test_untyped_groups_and_names(generated_edge):
