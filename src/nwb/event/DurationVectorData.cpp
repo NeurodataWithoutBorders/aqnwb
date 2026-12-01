@@ -38,10 +38,28 @@ Status DurationVectorData::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // Linked data keeps the attributes of its target, which must have a unit.
+  // Checked before anything is written.
+  if (spec.data != nullptr && spec.data->isLink()) {
+    if (spec.resolution.has_value()) {
+      std::cerr
+          << "DurationVectorData::initialize: The resolution of linked data "
+             "is the resolution of its target and cannot be set."
+          << std::endl;
+      return Status::Failure;
+    }
+    if (checkLinkedDataTarget(spec, {"unit"}) != Status::Success) {
+      return Status::Failure;
+    }
+  }
+
   // Validates the spec and creates the dataset and the description
   Status initStatus = VectorData::initialize(spec);
   if (initStatus != Status::Success) {
     return Status::Failure;
+  }
+  if (spec.data->isLink()) {
+    return Status::Success;
   }
   // The unit is fixed to seconds
   const std::string unit = "seconds";
