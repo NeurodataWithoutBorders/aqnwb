@@ -72,7 +72,7 @@ List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at 
 | `parent-spec` | The parent class has no `Spec` of its own, so only the nearest class with a Spec is initialized. Call the parent's initialize or add a Spec to the parent. | `src/nwb/RegisteredTypeSpec.hpp` |
 | `link` | Unnamed links need custom handling. | `src/nwb/NWBFile.hpp` (`DEFINE_UNNAMED_REGISTERED_FIELD`) |
 | `nwbfile-helper` | For acquisition types, add a function to create and initialize the objects. Prefer free functions in the module over new `NWBFile` members (see issue #213). | `src/nwb/ophys/OphysUtils.cpp` |
-| `write-helper` | Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` (by recording index). Override `appendSamples` to add type-specific checks (e.g., `ImageSeries` for external files). Do not add type-specific write helpers. | `src/nwb/base/TimeSeries.hpp`, `src/io/nwbio_utils.hpp`, `src/nwb/image/ImageSeries.cpp` |
+| `write-helper` | Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` (by recording index), so do not add type-specific helpers to `nwbio_utils.hpp`. Override `appendSamples` to add type-specific checks (e.g., `ImageSeries` for external files) or to keep the state of the type's own writers in sync. Add a writer method only if the type writes differently than `appendSamples` (e.g., `ElectricalSeries::writeChannel` writes one channel at a time). | `src/nwb/base/TimeSeries.hpp`, `src/io/nwbio_utils.hpp`, `src/nwb/image/ImageSeries.cpp` |
 | `chunking` | Choose default chunking for acquisition datasets (e.g., one frame per chunk for images). | `src/nwb/ophys/OphysUtils.cpp` (`getDefaultImageSeriesDataConfig`) |
 
 Rules for the Spec and `initialize` (see the developer docs for details):
@@ -80,7 +80,8 @@ Rules for the Spec and `initialize` (see the developer docs for details):
   dataset itself is configured via the inherited `Data::Spec::data`, and the `Spec` fields are the attributes
   of the dataset. Dataset types need no extra code to be used as table columns (`ColumnSpec<T>`).
 - A `Spec` has no name. The name is given by the path passed to `T::create(path, io)`.
-- Required fields use plain types and are checked in `Spec::validate()`. Optional fields use `std::optional`.
+- Required fields use plain types and are checked in `Spec::validate()`. Optional fields use `std::optional<T>`;
+  their setters take a `T` (so braced lists work) or `std::nullopt`.
 - `validate()` calls the base spec's `validate()` first. `initialize(const Spec&)` calls `Parent::initialize(spec)` first.
 - Re-expose inherited setters with `INHERIT_SPEC_SETTER`, and document fields with a `///` comment above `DEFINE_SPEC_FIELD`.
 - Never write to the file before validation succeeds.
@@ -94,6 +95,7 @@ Rules for the Spec and `initialize` (see the developer docs for details):
   - writing data for acquisition types
   - reading data from file
 - Write at least one `.nwb` file to `tests/data`, so that the CI `validate` job checks it with nwbinspector.
+  Use a file name that no other test uses, since `ctest` runs the tests in parallel.
 - Build and test with `cmake --preset=ci-<os>` (`ubuntu`, `macos`, or `windows`), then `cmake --build build` and `ctest --test-dir build --output-on-failure`. See `.github/copilot-instructions.md` for details.
 - Run nwbinspector on the new `.nwb` files locally if possible:
   `nwbinspector <files> --threshold BEST_PRACTICE_VIOLATION`.
@@ -103,5 +105,7 @@ Rules for the Spec and `initialize` (see the developer docs for details):
 - Format: `cmake -D FORMAT_COMMAND=clang-format -P cmake/lint.cmake` (add `-D FIX=YES` to fix).
 - Spelling: `codespell` on the changed files.
 - Update `CHANGELOG.md` (section `[Unreleased]`) and the user docs, if the type is used during acquisition.
+  Take the snippets of the user docs from a workflow example in `tests/examples` (not from unit tests),
+  in steps that end with reading the data back (see `docs/pages/userdocs/events.dox`).
 - Check that `grep -rn "AQNWB-TODO" src/` returns nothing.
 - Pull requests are created as drafts and need review by a maintainer.
