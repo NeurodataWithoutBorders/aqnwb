@@ -157,6 +157,10 @@ public:
    * Same as TimeSeries::appendSamples, and also advances the event counter of
    * writeSpike, such that both writers can be mixed.
    *
+   * Prefer writeSpike to write a SpikeEventSeries. This override exists so
+   * that generic code (e.g., IO::appendTimeSeriesData) can also append to a
+   * SpikeEventSeries.
+   *
    * @param numSamples The number of events to append.
    * @param dataInput Pointer to the waveforms of the events.
    * @param timestampsInput Pointer to the timestamps of the events.
