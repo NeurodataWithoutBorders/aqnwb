@@ -53,6 +53,49 @@ NWBFile::NWBFile(const std::string& path, std::shared_ptr<IO::BaseIO> io)
 
 NWBFile::~NWBFile() {}
 
+Status NWBFile::GeneralMetadataSpec::validate() const
+{
+  if (sourceScript.has_value() != sourceScriptFileName.has_value()) {
+    std::cerr << "NWBFile::GeneralMetadataSpec::validate: sourceScript and "
+                 "sourceScriptFileName must be set together."
+              << std::endl;
+    return Status::Failure;
+  }
+  return Status::Success;
+}
+
+Status NWBFile::Spec::validate() const
+{
+  Status status = NWBContainer::Spec::validate();
+  if (identifier.empty()) {
+    std::cerr << "NWBFile::Spec::validate: The identifier must not be empty."
+              << std::endl;
+    status = Status::Failure;
+  }
+  if (sessionStartTime.has_value() && !isISO8601Date(sessionStartTime.value()))
+  {
+    std::cerr << "NWBFile::Spec::validate: sessionStartTime not in ISO8601 "
+                 "format: "
+              << sessionStartTime.value() << std::endl;
+    status = Status::Failure;
+  }
+  if (timestampsReferenceTime.has_value()
+      && !isISO8601Date(timestampsReferenceTime.value()))
+  {
+    std::cerr << "NWBFile::Spec::validate: timestampsReferenceTime not in "
+                 "ISO8601 format: "
+              << timestampsReferenceTime.value() << std::endl;
+    status = Status::Failure;
+  }
+  if (subject.has_value()) {
+    status = status && subject->validate();
+  }
+  if (generalMetadata.has_value()) {
+    status = status && generalMetadata->validate();
+  }
+  return status;
+}
+
 Status NWBFile::initialize(
     const std::string& identifierText,
     const std::string& description,
@@ -61,6 +104,22 @@ Status NWBFile::initialize(
     const std::string& timestampsReferenceTime,
     const std::optional<AQNWB::NWB::Subject::Spec>& subjectSpec,
     const std::optional<GeneralMetadataSpec>& generalMetadataSpec)
+{
+  // Empty strings meant "not set" in the positional arguments
+  const auto optionalText = [](const std::string& value)
+  { return value.empty() ? std::nullopt : std::optional<std::string>(value); };
+  return initialize(
+      Spec()
+          .withIdentifier(identifierText)
+          .withSessionDescription(description)
+          .withDataCollection(optionalText(dataCollection))
+          .withSessionStartTime(optionalText(sessionStartTime))
+          .withTimestampsReferenceTime(optionalText(timestampsReferenceTime))
+          .withSubject(subjectSpec)
+          .withGeneralMetadata(generalMetadataSpec));
+}
+
+Status NWBFile::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -71,42 +130,29 @@ Status NWBFile::initialize(
     std::cerr << "NWBFile::initialize IO object is not open." << std::endl;
     return Status::Failure;
   }
-
-  std::string currentTime = getCurrentTime();
-  // use the current time if sessionStartTime is empty
-  std::string useSessionStartTime =
-      (!sessionStartTime.empty()) ? sessionStartTime : currentTime;
-  // use the current time if timestampsReferenceTime is empty
-  std::string useTimestampsReferenceTime = (!timestampsReferenceTime.empty())
-      ? timestampsReferenceTime
-      : currentTime;
-  // check that sessionStartTime and timestampsReferenceTime are ISO8601
-  if (!isISO8601Date(useSessionStartTime)) {
-    std::cerr << "NWBFile::initialize sessionStartTime not in ISO8601 format: "
-              << useSessionStartTime << std::endl;
-    return Status::Failure;
-  }
-  if (!isISO8601Date(useTimestampsReferenceTime)) {
-    std::cerr
-        << "NWBFile::initialize timestampsReferenceTime not in ISO8601 format: "
-        << useTimestampsReferenceTime << std::endl;
+  if (spec.validate() != Status::Success) {
     return Status::Failure;
   }
 
-  // Check that the file is empty and initialize if it is
-  bool fileInitialized = isInitialized();
+  // use the current time if a time is not set
+  const std::string currentTime = getCurrentTime();
+  const std::string sessionStartTime =
+      spec.sessionStartTime.value_or(currentTime);
+  const std::string timestampsReferenceTime =
+      spec.timestampsReferenceTime.value_or(currentTime);
+
+  // Initialize the file structure if the file is empty
   Status initStatus = Status::Success;
-  if (!fileInitialized) {
-    Status createStatus = createFileStructure(identifierText,
-                                              description,
-                                              dataCollection,
-                                              useSessionStartTime,
-                                              useTimestampsReferenceTime);
-    initStatus = initStatus && createStatus;
+  if (!isInitialized()) {
+    initStatus = createFileStructure(spec.identifier,
+                                     spec.sessionDescription,
+                                     spec.dataCollection.value_or(""),
+                                     sessionStartTime,
+                                     timestampsReferenceTime);
   }
 
   // Create subject group and its contents if subject metadata is provided
-  if (subjectSpec.has_value()) {
+  if (spec.subject.has_value()) {
     const std::string subjectPath =
         mergePaths(NWBFile::GENERAL_PATH, "subject");
     if (!ioPtr->objectExists(subjectPath)) {
@@ -116,7 +162,7 @@ Status NWBFile::initialize(
                   << subjectPath << "." << std::endl;
         return Status::Failure;
       }
-      Status subjectInitStatus = subject->initialize(subjectSpec.value());
+      Status subjectInitStatus = subject->initialize(spec.subject.value());
       initStatus = initStatus && subjectInitStatus;
     } else {
       std::cerr << "Subject group already exists in the file. Skipping "
@@ -126,8 +172,8 @@ Status NWBFile::initialize(
   }
 
   // Create the datasets of the /general metadata if provided
-  if (generalMetadataSpec.has_value()) {
-    Status generalStatus = createGeneralMetadata(generalMetadataSpec.value());
+  if (spec.generalMetadata.has_value()) {
+    Status generalStatus = createGeneralMetadata(spec.generalMetadata.value());
     initStatus = initStatus && generalStatus;
   }
   return initStatus;
@@ -141,10 +187,7 @@ Status NWBFile::createGeneralMetadata(const GeneralMetadataSpec& spec)
               << std::endl;
     return Status::Failure;
   }
-  if (spec.sourceScript.has_value() != spec.sourceScriptFileName.has_value()) {
-    std::cerr << "NWBFile::createGeneralMetadata sourceScript and "
-                 "sourceScriptFileName must be set together."
-              << std::endl;
+  if (spec.validate() != Status::Success) {
     return Status::Failure;
   }
   if (!ioPtr->canModifyObjects()) {

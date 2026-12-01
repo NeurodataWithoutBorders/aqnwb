@@ -174,12 +174,14 @@ TEST_CASE("Subject", "[file]")
     subjectSpec.weight = "25 g";
     auto currentTime = getCurrentTime();
     auto nwbFile = NWB::NWBFile::create(io);
-    REQUIRE(nwbFile->initialize(generateUuid(),
-                                "Subject integration test",
-                                "Subject test data collection",
-                                currentTime,
-                                currentTime,
-                                std::optional(subjectSpec))
+    REQUIRE(nwbFile->initialize(
+                NWB::NWBFile::Spec()
+                    .withIdentifier(generateUuid())
+                    .withSessionDescription("Subject integration test")
+                    .withDataCollection("Subject test data collection")
+                    .withSessionStartTime(currentTime)
+                    .withTimestampsReferenceTime(currentTime)
+                    .withSubject(std::optional(subjectSpec)))
             == Status::Success);
     REQUIRE(io->objectExists("/general/subject"));
     REQUIRE(io->objectExists("/general/subject/subject_id"));
