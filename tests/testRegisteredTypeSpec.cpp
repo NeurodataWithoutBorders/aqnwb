@@ -946,7 +946,8 @@ TEST_CASE("appendSamples keeps the writers of a series consistent", "[spec]")
   std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize("test") == Status::Success);
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec().withIdentifier("test"))
+          == Status::Success);
   std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
   REQUIRE(nwbfile->createElectrodesTable(mockArrays) != nullptr);
 
