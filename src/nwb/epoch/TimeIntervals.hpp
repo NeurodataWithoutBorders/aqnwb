@@ -45,25 +45,40 @@ public:
   /**
    * @brief Validates the provided data specifications for the TimeIntervals
    * table.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
 
   /**
-   * @brief Creates the default data specs for the TimeIntervals table.
+   * @brief Creates the default column specs for the TimeIntervals table.
    * @param timeIntervalsPath Path of the TimeIntervals table. Need to construct
    * target for VectorIndex
    * @param rowChunkSize The chunk size for the rows of the table.
    * @param addTagsColumn Add the tags column to the spec
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
       const std::string& timeIntervalsPath,
       const SizeType rowChunkSize = 100,
       const bool addTagsColumn = false);
+
+  /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
+      const std::string& timeIntervalsPath,
+      const SizeType rowChunkSize = 100,
+      const bool addTagsColumn = false)
+  {
+    return createDefaultColumnSpecs(
+        timeIntervalsPath, rowChunkSize, addTagsColumn);
+  }
 
   /**
    * @brief Initializes the TimeIntervals table
@@ -88,7 +103,7 @@ public:
    * @return Status::Success if successful, otherwise Status::Failure.
    */
   Status initialize(const std::string& description,
-                    const std::vector<DataSpecPtr>& columnSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
 
   // Define read methods
   DEFINE_REGISTERED_FIELD(readStartTime,

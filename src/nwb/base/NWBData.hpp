@@ -28,11 +28,14 @@ public:
   REGISTER_SUBCLASS(NWBData, Data, AQNWB::SPEC::CORE::namespaceName)
 
   /**
-   * @brief Initialize the object
-   * @param dataConfig The configuration for the dataset
-   * @return Status::Success if successful, otherwise Status::Failure.
+   * @brief Specification for initializing an NWBData.
+   *
+   * NWBData has no fields beyond the data of Data::Spec.
    */
-  Status initialize(const AQNWB::IO::BaseArrayDataSetConfig& dataConfig);
+  using Spec = Data::Spec;
+
+  // initialize(const Spec&) and the deprecated positional method of Data
+  using Data::initialize;
 
 protected:
   /**

@@ -15,14 +15,21 @@ TimestampVectorData::TimestampVectorData(const std::string& path,
 {
 }
 
-// Initialize the object
 Status TimestampVectorData::initialize(
     const AQNWB::IO::ArrayDataSetConfig& data,
     const std::string& description,
     std::optional<float> resolution)
 {
-  Status initStatus = Status::Success;
+  // Use the configuration without copying it
+  Spec spec;
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &data);
+  spec.description = description;
+  spec.resolution = resolution;
+  return initialize(spec);
+}
 
+Status TimestampVectorData::initialize(const Spec& spec)
+{
   // Retrieve the IO object
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
@@ -32,44 +39,34 @@ Status TimestampVectorData::initialize(
     return Status::Failure;
   }
 
-  // Call parent initialize method, which initializes the description attribute
-  // and the data dataset.
-  Status parentInitStatus = VectorData::initialize(data, description);
-  // Initialize attributes, datasets, and groups
-  // Initialize unit attribute with fixed value const std::string& "seconds"
-  const std::string& unit = "seconds";
-  Status unitStatus = ioPtr->createAttribute(unit, m_path, "unit");
-  // Initialize resolution attribute
-  Status resolutionStatus = Status::Success;
-  if (resolution.has_value()) {
-    float resValue = resolution.value();
-    resolutionStatus = ioPtr->createAttribute(
-        AQNWB::IO::BaseDataType::F32, &resValue, m_path, "resolution");
+  // Validates the spec and creates the dataset and the description
+  Status initStatus = VectorData::initialize(spec);
+  if (initStatus != Status::Success) {
+    return Status::Failure;
   }
-  // Update the status to reflect the success or failure of the initialization
-  initStatus = initStatus && parentInitStatus && unitStatus && resolutionStatus;
-  // Return the final status of the initialization process
+  // The unit is fixed to seconds
+  const std::string unit = "seconds";
+  initStatus = initStatus && ioPtr->createAttribute(unit, m_path, "unit");
+  if (spec.resolution.has_value()) {
+    float resValue = spec.resolution.value();
+    initStatus = initStatus
+        && ioPtr->createAttribute(
+            AQNWB::IO::BaseDataType::F32, &resValue, m_path, "resolution");
+  }
   return initStatus;
 }
 
-Status TimestampVectorData::DataSpec::initialize(Data& data) const
-{
-  auto* timestampData = dynamic_cast<TimestampVectorData*>(&data);
-  if (!timestampData) {
-    std::cerr << "TimestampVectorData::DataSpec::initialize received "
-                 "incompatible Data object"
-              << std::endl;
-    return Status::Failure;
-  }
-  return timestampData->initialize(getDataConfig(), description, resolution);
-}
-
-std::shared_ptr<TimestampVectorData::DataSpec>
+std::shared_ptr<ColumnSpec<TimestampVectorData>>
 TimestampVectorData::createDataSpec(
     const std::string& name,
     const AQNWB::IO::ArrayDataSetConfig& dataConfig,
     const std::string& description,
     std::optional<float> resolution)
 {
-  return std::make_shared<DataSpec>(name, dataConfig, description, resolution);
+  return ColumnSpec<TimestampVectorData>::create(
+      name,
+      Spec()
+          .withData(dataConfig)
+          .withDescription(description)
+          .withResolution(resolution));
 }
