@@ -38,6 +38,14 @@ protected:
 
 public:
   /**
+   * @brief Specification for initializing a TimeIntervals table.
+   *
+   * TimeIntervals adds no fields to DynamicTable::Spec. If `columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
+   */
+  using Spec = DynamicTable::Spec;
+
+  /**
    * @brief Virtual destructor.
    */
   virtual ~TimeIntervals() override {}
@@ -83,6 +91,20 @@ public:
   /**
    * @brief Initializes the TimeIntervals table
    *
+   * @deprecated Use initialize(const Spec&) instead.
+   *
+   * @param description The description of the table
+   * @param columnSpecs The column specifications to use for initialization.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   * @throw std::invalid_argument if the column specs are invalid.
+   */
+  [[deprecated("Use TimeIntervals::initialize(const TimeIntervals::Spec&)")]]
+  Status initialize(const std::string& description,
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initializes the TimeIntervals table from a spec.
+   *
    * Initializes the TimeIntervals table by creating NWB related attributes and
    * adding required columns.
    *
@@ -98,12 +120,11 @@ public:
    * different path, this method will not create any parent groups, and it is
    * the caller's responsibility to ensure that the parent group exists.
    *
-   * @param description The description of the table
-   * @param columnSpecs The column specifications to use for initialization.
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status initialize(const std::string& description,
-                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
+  Status initialize(const Spec& spec);
 
   // Define read methods
   DEFINE_REGISTERED_FIELD(readStartTime,

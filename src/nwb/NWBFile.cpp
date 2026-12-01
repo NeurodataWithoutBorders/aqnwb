@@ -467,8 +467,8 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
   }
 
   auto specs = ElectrodesTable::createDefaultColumnSpecs(rowChunkSize);
-  Status initStatus = electrodeTable->initialize(
-      "metadata about extracellular electrodes", specs);
+  Status initStatus =
+      electrodeTable->initialize(ElectrodesTable::Spec().withColumns(specs));
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createElectrodesTable failed to initialize "
                  "ElectrodesTable."
@@ -583,7 +583,10 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
                                                      createAnnotationColumn,
                                                      rowChunkSize);
   Status initStatus =
-      eventsTable->initialize(description, sourceDescription, specs);
+      eventsTable->initialize(EventsTable::Spec()
+                                  .withDescription(description)
+                                  .withSourceDescription(sourceDescription)
+                                  .withColumns(specs));
 
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createEventsTable failed to initialize EventsTable."
@@ -623,7 +626,10 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
   }
 
   Status initStatus =
-      eventsTable->initialize(description, sourceDescription, columnSpecs);
+      eventsTable->initialize(EventsTable::Spec()
+                                  .withDescription(description)
+                                  .withSourceDescription(sourceDescription)
+                                  .withColumns(columnSpecs));
 
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createEventsTable failed to initialize EventsTable."
@@ -695,7 +701,8 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
 
   auto specs = TimeIntervals::createDefaultColumnSpecs(
       tablePath, rowChunkSize, createTagsColumn);
-  Status initStatus = timeIntervals->initialize(description, specs);
+  Status initStatus = timeIntervals->initialize(
+      TimeIntervals::Spec().withDescription(description).withColumns(specs));
 
   if (initStatus != Status::Success) {
     std::cerr
@@ -734,7 +741,10 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     return nullptr;
   }
 
-  Status initStatus = timeIntervals->initialize(description, columnSpecs);
+  Status initStatus =
+      timeIntervals->initialize(TimeIntervals::Spec()
+                                    .withDescription(description)
+                                    .withColumns(columnSpecs));
 
   if (initStatus != Status::Success) {
     std::cerr
