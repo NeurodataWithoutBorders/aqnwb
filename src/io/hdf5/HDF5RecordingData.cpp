@@ -30,8 +30,7 @@ HDF5RecordingData::HDF5RecordingData(std::unique_ptr<H5::DataSet> data)
   for (SizeType i = 0; i < numDimensions; ++i) {
     m_shape[i] = static_cast<SizeType>(dims[i]);
   }
-  m_position = SizeArray(numDimensions,
-                         0);  // Initialize position with 0 for each dimension
+  initializePosition();
   m_dataset = std::make_unique<H5::DataSet>(*data);
 }
 
@@ -76,10 +75,7 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
       }
     }
 
-    // Update position for simple extension
-    for (SizeType i = 0; i < dataShape.size(); ++i) {
-      m_position[i] += dataShape[i];
-    }
+    updatePosition(dataShape, positionOffset);
   } catch (DataSetIException& error) {
     error.printErrorStack();
     return Status::Failure;
@@ -141,10 +137,7 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
       return Status::Failure;
     }
 
-    // Update position for simple extension
-    for (SizeType i = 0; i < dataShape.size(); ++i) {
-      m_position[i] += dataShape[i];
-    }
+    updatePosition(dataShape, positionOffset);
   } catch (DataSetIException& error) {
     error.printErrorStack();
     return Status::Failure;

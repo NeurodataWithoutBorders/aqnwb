@@ -508,3 +508,18 @@ Status BaseRecordingData::writeDataBlock(const SizeArray& dataShape,
 {
   return writeDataBlock(dataShape, m_position, type, data);
 }
+
+void BaseRecordingData::initializePosition()
+{
+  m_position = SizeArray(m_shape.size(), 0);
+}
+
+void BaseRecordingData::updatePosition(const SizeArray& dataShape,
+                                       const SizeArray& positionOffset)
+{
+  // Scalar datasets have no position
+  if (m_position.empty() || dataShape.empty() || positionOffset.empty()) {
+    return;
+  }
+  m_position[0] = std::max(m_position[0], positionOffset[0] + dataShape[0]);
+}
