@@ -36,12 +36,12 @@ TEST_CASE("ophys ROI types", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "ophys ROI session",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("ophys ROI session")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
@@ -202,12 +202,13 @@ TEST_CASE("PlaneSegmentation checks", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "PlaneSegmentation checks",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("PlaneSegmentation checks")
+                  .withSessionStartTime(currentTime)
+                  .withTimestampsReferenceTime(currentTime)
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
