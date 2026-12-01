@@ -42,7 +42,7 @@ TEST_CASE("Data", "[base]")
 
     // setup Data object
     auto columnData = NWB::Data::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -90,7 +90,7 @@ TEST_CASE("Data", "[base]")
 
     // setup Data object
     auto data = NWB::Data::create(dataPath, recordIo);
-    data->initialize(config);
+    data->initialize(NWB::Data::Spec().withData(config));
 
     // Test recordData method
     auto dataRecorder = data->recordData();
@@ -139,7 +139,7 @@ TEST_CASE("DataTyped", "[base]")
 
     // setup Data object
     auto columnData = NWB::Data::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -191,7 +191,7 @@ TEST_CASE("DataTyped", "[base]")
 
     // setup Data object
     auto columnData = NWB::Data::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -251,7 +251,7 @@ TEST_CASE("DataTyped", "[base]")
 
     // setup Data object
     auto columnData = NWB::Data::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -301,7 +301,7 @@ TEST_CASE("DataTyped", "[base]")
 
     // setup Data object
     auto columnData = NWB::Data::create(dataPath, recordIo);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // setup DataTyped<int> object
     auto dataTyped = NWB::DataTyped<int>::create(dataPath, recordIo);

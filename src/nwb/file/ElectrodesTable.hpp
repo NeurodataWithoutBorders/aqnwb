@@ -52,20 +52,32 @@ public:
 
   /**
    * @brief Validates the provided data specifications for the ElectrodesTable.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
 
   /**
-   * @brief Creates the default data specs for the ElectrodesTable.
+   * @brief Creates the default column specs for the ElectrodesTable.
    * @param rowChunkSize The chunk size for the rows of the table.
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
       const SizeType rowChunkSize = 100);
+
+  /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
+      const SizeType rowChunkSize = 100)
+  {
+    return createDefaultColumnSpecs(rowChunkSize);
+  }
 
   /**
    * @brief Initializes the ElectrodesTable.
@@ -80,7 +92,7 @@ public:
    */
   Status initialize(const std::string& description =
                         "metadata about extracellular electrodes",
-                    const std::vector<DataSpecPtr>& columnSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
 
   /**
    * @brief Finalizes the ElectrodesTable.

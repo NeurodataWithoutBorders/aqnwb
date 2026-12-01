@@ -49,7 +49,7 @@ TEST_CASE("EventsTable", "[event]")
 
       float timestampResolution = 1.0f / 30000.0f;
       float durationResolution = 1.0f / 30000.0f;
-      auto specs = NWB::EventsTable::createDefaultDataSpecs(
+      auto specs = NWB::EventsTable::createDefaultColumnSpecs(
           timestampResolution, true, durationResolution, true, 100);
       Status initStatus =
           eventsTable->initialize(description, sourceDescription, specs);
@@ -169,7 +169,7 @@ TEST_CASE("EventsTable", "[event]")
     REQUIRE(eventsTable != nullptr);
 
     // Use std::nullopt for resolutions and sourceDescription
-    auto specs = NWB::EventsTable::createDefaultDataSpecs(
+    auto specs = NWB::EventsTable::createDefaultColumnSpecs(
         std::nullopt, false, std::nullopt, false, 100);
     Status initStatus =
         eventsTable->initialize(description, std::nullopt, specs);
@@ -206,8 +206,8 @@ TEST_CASE("EventsTable", "[event]")
         AQNWB::NWB::EventsTable::create("/events2/test_events", io);
     REQUIRE(eventsTable != nullptr);
 
-    auto specs =
-        NWB::EventsTable::createDefaultDataSpecs(0.01f, true, 0.01f, true, 100);
+    auto specs = NWB::EventsTable::createDefaultColumnSpecs(
+        0.01f, true, 0.01f, true, 100);
     Status initStatus = eventsTable->initialize(
         "Test events table", "Test source description", specs);
     REQUIRE(initStatus == Status::Success);
@@ -227,8 +227,8 @@ TEST_CASE("EventsTable", "[event]")
 
     io.reset();
 
-    auto specs =
-        NWB::EventsTable::createDefaultDataSpecs(0.01f, true, 0.01f, true, 100);
+    auto specs = NWB::EventsTable::createDefaultColumnSpecs(
+        0.01f, true, 0.01f, true, 100);
     Status initStatus = eventsTable->initialize("Missing IO", "", specs);
     REQUIRE(initStatus == Status::Failure);
   }
@@ -243,32 +243,38 @@ TEST_CASE("EventsTable", "[event]")
         AQNWB::NWB::EventsTable::create("/events/test_events", io);
 
     // 1. Valid default specs contain a TimestampVectorData timestamp column.
-    std::vector<NWB::DynamicTable::DataSpecPtr> validSpecs =
-        NWB::EventsTable::createDefaultDataSpecs();
-    REQUIRE(eventsTable->validateDataSpecs(validSpecs) == Status::Success);
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> validSpecs =
+        NWB::EventsTable::createDefaultColumnSpecs();
+    REQUIRE(eventsTable->validateColumnSpecs(validSpecs) == Status::Success);
 
-    // 2. Timestamp must have the expected DataSpec type, shape, and dtype.
+    // 2. Timestamp must have the expected column type, shape, and dtype.
     auto wrongTimestampSpecType = validSpecs;
-    wrongTimestampSpecType[1] = NWB::VectorData::createDataSpec(
+    wrongTimestampSpecType[1] = NWB::ColumnSpec<NWB::VectorData>::create(
         "timestamp",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-        "timestamp");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("timestamp"));
     auto wrongTimestampShape = validSpecs;
-    wrongTimestampShape[1] = NWB::TimestampVectorData::createDataSpec(
+    wrongTimestampShape[1] = NWB::ColumnSpec<NWB::TimestampVectorData>::create(
         "timestamp",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0, 1}, {1, 1}),
-        "timestamp");
+        NWB::TimestampVectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0, 1}, {1, 1}))
+            .withDescription("timestamp"));
     auto wrongTimestampDataType = validSpecs;
-    wrongTimestampDataType[1] = NWB::TimestampVectorData::createDataSpec(
-        "timestamp",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "timestamp");
+    wrongTimestampDataType[1] =
+        NWB::ColumnSpec<NWB::TimestampVectorData>::create(
+            "timestamp",
+            NWB::TimestampVectorData::Spec()
+                .withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+                .withDescription("timestamp"));
 
-    REQUIRE(eventsTable->validateDataSpecs(wrongTimestampSpecType)
+    REQUIRE(eventsTable->validateColumnSpecs(wrongTimestampSpecType)
             == Status::Failure);
-    REQUIRE(eventsTable->validateDataSpecs(wrongTimestampShape)
+    REQUIRE(eventsTable->validateColumnSpecs(wrongTimestampShape)
             == Status::Failure);
-    REQUIRE(eventsTable->validateDataSpecs(wrongTimestampDataType)
+    REQUIRE(eventsTable->validateColumnSpecs(wrongTimestampDataType)
             == Status::Failure);
 
     REQUIRE_THROWS_AS(
@@ -320,18 +326,19 @@ TEST_CASE("EventsTable - float64 timestamp column", "[event]")
     REQUIRE(eventsTable != nullptr);
 
     // replace the default float32 timestamp column with a float64 column
-    auto specs = NWB::EventsTable::createDefaultDataSpecs(1.0f / 30000.0f);
-    const NWB::DynamicTable::DataSpecPtr float64Timestamp =
-        std::make_shared<NWB::TimestampVectorData::DataSpec>(
+    auto specs = NWB::EventsTable::createDefaultColumnSpecs(1.0f / 30000.0f);
+    const NWB::DynamicTable::ColumnSpecPtr float64Timestamp =
+        NWB::ColumnSpec<NWB::TimestampVectorData>::create(
             "timestamp",
-            IO::ArrayDataSetConfig(
-                IO::BaseDataType::F64, SizeArray {0}, SizeArray {100}),
-            "Time of each event, in seconds.",
-            1.0f / 30000.0f);
+            NWB::TimestampVectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F64, SizeArray {0}, SizeArray {100}))
+                .withDescription("Time of each event, in seconds.")
+                .withResolution(1.0f / 30000.0f));
     std::replace_if(
         specs.begin(),
         specs.end(),
-        [](const NWB::DynamicTable::DataSpecPtr& spec)
+        [](const NWB::DynamicTable::ColumnSpecPtr& spec)
         { return spec->name == "timestamp"; },
         float64Timestamp);
     REQUIRE(eventsTable->initialize("Test events", "Test source", specs)

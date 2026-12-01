@@ -247,7 +247,9 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     SizeArray dataShape = {colValues.size()};
     IO::ArrayDataSetConfig config(BaseDataType::V_STR, dataShape, dataShape);
     auto vectorData = NWB::VectorData::create(tablePath + "/label", io);
-    vectorData->initialize(config, "Label column");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(
+            "Label column"));
     Status colStatus = table->addColumn(vectorData, colValues);
     REQUIRE(colStatus == Status::Success);
 
