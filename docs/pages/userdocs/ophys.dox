@@ -127,11 +127,13 @@
  *
  * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_read_snippet
  *
+ * \subsection ophys_rois_pixel_masks Alternative: ROIs defined by pixel or voxel masks
+ *
  * Instead of an `image_mask`, the ROIs can also be defined by sparse pixel (or voxel) masks, i.e., a
  * list of (x, y, weight) entries per ROI. These columns use compound data types (see
- * \ref AQNWB::IO::BaseDataType::Compound "BaseDataType::Compound").
+ * \ref AQNWB::IO::BaseDataType::Compound "BaseDataType::Compound"). This replaces steps 2 and 3 above:
  *
- * \snippet tests/testOphysRois.cpp example_ophys_pixel_masks_snippet
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_pixel_masks_snippet
  *
  * \section ophys_ogen Recording optogenetic stimulation
  *

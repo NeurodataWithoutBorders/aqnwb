@@ -224,7 +224,6 @@ TEST_CASE("PlaneSegmentation with pixel and voxel masks", "[ophys]")
                                   .withDescription("green channel")
                                   .withEmissionLambda(510.0f)));
 
-  // [example_ophys_pixel_masks_snippet]
   // A PlaneSegmentation with the ROIs defined by pixel masks
   auto pixelSegmentation = NWB::Ophys::createPlaneSegmentation(
       *nwbfile,
@@ -237,7 +236,6 @@ TEST_CASE("PlaneSegmentation with pixel and voxel masks", "[ophys]")
   Status status = pixelSegmentation->addPixelMasks(
       {{{0, 0, 1.0f}, {0, 1, 0.5f}},
        {{5, 5, 1.0f}, {5, 6, 1.0f}, {6, 5, 1.0f}}});
-  // [example_ophys_pixel_masks_snippet]
   REQUIRE(status == Status::Success);
   REQUIRE(pixelSegmentation->addPixelMasks({{{9, 9, 0.25f}}})
           == Status::Success);
