@@ -397,7 +397,9 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
               << std::endl;
     return Status::Failure;
   }
-  if (m_dataIsLink) {
+  // The data may be a link also if the series was not initialized in this
+  // session (e.g., after reopening the file)
+  if (m_dataIsLink || ioPtr->isLink(AQNWB::mergePaths(m_path, "data"))) {
     std::cerr << "TimeSeries::appendSamples: The data of " << m_path
               << " is a link. Write the data via the linked TimeSeries."
               << std::endl;
@@ -443,6 +445,18 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
     m_dataType =
         ioPtr->getStorageObjectDataType(AQNWB::mergePaths(m_path, "data"));
     m_dataTypeInitialized = true;
+  }
+  // Strings cannot be written via the void* data (e.g., of an
+  // AnnotationSeries); reject them before the timestamps are written
+  if (m_dataType.type == IO::BaseDataType::Type::T_STR
+      || m_dataType.type == IO::BaseDataType::Type::V_STR)
+  {
+    std::cerr << "TimeSeries::appendSamples: The data of " << m_path
+              << " are strings, which appendSamples does not support. Use "
+                 "the writer of the type instead (e.g., "
+                 "AnnotationSeries::writeAnnotation)."
+              << std::endl;
+    return Status::Failure;
   }
 
   SizeArray dataShape = currentShape;
