@@ -357,7 +357,9 @@
  *   Document the field with a regular Doxygen comment preceding the macro.
  *   - Required fields use a plain type and must be checked in ``validate()``.
  *   - Optional fields use ``std::optional<T>`` with ``std::nullopt`` as default. ``initialize`` only writes
- *     the field if it has been set.
+ *     the field if it has been set. The setter takes a ``T``, so it also accepts braced lists (e.g.,
+ *     ``withKeywords({"a", "b"})``), and has an overload for a ``std::optional<T>`` or ``std::nullopt``
+ *     (to unset the field).
  *   - Datasets are defined via a dataset configuration (e.g., \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig").
  *     If the dataset may also be a link, use a ``std::shared_ptr<const IO::BaseArrayDataSetConfig>`` (see
  *     \ref AQNWB::NWB::TimeSeries::Spec::data "TimeSeries::Spec::data").
