@@ -303,6 +303,9 @@ public:
    * Optional. Requires that the series has a control dataset.
    * @return Status::Success if successful, otherwise Status::Failure.
    *
+   * Fails for string data (e.g., of an AnnotationSeries), and for data that
+   * is a link to the data of another series.
+   *
    * Subclasses override this method to add checks (e.g., ImageSeries fails
    * for series with external files), such that IO::appendTimeSeriesData can
    * write to any TimeSeries.
