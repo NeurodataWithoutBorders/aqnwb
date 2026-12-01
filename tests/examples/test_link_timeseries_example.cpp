@@ -25,10 +25,12 @@ TEST_CASE("LinkTimeSeriesExamples", "[timeseries][link]")
         NWB::NWBFile::Spec()
             .withIdentifier(generateUuid())
             .withSessionDescription("Test linked time series")
-            .withDataCollection("Test data collection")
             .withSessionStartTime(getCurrentTime())
             .withTimestampsReferenceTime(getCurrentTime())
-            .withSubject(getTestSubjectSpec()));
+            .withSubject(getTestSubjectSpec())
+            .withGeneralMetadata(
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "Test data collection")));
     REQUIRE(status == Status::Success);
     // [example_link_timeseries_setup]
 
