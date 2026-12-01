@@ -17,16 +17,6 @@ BaseImage::BaseImage(const std::string& path, std::shared_ptr<IO::BaseIO> io)
 /** Destructor */
 BaseImage::~BaseImage() {}
 
-Status BaseImage::Spec::validate() const
-{
-  Status status = RegisteredTypeSpec::validate();
-  if (data == nullptr) {
-    std::cerr << "BaseImage::Spec::validate: data must be set." << std::endl;
-    status = Status::Failure;
-  }
-  return status;
-}
-
 Status BaseImage::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
@@ -34,12 +24,8 @@ Status BaseImage::initialize(const Spec& spec)
     std::cerr << "BaseImage::initialize: IO object is not valid." << std::endl;
     return Status::Failure;
   }
-  // Data types are not initialized via Container::initialize, i.e., validate
-  // the spec here
-  if (spec.validate() != Status::Success) {
-    return Status::Failure;
-  }
-  Status status = NWBData::initialize(*spec.data);
+  // Validates the spec and creates the dataset
+  Status status = NWBData::initialize(spec);
   if (status == Status::Success && spec.description.has_value()) {
     status =
         ioPtr->createAttribute(spec.description.value(), m_path, "description");

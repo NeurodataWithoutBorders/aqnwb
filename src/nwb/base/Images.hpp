@@ -27,19 +27,35 @@ public:
   REGISTER_SUBCLASS(ImageReferences, NWBData, AQNWB::SPEC::CORE::namespaceName)
 
   /**
+   * @brief Specification for initializing an ImageReferences dataset.
+   *
+   * The data of an ImageReferences are object references, which are created
+   * from the paths of the images rather than from a dataset configuration.
+   * The spec therefore holds the paths and does not derive from
+   * NWBData::Spec.
+   */
+  struct Spec : public RegisteredTypeSpec
+  {
+    /// @brief Paths of the referenced images, in order.
+    DEFINE_SPEC_FIELD(
+        Spec, std::vector<std::string>, imagePaths, withImagePaths, {})
+  };
+
+  /**
    * @brief Destructor
    */
   ~ImageReferences() override;
 
   /**
-   * @brief Initialize the dataset with references to the given images.
+   * @brief Initialize the dataset with references to the images of the spec.
    *
-   * The dataset can be extended via append.
+   * Checks that the images exist before anything is written. The dataset can
+   * be extended via append.
    *
-   * @param imagePaths The paths of the referenced images, in order.
+   * @param spec The specification of the dataset.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status initialize(const std::vector<std::string>& imagePaths);
+  Status initialize(const Spec& spec);
 
   /**
    * @brief Append references to images to the end of the dataset.

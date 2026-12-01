@@ -25,29 +25,8 @@ public:
   /**
    * @brief Specification for initializing a BaseImage.
    */
-  struct Spec : public RegisteredTypeSpec
+  struct Spec : public NWBData::Spec
   {
-    /// @brief Shared pointer to a dataset configuration (const)
-    using DataConfigPtr = std::shared_ptr<const IO::BaseArrayDataSetConfig>;
-
-    /// @brief Configuration of the image dataset. Required.
-    DEFINE_SPEC_FIELD(Spec, DataConfigPtr, data, withData, nullptr)
-
-    /**
-     * @brief Set the configuration of the image dataset.
-     *
-     * Stores a copy of the configuration via
-     * IO::BaseArrayDataSetConfig::clone (see TimeSeries::Spec::withData).
-     *
-     * @param config The configuration of the image dataset.
-     * @return Reference to this spec to allow chaining.
-     */
-    Spec& withData(const IO::BaseArrayDataSetConfig& config)
-    {
-      data = config.clone();
-      return *this;
-    }
-
     /// @brief Description of the image. Optional.
     DEFINE_SPEC_FIELD(Spec,
                       std::optional<std::string>,
@@ -55,11 +34,9 @@ public:
                       withDescription,
                       std::nullopt)
 
-    /**
-     * @brief Validate the spec, i.e., check that the data is set.
-     * @return Status::Success if the spec is valid, otherwise Status::Failure.
-     */
-    Status validate() const override;
+    // Setters inherited from NWBData::Spec (the configuration of the image
+    // dataset)
+    INHERIT_SPEC_SETTER(Spec, NWBData::Spec, data, withData)
   };
 
   /**

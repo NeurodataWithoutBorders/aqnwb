@@ -41,7 +41,7 @@ ImageReferences::ImageReferences(const std::string& path,
 /** Destructor */
 ImageReferences::~ImageReferences() {}
 
-Status ImageReferences::initialize(const std::vector<std::string>& imagePaths)
+Status ImageReferences::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -49,6 +49,10 @@ Status ImageReferences::initialize(const std::vector<std::string>& imagePaths)
               << std::endl;
     return Status::Failure;
   }
+  if (spec.validate() != Status::Success) {
+    return Status::Failure;
+  }
+  const std::vector<std::string>& imagePaths = spec.imagePaths;
   if (!imagesExist(ioPtr, imagePaths, "ImageReferences::initialize")) {
     return Status::Failure;
   }
@@ -218,5 +222,5 @@ Status Images::setOrderOfImages(const std::vector<std::string>& imageNames)
   if (order == nullptr) {
     return Status::Failure;
   }
-  return order->initialize(imagePaths);
+  return order->initialize(ImageReferences::Spec().withImagePaths(imagePaths));
 }
