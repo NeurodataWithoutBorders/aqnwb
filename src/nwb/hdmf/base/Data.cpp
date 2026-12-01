@@ -15,8 +15,32 @@ Data::Data(const std::string& path, std::shared_ptr<AQNWB::IO::BaseIO> io)
 {
 }
 
+Status Data::Spec::validate() const
+{
+  Status status = RegisteredTypeSpec::validate();
+  if (data == nullptr) {
+    std::cerr << "Data::Spec::validate: data must be set." << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 Status Data::initialize(const IO::BaseArrayDataSetConfig& dataConfig)
 {
+  // Use the configuration without copying it
+  Spec spec;
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  return initialize(spec);
+}
+
+Status Data::initialize(const Spec& spec)
+{
+  if (spec.validate() != Status::Success) {
+    std::cerr << "Data::initialize: Invalid spec for " << getTypeName() << " "
+              << m_path << std::endl;
+    return Status::Failure;
+  }
+  const IO::BaseArrayDataSetConfig& dataConfig = *spec.data;
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
     std::cerr << "IO object has been deleted. Can't initialize Data: " << m_path

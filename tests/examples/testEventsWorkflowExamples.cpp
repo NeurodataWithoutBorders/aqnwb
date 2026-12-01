@@ -57,7 +57,7 @@ TEST_CASE("eventsWorkflowExamples")
     // (resolution 1/30000 s) and an optional annotation column; no duration
     // column is needed for this event type.
     float timestampResolution = 1.0f / 30000.0f;
-    auto columnSpecs = NWB::EventsTable::createDefaultDataSpecs(
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
         timestampResolution,
         false,  // omit duration column
         std::nullopt,  // duration resolution is ignored since no duration
@@ -74,8 +74,11 @@ TEST_CASE("eventsWorkflowExamples")
         BaseDataType::F32,  // data type
         SizeArray {0},  // initial size (0 = extensible)
         SizeArray {100});  // chunk size
-    columnSpecs.push_back(NWB::VectorData::createDataSpec(
-        "confidence", confidenceConfig, "Detection confidence score [0, 1]."));
+    columnSpecs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "confidence",
+        NWB::VectorData::Spec()
+            .withData(confidenceConfig)
+            .withDescription("Detection confidence score [0, 1].")));
 
     auto eventsTable = nwbfile->createEventsTable(
         "licks",  // name of the table
@@ -162,12 +165,12 @@ TEST_CASE("eventsWorkflowExamples")
     // a timestamp column and a duration column (resolution 1/30000 s).
     float timestampResolution = 1.0f / 30000.0f;
     float durationResolution = 1.0f / 30000.0f;
-    auto columnSpecs =
-        NWB::EventsTable::createDefaultDataSpecs(timestampResolution,
-                                                 true,
-                                                 durationResolution,
-                                                 false,  // no annotation column
-                                                 100);  // row chunk size
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
+        timestampResolution,
+        true,
+        durationResolution,
+        false,  // no annotation column
+        100);  // row chunk size
 
     auto eventsTable =
         nwbfile->createEventsTable("stimulus_onsets",
@@ -179,16 +182,19 @@ TEST_CASE("eventsWorkflowExamples")
 
     // [example_events_colbased_addcolumn_snippet]
     // Custom columns can also be added after table creation but before
-    // startRecording() using addColumn(DataSpecPtr).  This is the recommended
-    // approach and is consistent with the DataSpec-based approach used by
+    // startRecording() using addColumn(ColumnSpecPtr).  This is the recommended
+    // approach and is consistent with the column specs used by
     // initialize(). The alternative approach would be to create VectorData
     // columns directly and then adding them via addColumn().
-    auto conditionSpec = NWB::VectorData::createDataSpec(
+    auto conditionSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "condition",
-        IO::ArrayDataSetConfig(BaseDataType::V_STR,  // variable-length string
-                               SizeArray {0},  // initial size (0 = extensible)
-                               SizeArray {100}),  // chunk size
-        "Stimulus condition label.");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                BaseDataType::V_STR,  // variable-length string
+                SizeArray {0},  // initial size (0 = extensible)
+                SizeArray {100}))
+            .withDescription(  // chunk size
+                "Stimulus condition label."));
     Status addColStatus = eventsTable->addColumn(conditionSpec);
     REQUIRE(addColStatus == Status::Success);
     // [example_events_colbased_addcolumn_snippet]
@@ -285,7 +291,7 @@ TEST_CASE("eventsWorkflowExamples")
     // column storing integer codes.  We will attach a MeaningsTable to that
     // column so that readers can look up what each integer code means.
     float timestampResolution = 1.0f / 30000.0f;
-    auto columnSpecs = NWB::EventsTable::createDefaultDataSpecs(
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
         timestampResolution,
         false,
         std::nullopt,  // omit duration column
@@ -297,10 +303,12 @@ TEST_CASE("eventsWorkflowExamples")
         BaseDataType::I32,  // integer event-type codes
         SizeArray {0},  // initial size (0 = extensible / chunked)
         SizeArray {100});  // chunk size
-    columnSpecs.push_back(NWB::VectorData::createDataSpec(
+    columnSpecs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "event_type",
-        eventTypeConfig,
-        "Integer code identifying the type of behavioral event."));
+        NWB::VectorData::Spec()
+            .withData(eventTypeConfig)
+            .withDescription(
+                "Integer code identifying the type of behavioral event.")));
 
     auto eventsTable =
         nwbfile->createEventsTable("behavioral_events",

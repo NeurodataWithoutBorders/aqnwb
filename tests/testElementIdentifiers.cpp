@@ -41,7 +41,7 @@ TEST_CASE("ElementIdentifiers", "[base]")
 
     // setup Data object
     auto columnData = NWB::ElementIdentifiers::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -94,7 +94,7 @@ TEST_CASE("ElementIdentifiers", "[base]")
 
     // setup ElementIdentifiers object
     auto elementIdentifiers = NWB::ElementIdentifiers::create(dataPath, io);
-    elementIdentifiers->initialize(config);
+    elementIdentifiers->initialize(NWB::Data::Spec().withData(config));
 
     // Test recordData method
     auto dataRecorder = elementIdentifiers->recordData();
