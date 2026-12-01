@@ -1,6 +1,7 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -39,6 +40,39 @@
 #include "testUtils.hpp"
 
 using namespace AQNWB;
+
+namespace
+{
+/// Spec with optional list fields to test the setters of DEFINE_SPEC_FIELD
+struct OptionalFieldsSpec : public NWB::RegisteredTypeSpec
+{
+  DEFINE_SPEC_FIELD(OptionalFieldsSpec,
+                    std::optional<std::vector<std::string>>,
+                    keywords,
+                    withKeywords,
+                    std::nullopt)
+  DEFINE_SPEC_FIELD(OptionalFieldsSpec,
+                    std::optional<std::string>,
+                    lab,
+                    withLab,
+                    std::nullopt)
+  DEFINE_SPEC_FIELD(
+      OptionalFieldsSpec, std::vector<int>, counts, withCounts, {})
+};
+
+/// Derived spec that re-exposes the setters of OptionalFieldsSpec
+struct DerivedOptionalFieldsSpec : public OptionalFieldsSpec
+{
+  INHERIT_SPEC_SETTER(DerivedOptionalFieldsSpec,
+                      OptionalFieldsSpec,
+                      keywords,
+                      withKeywords)
+  INHERIT_SPEC_SETTER(DerivedOptionalFieldsSpec,
+                      OptionalFieldsSpec,
+                      lab,
+                      withLab)
+};
+}  // namespace
 
 TEST_CASE("RegisteredTypeSpec base class", "[spec]")
 {
@@ -161,6 +195,59 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     auto copied = NWB::SpikeEventSeries::Spec().withData(config).data;
     REQUIRE(copied != nullptr);
     REQUIRE(copied != dataPtr);  // copied via clone
+  }
+}
+
+TEST_CASE("Setters of optional spec fields", "[spec]")
+{
+  SECTION("braced lists and plain values")
+  {
+    auto spec = OptionalFieldsSpec()
+                    .withKeywords({"a", "b"})
+                    .withLab("Test lab")
+                    .withCounts({1, 2});
+    REQUIRE(spec.keywords == std::vector<std::string> {"a", "b"});
+    REQUIRE(spec.lab == std::string("Test lab"));
+    REQUIRE(spec.counts == std::vector<int> {1, 2});
+  }
+
+  SECTION("set from an std::optional and unset via std::nullopt")
+  {
+    std::optional<std::string> lab = "Test lab";
+    auto spec = OptionalFieldsSpec().withLab(lab).withKeywords({"a"});
+    REQUIRE(spec.lab == lab);
+    spec.withLab(std::nullopt).withKeywords(std::nullopt);
+    REQUIRE_FALSE(spec.lab.has_value());
+    REQUIRE_FALSE(spec.keywords.has_value());
+    const std::optional<std::vector<std::string>> unset;
+    REQUIRE_FALSE(OptionalFieldsSpec()
+                      .withKeywords({"a"})
+                      .withKeywords(unset)
+                      .keywords.has_value());
+  }
+
+  SECTION("inherited setters of optional fields")
+  {
+    auto spec = DerivedOptionalFieldsSpec()
+                    .withKeywords({"a", "b"})
+                    .withLab("Test lab");
+    static_assert(std::is_same_v<decltype(spec), DerivedOptionalFieldsSpec>,
+                  "chained setters must return the derived spec");
+    REQUIRE(spec.keywords == std::vector<std::string> {"a", "b"});
+    spec.withLab(std::nullopt)
+        .withKeywords(std::optional<std::vector<std::string>>());
+    REQUIRE_FALSE(spec.lab.has_value());
+    REQUIRE_FALSE(spec.keywords.has_value());
+  }
+
+  SECTION("optional fields of the NWB types")
+  {
+    auto series = NWB::ElectricalSeries::Spec().withStartingTime(0.5);
+    REQUIRE(series.startingTime == 0.5);
+    REQUIRE_FALSE(
+        series.withStartingTime(std::nullopt).startingTime.has_value());
+    auto subject = NWB::Subject::Spec().withAge("P90D").withAge(std::nullopt);
+    REQUIRE_FALSE(subject.age.has_value());
   }
 }
 
