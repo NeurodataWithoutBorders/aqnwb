@@ -108,16 +108,25 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
     io->close();
     // [example_ophys_record_snippet]
 
-    // Check the data that has been written
+    // [example_ophys_read_snippet]
+    // Open the file for reading and create the series from its path
     std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
     readIO->open(IO::FileMode::ReadOnly);
     auto readSeries = NWB::RegisteredType::create<NWB::TwoPhotonSeries>(
         "/acquisition/TwoPhotonSeries", readIO);
+
+    // Read the frames. The data is loaded only when values() is called.
     auto data = readSeries->readData<uint16_t>()->values();
-    REQUIRE(data.shape == SizeArray {40, 32, 24});
-    REQUIRE(readSeries->readStartingTime()->exists());
-    REQUIRE(readSeries->readImagingPlane()->readIndicator()->values().data[0]
-            == "GCaMP6s");
+    // data.shape is {number of frames, 32, 24}
+
+    // Follow the link to the imaging plane to read its metadata
+    auto readPlane = readSeries->readImagingPlane();
+    std::string indicator = readPlane->readIndicator()->values().data[0];
     readIO->close();
+    // [example_ophys_read_snippet]
+
+    REQUIRE(data.shape == SizeArray {40, 32, 24});
+    REQUIRE(data.data[1] == 1);
+    REQUIRE(indicator == "GCaMP6s");
   }
 }
