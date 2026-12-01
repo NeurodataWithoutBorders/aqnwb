@@ -35,12 +35,12 @@ std::shared_ptr<NWB::NWBFile> createOphysTestFile(
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "ophys test",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("ophys test")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   return nwbfile;
 }
@@ -435,12 +435,13 @@ TEST_CASE("ImagingPlane and ImageSeries checks", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "ImagingPlane and ImageSeries checks",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("ImagingPlane and ImageSeries checks")
+                  .withSessionStartTime(currentTime)
+                  .withTimestampsReferenceTime(currentTime)
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
