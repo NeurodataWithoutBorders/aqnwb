@@ -21,6 +21,9 @@ TEST_CASE("LinkTimeSeriesExamples", "[timeseries][link]")
     io->open();
 
     auto nwbfile = NWB::NWBFile::create(io);
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "Test data collection");
     auto status = nwbfile->initialize(
         NWB::NWBFile::Spec()
             .withIdentifier(generateUuid())
@@ -28,9 +31,7 @@ TEST_CASE("LinkTimeSeriesExamples", "[timeseries][link]")
             .withSessionStartTime(getCurrentTime())
             .withTimestampsReferenceTime(getCurrentTime())
             .withSubject(getTestSubjectSpec())
-            .withGeneralMetadata(
-                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
-                    "Test data collection")));
+            .withGeneralMetadata(generalMetadataSpec));
     REQUIRE(status == Status::Success);
     // [example_link_timeseries_setup]
 

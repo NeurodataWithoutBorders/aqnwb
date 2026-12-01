@@ -20,12 +20,13 @@ int main(int argc, char* argv[])
 
     // Create the NWBFile
     auto nwbfile = AQNWB::NWB::NWBFile::create(io);
+    auto generalMetadataSpec =
+        AQNWB::NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "Data collection info");
     nwbfile->initialize(AQNWB::NWB::NWBFile::Spec()
                             .withIdentifier("test_identifier")
                             .withSessionDescription("Test NWB File")
-                            .withGeneralMetadata(
-                                AQNWB::NWB::NWBFile::GeneralMetadataSpec()
-                                    .withDataCollection("Data collection info")));
+                            .withGeneralMetadata(generalMetadataSpec));
 
     // Create the LabMetaDataExtensionExample object
     std::string labMetaDataPath = AQNWB::mergePaths("/general", "custom_lab_metadata");
