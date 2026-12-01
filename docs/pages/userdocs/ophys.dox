@@ -100,13 +100,42 @@
  * \ref AQNWB::NWB::Ophys::createRoiResponseSeries "createRoiResponseSeries" create the processing module
  * and containers if they do not exist.
  *
- * \snippet tests/testOphysRois.cpp example_ophys_rois_snippet
+ * \subsection ophys_rois_setup 1. Create the NWBFile, Device, and ImagingPlane
+ *
+ * As in the two-photon imaging workflow above (steps 1 to 3).
+ *
+ * \subsection ophys_rois_plane_segmentation 2. Create the PlaneSegmentation
+ *
+ * The columns of the table define how the ROIs are stored. Here, each ROI is an `image_mask` with a weight
+ * per pixel of the imaging plane.
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_plane_segmentation_snippet
+ *
+ * \subsection ophys_rois_add 3. Add the ROIs
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_add_snippet
+ *
+ * \subsection ophys_rois_series 4. Create the RoiResponseSeries
+ *
+ * The `rois` of the series are the rows of the PlaneSegmentation, in the order of the columns of the data.
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_response_series_snippet
+ *
+ * \subsection ophys_rois_record 5. Record the responses
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_record_snippet
+ *
+ * \subsection ophys_rois_read 6. Read the ROIs and their responses
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_read_snippet
+ *
+ * \subsection ophys_rois_pixel_masks Alternative: ROIs defined by pixel or voxel masks
  *
  * Instead of an `image_mask`, the ROIs can also be defined by sparse pixel (or voxel) masks, i.e., a
  * list of (x, y, weight) entries per ROI. These columns use compound data types (see
- * \ref AQNWB::IO::BaseDataType::Compound "BaseDataType::Compound").
+ * \ref AQNWB::IO::BaseDataType::Compound "BaseDataType::Compound"). This replaces steps 2 and 3 above:
  *
- * \snippet tests/testOphysRois.cpp example_ophys_pixel_masks_snippet
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_pixel_masks_snippet
  *
  * \section ophys_motion_correction Storing motion-corrected images
  *
@@ -140,7 +169,31 @@
  * \ref AQNWB::NWB::OptogeneticSeries "OptogeneticSeries" with the applied power in watts. The
  * convenience functions are in the \ref AQNWB::NWB::Ogen "Ogen" namespace.
  *
- * \snippet tests/testOgen.cpp example_ogen_snippet
+ * \subsection ophys_ogen_nwbfile 1. Create the NWBFile
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_nwbfile_snippet
+ *
+ * \subsection ophys_ogen_site 2. Create the Device and the OptogeneticStimulusSite
+ *
+ * The stimulation site describes where and how the light is applied and links to the device (e.g., the
+ * laser).
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_site_snippet
+ *
+ * \subsection ophys_ogen_series 3. Create the OptogeneticSeries
+ *
+ * The series stores the applied power in watts and links to its stimulation site. Here, the power is
+ * sampled at a regular rate, so no timestamps are needed.
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_series_snippet
+ *
+ * \subsection ophys_ogen_record 4. Record the stimulation
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_record_snippet
+ *
+ * \subsection ophys_ogen_read 5. Read the stimulation
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_read_snippet
  *
  * \note
  * The optogenetics types are part of an optional module that is enabled by default. It can be
@@ -149,8 +202,11 @@
  *
  * \section ophys_reading Reading the data
  *
- * The data can be read via the read methods of the types, e.g.,
- * \ref AQNWB::NWB::TwoPhotonSeries::readImagingPlane "TwoPhotonSeries::readImagingPlane" (see \ref read_page).
+ * The data can be read via the read methods of the types (see \ref read_page). For example, we read the
+ * frames of the \ref AQNWB::NWB::TwoPhotonSeries "TwoPhotonSeries" recorded above and follow the link to its
+ * imaging plane via \ref AQNWB::NWB::TwoPhotonSeries::readImagingPlane "TwoPhotonSeries::readImagingPlane":
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_read_snippet
  *
  * \note
  * When linking AqNWB statically, the linker only includes the classes that the application uses
