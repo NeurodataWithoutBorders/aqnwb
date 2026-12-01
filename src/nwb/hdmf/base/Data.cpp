@@ -48,6 +48,13 @@ Status Data::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // Check the target of linked data before anything is written
+  if (checkLinkedDataTarget(spec, {"namespace", "object_id", "neurodata_type"})
+      != Status::Success)
+  {
+    return Status::Failure;
+  }
+
   // Create the dataset or link
   try {
     auto dataset = ioPtr->createArrayDataSet(dataConfig, this->m_path);
@@ -58,20 +65,31 @@ Status Data::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // For links, don't set attributes since we don't own the dataset
   if (dataConfig.isLink()) {
-    // For links, don't set attributes since we don't own the dataset.
-    // Validate that the link target has the common NWB attributes.
-    const auto* linkConfig =
-        dynamic_cast<const IO::LinkArrayDataSetConfig*>(&dataConfig);
-    if (linkConfig) {
-      return linkConfig->validateTarget(
-          *ioPtr, {}, {}, {"namespace", "object_id", "neurodata_type"});
-    }
-  } else {
-    // setup common attributes
-    Status commonAttrsStatus = ioPtr->createCommonNWBAttributes(
-        m_path, this->getNamespace(), this->getTypeName());
-    return commonAttrsStatus;
+    return Status::Success;
+  }
+  return ioPtr->createCommonNWBAttributes(
+      m_path, this->getNamespace(), this->getTypeName());
+}
+
+Status Data::checkLinkedDataTarget(
+    const Spec& spec, const std::vector<std::string>& requiredAttributes) const
+{
+  const auto* linkConfig =
+      dynamic_cast<const IO::LinkArrayDataSetConfig*>(spec.data.get());
+  if (linkConfig == nullptr) {
+    return Status::Success;
+  }
+  auto ioPtr = getIO();
+  if (ioPtr == nullptr
+      || linkConfig->validateTarget(*ioPtr, {}, {}, requiredAttributes)
+          != Status::Success)
+  {
+    std::cerr << getTypeName() << "::initialize: The link target "
+              << linkConfig->getTargetPath() << " of " << m_path
+              << " does not exist or lacks required attributes." << std::endl;
+    return Status::Failure;
   }
   return Status::Success;
 }
