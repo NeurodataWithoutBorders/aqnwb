@@ -1,3 +1,5 @@
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -12,6 +14,7 @@
 #include "io/BaseIO.hpp"
 #include "io/hdf5/HDF5ArrayDataSetConfig.hpp"
 #include "io/nwbio_utils.hpp"
+#include "nwb/NWBFile.hpp"
 #include "nwb/RegisteredTypeSpec.hpp"
 #include "nwb/base/ProcessingModule.hpp"
 #include "nwb/base/TimeSeries.hpp"
@@ -796,6 +799,12 @@ TEST_CASE("TimeSeries::appendSamples", "[spec]")
   REQUIRE(stamped->appendSamples(1, values.data()) == Status::Failure);
   REQUIRE(stamped->appendSamples(1, values.data(), timestamps.data())
           == Status::Success);
+  // Linked data is also detected after reopening the file
+  REQUIRE(io->isLink("/linked/data"));
+  REQUIRE_FALSE(io->isLink("/stamped/data"));
+  auto linked = NWB::RegisteredType::create<NWB::TimeSeries>("/linked", io);
+  REQUIRE(linked->appendSamples(1, values.data(), timestamps.data())
+          == Status::Failure);
   io->close();
 
   std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
@@ -812,6 +821,91 @@ TEST_CASE("TimeSeries::appendSamples", "[spec]")
   REQUIRE(readStamped->readTimestamps()->values().data
           == std::vector<double> {0.0, 0.1, 0.2});
   readIO->close();
+}
+
+TEST_CASE("appendSamples keeps the writers of a series consistent", "[spec]")
+{
+  std::string path = getTestFilePath("testAppendSamplesWriters.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize("test") == Status::Success);
+  std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
+  REQUIRE(nwbfile->createElectrodesTable(mockArrays) != nullptr);
+
+  SECTION("ElectricalSeries")
+  {
+    auto es = NWB::ElectricalSeries::create("/es", io);
+    REQUIRE(es->initialize(NWB::ElectricalSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                               .withChannelVector(mockArrays[0]))
+            == Status::Success);
+    std::vector<float> values = {1.0f, 2.0f, 3.0f, 4.0f};
+    std::vector<double> timestamps = {0.0, 0.1};
+    REQUIRE(es->appendSamples(2, values.data(), timestamps.data())
+            == Status::Success);
+    // writeAllChannels continues after the appended samples
+    REQUIRE(es->writeAllChannels(1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->readData<float>()->values().shape == SizeArray {3, 2});
+    // appendSamples fails if the channels are at different offsets
+    REQUIRE(es->writeChannel(0, 1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->appendSamples(1, values.data(), timestamps.data())
+            == Status::Failure);
+  }
+
+  SECTION("SpikeEventSeries")
+  {
+    auto ses = NWB::SpikeEventSeries::create("/ses", io);
+    REQUIRE(
+        ses->initialize(NWB::SpikeEventSeries::Spec()
+                            .withData(IO::ArrayDataSetConfig(
+                                IO::BaseDataType::F32, {0, 2, 5}, {10, 2, 5}))
+                            .withChannelVector(mockArrays[0]))
+        == Status::Success);
+    std::vector<float> waveform(10, 1.0f);
+    std::vector<double> timestamps = {0.0};
+    REQUIRE(ses->appendSamples(1, waveform.data(), timestamps.data())
+            == Status::Success);
+    // writeSpike continues after the appended event
+    REQUIRE(ses->writeSpike(5, 2, waveform.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(ses->readData<float>()->values().shape == SizeArray {2, 2, 5});
+  }
+
+  SECTION("AnnotationSeries")
+  {
+    IO::ArrayDataSetConfig strConfig(IO::BaseDataType::V_STR, {0}, {10});
+    auto stamped = NWB::AnnotationSeries::create("/stamped", io);
+    REQUIRE(
+        stamped->initialize(NWB::AnnotationSeries::Spec().withData(strConfig))
+        == Status::Success);
+    std::vector<std::string> annotations = {"a", "b"};
+    std::vector<double> timestamps = {0.0, 1.0};
+    // String data cannot be appended via appendSamples, and nothing is written
+    REQUIRE(stamped->appendSamples(2, annotations.data(), timestamps.data())
+            == Status::Failure);
+    REQUIRE(stamped->readTimestamps()->values().data.empty());
+    // writeAnnotation respects the timing mode of the series
+    REQUIRE(stamped->writeAnnotation(2, annotations, nullptr)
+            == Status::Failure);
+    REQUIRE(stamped->writeAnnotation(2, annotations, timestamps.data())
+            == Status::Success);
+
+    auto rate = NWB::AnnotationSeries::create("/rate", io);
+    REQUIRE(rate->initialize(NWB::AnnotationSeries::Spec()
+                                 .withData(strConfig)
+                                 .withStartingTime(0.0)
+                                 .withStartingTimeRate(1.0f))
+            == Status::Success);
+    REQUIRE(rate->writeAnnotation(2, annotations, timestamps.data())
+            == Status::Failure);
+    REQUIRE(rate->writeAnnotation(2, annotations, nullptr) == Status::Success);
+    REQUIRE(rate->readData<std::string>()->values().data == annotations);
+  }
+  io->close();
 }
 
 TEST_CASE("Failed checks in initialize do not write anything", "[spec]")
@@ -854,6 +948,35 @@ TEST_CASE("Failed checks in initialize do not write anything", "[spec]")
                            .withChannelVector(getMockChannelArrays(2, 1)[0]))
         == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/es"));
+  }
+
+  SECTION("link target of another file")
+  {
+    // A device at the same path in this file must not be used as the target
+    auto device = NWB::Device::create("/device", io);
+    REQUIRE(device->initialize(NWB::Device::Spec()) == Status::Success);
+    std::shared_ptr<IO::BaseIO> otherIO =
+        createIO("HDF5", getTestFilePath("testSpecOtherFile.h5"));
+    otherIO->open();
+    auto otherDevice = NWB::Device::create("/device", otherIO);
+    REQUIRE(otherDevice->initialize(NWB::Device::Spec()) == Status::Success);
+    auto group = NWB::ElectrodeGroup::create("/group", io);
+    REQUIRE(group->initialize(NWB::ElectrodeGroup::Spec()
+                                  .withDescription("a group")
+                                  .withLocation("CA1")
+                                  .withDevice(otherDevice))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/group"));
+    otherIO->close();
+  }
+
+  SECTION("fixed values of an AnnotationSeries that are NaN")
+  {
+    NWB::AnnotationSeries::Spec spec;
+    spec.withData(IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}));
+    REQUIRE(spec.validate() == Status::Success);
+    spec.conversion = std::numeric_limits<float>::quiet_NaN();
+    REQUIRE(spec.validate() == Status::Failure);
   }
 
   SECTION("link target that is not in the file")

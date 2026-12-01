@@ -70,3 +70,17 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
   return writeData(
       dataShape, positionOffset, dataInput, timestampsInput, controlInput);
 }
+
+Status SpikeEventSeries::appendSamples(const SizeType& numSamples,
+                                       const void* dataInput,
+                                       const void* timestampsInput,
+                                       const void* controlInput)
+{
+  Status status = TimeSeries::appendSamples(
+      numSamples, dataInput, timestampsInput, controlInput);
+  // Keep the event counter of writeSpike in sync
+  if (status == Status::Success) {
+    m_eventsRecorded = this->recordData()->getShape()[0];
+  }
+  return status;
+}

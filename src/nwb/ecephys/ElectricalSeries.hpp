@@ -219,6 +219,27 @@ public:
   bool channelsAtSameSampleOffset() const;
 
   /**
+   * @brief Append samples of all channels to the series.
+   *
+   * Same as TimeSeries::appendSamples, and also advances the sample counters
+   * of writeChannel and writeAllChannels, such that the writers can be mixed.
+   * Fails if the channels are at different sample offsets (see
+   * channelsAtSameSampleOffset).
+   *
+   * @param numSamples The number of samples to append.
+   * @param dataInput Pointer to the samples, of shape [numSamples,
+   * numChannels].
+   * @param timestampsInput Pointer to the timestamps (see
+   * TimeSeries::appendSamples).
+   * @param controlInput Pointer to the control values (optional).
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status appendSamples(const SizeType& numSamples,
+                       const void* dataInput,
+                       const void* timestampsInput = nullptr,
+                       const void* controlInput = nullptr) override;
+
+  /**
    * @brief Channel group that this time series is associated with.
    */
   Types::ChannelVector m_channelVector;
