@@ -61,7 +61,6 @@ TEST_CASE("ophys ROI types", "[ophys]")
                                   .withEmissionLambda(510.0f)));
   REQUIRE(imagingPlane != nullptr);
 
-  // [example_ophys_rois_snippet]
   // Create the PlaneSegmentation with an image_mask column for masks of
   // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
   const SizeArray maskShape = {8, 6};
@@ -111,7 +110,6 @@ TEST_CASE("ophys ROI types", "[ophys]")
                                     fluorescence->getRecordingObjectIndex(),
                                     100,
                                     samples.data());
-  // [example_ophys_rois_snippet]
   REQUIRE(planeSegmentation != nullptr);
   REQUIRE(fluorescence != nullptr);
   REQUIRE(status == Status::Success);

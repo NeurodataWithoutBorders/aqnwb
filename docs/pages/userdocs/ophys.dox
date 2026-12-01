@@ -98,7 +98,34 @@
  * \ref AQNWB::NWB::Ophys::createRoiResponseSeries "createRoiResponseSeries" create the processing module
  * and containers if they do not exist.
  *
- * \snippet tests/testOphysRois.cpp example_ophys_rois_snippet
+ * \subsection ophys_rois_setup 1. Create the NWBFile, Device, and ImagingPlane
+ *
+ * As in the two-photon imaging workflow above (steps 1 to 3).
+ *
+ * \subsection ophys_rois_plane_segmentation 2. Create the PlaneSegmentation
+ *
+ * The columns of the table define how the ROIs are stored. Here, each ROI is an `image_mask` with a weight
+ * per pixel of the imaging plane.
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_plane_segmentation_snippet
+ *
+ * \subsection ophys_rois_add 3. Add the ROIs
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_add_snippet
+ *
+ * \subsection ophys_rois_series 4. Create the RoiResponseSeries
+ *
+ * The `rois` of the series are the rows of the PlaneSegmentation, in the order of the columns of the data.
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_response_series_snippet
+ *
+ * \subsection ophys_rois_record 5. Record the responses
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_record_snippet
+ *
+ * \subsection ophys_rois_read 6. Read the ROIs and their responses
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_read_snippet
  *
  * \note
  * The `pixel_mask` and `voxel_mask` columns of the PlaneSegmentation, which use compound data types,
