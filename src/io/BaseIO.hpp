@@ -1124,9 +1124,9 @@ public:
   virtual ~BaseRecordingData();
 
   /**
-   * @brief Writes a block of data using the stored position information.
+   * @brief Appends a block of data at the stored position (see getPosition).
    * This is not intended to be overwritten by derived classes, but is a
-   * convenience function for writing data using the last recorded position.
+   * convenience function for appending data along the first dimension.
    * @param dataShape The size of the data block.
    * @param type The data type of the elements in the data block.
    * @param data A pointer to the data block.
@@ -1177,19 +1177,46 @@ public:
   inline const SizeArray& getShape() const { return m_shape; }
 
   /**
-   * @brief Get the current position in the dataset.
+   * @brief Get the position where the next append along the first dimension
+   * starts.
+   *
+   * The position is 0 in all dimensions except the first. The first
+   * dimension starts at 0 when the recording object is created, also for a
+   * dataset that already contains data (e.g., after reopening a file); use
+   * getShape() to append after existing data. After each write, it moves to
+   * the end of the written block if that is further along the first
+   * dimension, also for writes at an explicit offset.
+   *
    * @return Vector containing the position in each dimension.
    */
   inline const SizeArray& getPosition() const { return m_position; }
 
 protected:
   /**
+   * @brief Initialize the position to 0 for the dimensions of the dataset.
+   *
+   * Backends call this method once m_shape is set.
+   */
+  void initializePosition();
+
+  /**
+   * @brief Update the position after a successful write.
+   *
+   * Backends call this method after each successful write.
+   *
+   * @param dataShape The size of the written block.
+   * @param positionOffset The position of the written block.
+   */
+  void updatePosition(const SizeArray& dataShape,
+                      const SizeArray& positionOffset);
+
+  /**
    * @brief The size of the dataset in each dimension.
    */
   SizeArray m_shape;
 
   /**
-   * @brief The current position in the dataset.
+   * @brief The position where the next append starts (see getPosition).
    */
   SizeArray m_position;
 };
