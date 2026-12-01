@@ -105,7 +105,8 @@ TEST_CASE("ElectricalSeriesReadExample", "[ecephys]")
 
     // setup the NWBFile
     auto nwbfile = NWB::NWBFile::create(io);
-    Status initStatus = nwbfile->initialize(generateUuid());
+    Status initStatus = nwbfile->initialize(
+        NWB::NWBFile::Spec().withIdentifier(generateUuid()));
     REQUIRE(initStatus == Status::Success);
 
     // RecordingObjects are now automatically managed by the IO object
