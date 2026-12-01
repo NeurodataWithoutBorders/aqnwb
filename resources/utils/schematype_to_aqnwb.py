@@ -1701,10 +1701,12 @@ def get_spec_context(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_n
     inherited_setters = (get_spec_setters(parent["parent_type"], all_types, type_to_namespace_map)
                          if parent["parent_type"] else {})
     fields = get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=list(inherited_setters))
-    # Only generate the column stubs if the parent defines its own Spec (e.g., DynamicTable or a
-    # generated table type). Subtypes of AqNWB tables such as TimeIntervals get a TODO instead.
+    # Only generate the column stubs if the createDefaultColumnSpecs of the parent takes no
+    # arguments (DynamicTable or a generated table type). Subtypes of the other AqNWB tables (e.g.,
+    # TimeIntervals, whose default columns need the path of the table) get a TODO instead.
     is_table = (uses_aqnwb_dynamic_table(class_name, all_types, type_to_namespace_map)
-                and spec_class == parent["parent_class"])
+                and spec_class == parent["parent_class"]
+                and (not parent["is_aqnwb_type"] or parent["parent_class"] == "AQNWB::NWB::DynamicTable"))
     return {"parent": parent, "spec_class": spec_class, "base_spec": base_spec,
             "inherited_setters": inherited_setters, "fields": fields, "is_table": is_table}
 
@@ -1928,6 +1930,13 @@ Status {class_name}::Spec::validate() const
                             "    }\n")
             spec_var = "tableSpec"
         if parent["has_spec"] and ctx["spec_class"] == parent["parent_class"]:
+            if not is_table and uses_aqnwb_dynamic_table(class_name, all_types, type_to_namespace_map):
+                parent_call += aqnwb_todo(
+                    "table-columns",
+                    f"Add the required columns of this type to the spec. {parent['parent_class']}::initialize "
+                    f"creates its default columns only if spec.columns is empty (see "
+                    f"{parent['parent_class']}::createDefaultColumnSpecs); check the columns in an override of "
+                    f"validateColumnSpecs")
             parent_call += f"    Status status = {parent['parent_class']}::initialize({spec_var});\n"
         elif parent["has_spec"]:
             parent_call += aqnwb_todo(
