@@ -68,6 +68,28 @@ Status DynamicTable::initialize(const Spec& spec)
               << std::endl;
     return Status::Failure;
   }
+  // The objects referenced by the columns (e.g., the target of a VectorIndex)
+  // must exist in the file or be earlier columns of the table
+  std::unordered_set<std::string> earlierObjects = {m_path};
+  for (const auto& columnSpec : effectiveSpecs) {
+    const auto referencedPaths = columnSpec->getReferencedPaths();
+    auto missing =
+        std::find_if(referencedPaths.begin(),
+                     referencedPaths.end(),
+                     [&](const std::string& referencedPath)
+                     {
+                       return earlierObjects.count(referencedPath) == 0
+                           && !ioPtr->objectExists(referencedPath);
+                     });
+    if (missing != referencedPaths.end()) {
+      std::cerr << "DynamicTable::initialize: The object " << *missing
+                << " referenced by column '" << columnSpec->name
+                << "' does not exist and is not an earlier column of " << m_path
+                << std::endl;
+      return Status::Failure;
+    }
+    earlierObjects.insert(AQNWB::mergePaths(m_path, columnSpec->name));
+  }
 
   // Validates the spec and creates the group
   Status containerStatus = Container::initialize(spec);
