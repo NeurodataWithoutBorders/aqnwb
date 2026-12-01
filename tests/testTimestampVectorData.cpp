@@ -39,7 +39,10 @@ TEST_CASE("TimestampVectorData", "[event]")
       REQUIRE(timestampVectorData != nullptr);
 
       Status initStatus =
-          timestampVectorData->initialize(config, description, resolution);
+          timestampVectorData->initialize(NWB::TimestampVectorData::Spec()
+                                              .withData(config)
+                                              .withDescription(description)
+                                              .withResolution(resolution));
       REQUIRE(initStatus == Status::Success);
 
       auto dataRecorder = timestampVectorData->recordData();
@@ -106,7 +109,10 @@ TEST_CASE("TimestampVectorData", "[event]")
     REQUIRE(timestampVectorData != nullptr);
 
     Status initStatus =
-        timestampVectorData->initialize(config, "Owned types test", 0.001f);
+        timestampVectorData->initialize(NWB::TimestampVectorData::Spec()
+                                            .withData(config)
+                                            .withDescription("Owned types test")
+                                            .withResolution(0.001f));
     REQUIRE(initStatus == Status::Success);
 
     auto ownedTypes = timestampVectorData->findOwnedTypes();
@@ -134,7 +140,10 @@ TEST_CASE("TimestampVectorData", "[event]")
       REQUIRE(timestampVectorData != nullptr);
 
       Status initStatus =
-          timestampVectorData->initialize(config, description, std::nullopt);
+          timestampVectorData->initialize(NWB::TimestampVectorData::Spec()
+                                              .withData(config)
+                                              .withDescription(description)
+                                              .withResolution(std::nullopt));
       REQUIRE(initStatus == Status::Success);
       io->close();
     }
@@ -173,7 +182,10 @@ TEST_CASE("TimestampVectorData", "[event]")
     io.reset();
 
     Status initStatus =
-        timestampVectorData->initialize(config, "Missing IO", 0.01f);
+        timestampVectorData->initialize(NWB::TimestampVectorData::Spec()
+                                            .withData(config)
+                                            .withDescription("Missing IO")
+                                            .withResolution(0.01f));
     REQUIRE(initStatus == Status::Failure);
   }
 }

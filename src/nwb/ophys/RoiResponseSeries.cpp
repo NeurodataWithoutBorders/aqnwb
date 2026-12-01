@@ -87,11 +87,13 @@ Status RoiResponseSeries::initialize(const Spec& spec)
   auto rois =
       DynamicTableRegion::create(AQNWB::mergePaths(m_path, "rois"), ioPtr);
   if (rois == nullptr
-      || rois->initialize(IO::ArrayDataSetConfig(IO::BaseDataType::I32,
-                                                 SizeArray {numRois},
-                                                 SizeArray {numRois}),
-                          spec.roisDescription,
-                          spec.planeSegmentation->getPath())
+      || rois->initialize(
+             DynamicTableRegion::Spec()
+                 .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32,
+                                                  SizeArray {numRois},
+                                                  SizeArray {numRois}))
+                 .withDescription(spec.roisDescription)
+                 .withTablePath(spec.planeSegmentation->getPath()))
           != Status::Success)
   {
     std::cerr << "RoiResponseSeries::initialize: Failed to create rois."
