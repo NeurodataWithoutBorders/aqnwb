@@ -92,8 +92,19 @@ Status EventsTable::initialize(
     const std::optional<std::string>& sourceDescription,
     const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  Status initStatus = Status::Success;
+  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
+  if (specsToUse.empty()) {
+    specsToUse = createDefaultColumnSpecs();
+  }
+  throwIfInvalidColumnSpecs(specsToUse);
+  return initialize(Spec()
+                        .withDescription(description)
+                        .withSourceDescription(sourceDescription)
+                        .withColumns(specsToUse));
+}
 
+Status EventsTable::initialize(const Spec& spec)
+{
   // Retrieve the IO object
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
@@ -102,9 +113,18 @@ Status EventsTable::initialize(
     return Status::Failure;
   }
 
-  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultColumnSpecs();
+  Spec tableSpec = spec;
+  if (tableSpec.columns.empty()) {
+    tableSpec.columns = createDefaultColumnSpecs();
+  }
+
+  // Check the spec and the column specs before anything is written
+  if (tableSpec.validate() != Status::Success
+      || validateColumnSpecs(tableSpec.columns) != Status::Success)
+  {
+    std::cerr << "EventsTable::initialize: Invalid spec for " << m_path
+              << std::endl;
+    return Status::Failure;
   }
 
   // Ensure the events group exists if this table is being created in the events
@@ -119,17 +139,17 @@ Status EventsTable::initialize(
   }
 
   // Call parent initialize method.
-  Status parentInitStatus = DynamicTable::initialize(description, specsToUse);
-
-  // Initialize attributes, datasets, and groups
-  // Create the source_description attribute if provided
-  Status sourceDescStatus = Status::Success;
-  if (sourceDescription.has_value() && !sourceDescription.value().empty()) {
-    sourceDescStatus = ioPtr->createAttribute(
-        sourceDescription.value(), m_path, "source_description");
+  Status initStatus = DynamicTable::initialize(tableSpec);
+  if (initStatus != Status::Success) {
+    return Status::Failure;
   }
 
-  // Combine all statuses and return the final status
-  initStatus = initStatus && parentInitStatus && sourceDescStatus;
+  // Create the source_description attribute if provided
+  if (tableSpec.sourceDescription.has_value()
+      && !tableSpec.sourceDescription.value().empty())
+  {
+    return ioPtr->createAttribute(
+        tableSpec.sourceDescription.value(), m_path, "source_description");
+  }
   return initStatus;
 }

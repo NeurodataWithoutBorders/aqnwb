@@ -52,7 +52,10 @@ TEST_CASE("EventsTable", "[event]")
       auto specs = NWB::EventsTable::createDefaultColumnSpecs(
           timestampResolution, true, durationResolution, true, 100);
       Status initStatus =
-          eventsTable->initialize(description, sourceDescription, specs);
+          eventsTable->initialize(NWB::EventsTable::Spec()
+                                      .withDescription(description)
+                                      .withSourceDescription(sourceDescription)
+                                      .withColumns(specs));
       REQUIRE(initStatus == Status::Success);
 
       // Verify events group was created
@@ -172,7 +175,9 @@ TEST_CASE("EventsTable", "[event]")
     auto specs = NWB::EventsTable::createDefaultColumnSpecs(
         std::nullopt, false, std::nullopt, false, 100);
     Status initStatus =
-        eventsTable->initialize(description, std::nullopt, specs);
+        eventsTable->initialize(NWB::EventsTable::Spec()
+                                    .withDescription(description)
+                                    .withColumns(specs));
     REQUIRE(initStatus == Status::Success);
 
     // Verify timestamp column exists but has no resolution attribute
@@ -209,7 +214,10 @@ TEST_CASE("EventsTable", "[event]")
     auto specs = NWB::EventsTable::createDefaultColumnSpecs(
         0.01f, true, 0.01f, true, 100);
     Status initStatus = eventsTable->initialize(
-        "Test events table", "Test source description", specs);
+        NWB::EventsTable::Spec()
+            .withDescription("Test events table")
+            .withSourceDescription("Test source description")
+            .withColumns(specs));
     REQUIRE(initStatus == Status::Success);
 
     // Verify events group was NOT created
@@ -229,7 +237,11 @@ TEST_CASE("EventsTable", "[event]")
 
     auto specs = NWB::EventsTable::createDefaultColumnSpecs(
         0.01f, true, 0.01f, true, 100);
-    Status initStatus = eventsTable->initialize("Missing IO", "", specs);
+    Status initStatus =
+        eventsTable->initialize(NWB::EventsTable::Spec()
+                                    .withDescription("Missing IO")
+                                    .withSourceDescription("")
+                                    .withColumns(specs));
     REQUIRE(initStatus == Status::Failure);
   }
 
@@ -277,15 +289,21 @@ TEST_CASE("EventsTable", "[event]")
     REQUIRE(eventsTable->validateColumnSpecs(wrongTimestampDataType)
             == Status::Failure);
 
-    REQUIRE_THROWS_AS(
-        eventsTable->initialize("Test Events", "", wrongTimestampSpecType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        eventsTable->initialize("Test Events", "", wrongTimestampShape),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        eventsTable->initialize("Test Events", "", wrongTimestampDataType),
-        std::invalid_argument);
+    REQUIRE(eventsTable->initialize(NWB::EventsTable::Spec()
+                                        .withDescription("Test Events")
+                                        .withSourceDescription("")
+                                        .withColumns(wrongTimestampSpecType))
+            == Status::Failure);
+    REQUIRE(eventsTable->initialize(NWB::EventsTable::Spec()
+                                        .withDescription("Test Events")
+                                        .withSourceDescription("")
+                                        .withColumns(wrongTimestampShape))
+            == Status::Failure);
+    REQUIRE(eventsTable->initialize(NWB::EventsTable::Spec()
+                                        .withDescription("Test Events")
+                                        .withSourceDescription("")
+                                        .withColumns(wrongTimestampDataType))
+            == Status::Failure);
 
     io->close();
   }
@@ -301,7 +319,8 @@ TEST_CASE("EventsTable", "[event]")
     REQUIRE(eventsTable != nullptr);
 
     // Call initialize with only description, allowing columnSpecs to default
-    Status initStatus = eventsTable->initialize("Test events");
+    Status initStatus = eventsTable->initialize(
+        NWB::EventsTable::Spec().withDescription("Test events"));
     REQUIRE(initStatus == Status::Success);
 
     // Verify timestamp column was created
@@ -341,7 +360,10 @@ TEST_CASE("EventsTable - float64 timestamp column", "[event]")
         [](const NWB::DynamicTable::ColumnSpecPtr& spec)
         { return spec->name == "timestamp"; },
         float64Timestamp);
-    REQUIRE(eventsTable->initialize("Test events", "Test source", specs)
+    REQUIRE(eventsTable->initialize(NWB::EventsTable::Spec()
+                                        .withDescription("Test events")
+                                        .withSourceDescription("Test source")
+                                        .withColumns(specs))
             == Status::Success);
     for (double timestamp : timestamps) {
       AQNWB::Types::RowData row = {{"timestamp", timestamp}};
