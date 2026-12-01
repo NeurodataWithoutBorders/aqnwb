@@ -29,7 +29,10 @@ TEST_CASE(
     auto vectorData =
         NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
     REQUIRE(vectorData != nullptr);
-    REQUIRE(vectorData->initialize(strConfig, "Column 1") == Status::Success);
+    REQUIRE(vectorData->initialize(
+                NWB::VectorData::Spec().withData(strConfig).withDescription(
+                    "Column 1"))
+            == Status::Success);
     REQUIRE(table->addColumn(vectorData, values) == Status::Success);
 
     auto meaningsTable = table->createMeaningsTable("col1");

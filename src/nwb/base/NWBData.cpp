@@ -13,11 +13,6 @@ NWBData::NWBData(const std::string& path, std::shared_ptr<AQNWB::IO::BaseIO> io)
 {
 }
 
-Status NWBData::initialize(const AQNWB::IO::BaseArrayDataSetConfig& dataConfig)
-{
-  return Data::initialize(dataConfig);
-}
-
 namespace AQNWB::NWB
 {
 // Explicitly instantiate the NWBDataTyped template for all common data types.

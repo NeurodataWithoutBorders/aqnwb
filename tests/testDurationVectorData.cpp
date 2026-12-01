@@ -39,7 +39,10 @@ TEST_CASE("DurationVectorData", "[event]")
       REQUIRE(durationVectorData != nullptr);
 
       Status initStatus =
-          durationVectorData->initialize(config, description, resolution);
+          durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                             .withData(config)
+                                             .withDescription(description)
+                                             .withResolution(resolution));
       REQUIRE(initStatus == Status::Success);
 
       auto dataRecorder = durationVectorData->recordData();
@@ -106,7 +109,10 @@ TEST_CASE("DurationVectorData", "[event]")
     REQUIRE(durationVectorData != nullptr);
 
     Status initStatus =
-        durationVectorData->initialize(config, "Owned types test", 0.001f);
+        durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                           .withData(config)
+                                           .withDescription("Owned types test")
+                                           .withResolution(0.001f));
     REQUIRE(initStatus == Status::Success);
 
     auto ownedTypes = durationVectorData->findOwnedTypes();
@@ -134,7 +140,10 @@ TEST_CASE("DurationVectorData", "[event]")
       REQUIRE(durationVectorData != nullptr);
 
       Status initStatus =
-          durationVectorData->initialize(config, description, std::nullopt);
+          durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                             .withData(config)
+                                             .withDescription(description)
+                                             .withResolution(std::nullopt));
       REQUIRE(initStatus == Status::Success);
       io->close();
     }
@@ -173,7 +182,10 @@ TEST_CASE("DurationVectorData", "[event]")
     io.reset();
 
     Status initStatus =
-        durationVectorData->initialize(config, "Missing IO", 0.01f);
+        durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                           .withData(config)
+                                           .withDescription("Missing IO")
+                                           .withResolution(0.01f));
     REQUIRE(initStatus == Status::Failure);
   }
 }

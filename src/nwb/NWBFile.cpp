@@ -466,7 +466,7 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
     return nullptr;
   }
 
-  auto specs = ElectrodesTable::createDefaultDataSpecs(rowChunkSize);
+  auto specs = ElectrodesTable::createDefaultColumnSpecs(rowChunkSize);
   Status initStatus = electrodeTable->initialize(
       "metadata about extracellular electrodes", specs);
   if (initStatus != Status::Success) {
@@ -577,11 +577,11 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
     return nullptr;
   }
 
-  auto specs = EventsTable::createDefaultDataSpecs(timestampResolution,
-                                                   createDurationColumn,
-                                                   durationResolution,
-                                                   createAnnotationColumn,
-                                                   rowChunkSize);
+  auto specs = EventsTable::createDefaultColumnSpecs(timestampResolution,
+                                                     createDurationColumn,
+                                                     durationResolution,
+                                                     createAnnotationColumn,
+                                                     rowChunkSize);
   Status initStatus =
       eventsTable->initialize(description, sourceDescription, specs);
 
@@ -598,7 +598,7 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
     const std::string& name,
     const std::string& description,
     const std::string& sourceDescription,
-    const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs)
+    const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -693,7 +693,7 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     return nullptr;
   }
 
-  auto specs = TimeIntervals::createDefaultDataSpecs(
+  auto specs = TimeIntervals::createDefaultColumnSpecs(
       tablePath, rowChunkSize, createTagsColumn);
   Status initStatus = timeIntervals->initialize(description, specs);
 
@@ -710,7 +710,7 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
 std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     const std::string& name,
     const std::string& description,
-    const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs)
+    const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {

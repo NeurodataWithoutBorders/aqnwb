@@ -24,23 +24,29 @@ namespace AQNWB::NWB
 class TimestampVectorData : public AQNWB::NWB::VectorData
 {
 public:
-  struct DataSpec : public Data::DataSpec<TimestampVectorData>
+  /**
+   * @brief Specification for initializing a TimestampVectorData.
+   *
+   * The unit attribute is fixed to "seconds" and is not part of the spec.
+   */
+  struct Spec : public VectorData::Spec
   {
-    DataSpec(const std::string& datasetName,
-             const AQNWB::IO::ArrayDataSetConfig& dataConfig,
-             const std::string& columnDescription,
-             std::optional<float> columnResolution = std::nullopt)
-        : Data::DataSpec<TimestampVectorData>(datasetName, dataConfig)
-        , description(columnDescription)
-        , resolution(columnResolution)
-    {
-    }
+    /**
+     * @brief The temporal resolution of the timestamps in seconds, e.g., the
+     * sampling period (1 / sampling_rate) of the acquisition system.
+     * Optional.
+     */
+    DEFINE_SPEC_FIELD(
+        Spec, std::optional<float>, resolution, withResolution, std::nullopt)
 
-    std::string description;
-    std::optional<float> resolution;
-
-    Status initialize(Data& data) const override;
+    // Setters inherited from VectorData::Spec
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, description, withDescription)
   };
+
+  /// @brief Deprecated name of the spec of a TimestampVectorData column.
+  using DataSpec [[deprecated("use ColumnSpec<TimestampVectorData>")]] =
+      ColumnSpec<TimestampVectorData>;
 
   /**
    * @brief Virtual destructor.
@@ -48,7 +54,21 @@ public:
   virtual ~TimestampVectorData() override {}
 
   /**
+   * @brief Initialize the TimestampVectorData from a spec.
+   *
+   * Creates the dataset, the description, the unit ("seconds"), and the
+   * resolution if it is set. Nothing is written if the spec is invalid.
+   *
+   * @param spec The specification of the TimestampVectorData.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    * @brief Initialize the object
+   *
+   * @deprecated Use initialize(const Spec&) instead.
+   *
    * @param data The configuration for the dataset
    * @param description Description of the dataset
    * @param resolution The temporal resolution of the timestamps - in seconds.
@@ -56,11 +76,24 @@ public:
    * the clock period, of the data acquisition system from which the timestamps
    * were recorded or derived.
    */
+  [[deprecated("use initialize(const TimestampVectorData::Spec&)")]]
   Status initialize(const AQNWB::IO::ArrayDataSetConfig& data,
                     const std::string& description,
                     std::optional<float> resolution = std::nullopt);
 
-  static std::shared_ptr<DataSpec> createDataSpec(
+  /**
+   * @brief Create the spec of a TimestampVectorData column.
+   *
+   * @deprecated Use ColumnSpec<TimestampVectorData>::create instead.
+   *
+   * @param name The column name.
+   * @param dataConfig Dataset configuration for the column.
+   * @param description The column description attribute.
+   * @param resolution The temporal resolution in seconds (optional).
+   * @return The spec of the column.
+   */
+  [[deprecated("use ColumnSpec<TimestampVectorData>::create")]]
+  static std::shared_ptr<ColumnSpec<TimestampVectorData>> createDataSpec(
       const std::string& name,
       const AQNWB::IO::ArrayDataSetConfig& dataConfig,
       const std::string& description,

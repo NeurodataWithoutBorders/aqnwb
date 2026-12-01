@@ -3,6 +3,7 @@
 #include <type_traits>
 #include <vector>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "Channel.hpp"
@@ -17,10 +18,17 @@
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
 #include "nwb/ecephys/SpikeEventSeries.hpp"
+#include "nwb/event/DurationVectorData.hpp"
+#include "nwb/event/EventsTable.hpp"
+#include "nwb/event/TimestampVectorData.hpp"
 #include "nwb/file/ElectrodeGroup.hpp"
 #include "nwb/file/ElectrodesTable.hpp"
 #include "nwb/file/Subject.hpp"
+#include "nwb/hdmf/table/ColumnSpec.hpp"
+#include "nwb/hdmf/table/DynamicTable.hpp"
+#include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
+#include "nwb/hdmf/table/VectorIndex.hpp"
 #include "nwb/misc/AnnotationSeries.hpp"
 #include "testUtils.hpp"
 
@@ -39,10 +47,11 @@ TEST_CASE("RegisteredTypeSpec base class", "[spec]")
 
   SECTION("DataSpecs are RegisteredTypeSpecs")
   {
-    auto dataSpec = NWB::VectorData::createDataSpec(
+    auto dataSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "col",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "a column");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("a column"));
     std::shared_ptr<NWB::RegisteredTypeSpec> baseSpec = dataSpec;
     REQUIRE(baseSpec->validate() == Status::Success);
   }
@@ -97,10 +106,13 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     REQUIRE(linkSpec.data->isLink());
 
     // Column specs keep the dynamic type of the configuration as well
-    auto columnSpec =
-        NWB::VectorData::createDataSpec("col", hdf5Config, "a column");
+    auto columnSpec = NWB::ColumnSpec<NWB::VectorData>::create(
+        "col",
+        NWB::VectorData::Spec()
+            .withData(hdf5Config)
+            .withDescription("a column"));
     REQUIRE(dynamic_cast<const IO::HDF5::HDF5ArrayDataSetConfig*>(
-                &columnSpec->getDataConfig())
+                columnSpec->getDataConfig())
             != nullptr);
   }
 
@@ -391,11 +403,164 @@ TEST_CASE("Deprecated positional initialize methods", "[spec]")
   readIO->close();
 }
 
+TEST_CASE("Deprecated methods and names of dataset types and column specs",
+          "[spec]")
+{
+  std::string path = getTestFilePath("testSpecDeprecatedDatasets.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+  IO::ArrayDataSetConfig indexConfig(IO::BaseDataType::U32, {0}, {10});
+
+  SECTION("positional initialize methods forward to the specs")
+  {
+    auto data = NWB::VectorData::create("/vd", io);
+    REQUIRE(data->initialize(floatConfig, "values") == Status::Success);
+    REQUIRE(data->readDescription()->values().data[0] == "values");
+    auto index = NWB::VectorIndex::create("/vd_index", io);
+    REQUIRE(index->initialize(indexConfig, "index", "/vd") == Status::Success);
+    auto ids = NWB::ElementIdentifiers::create("/ids", io);
+    REQUIRE(ids->initialize(
+                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            == Status::Success);
+    auto timestamps = NWB::TimestampVectorData::create("/timestamps", io);
+    REQUIRE(timestamps->initialize(floatConfig, "timestamps", 0.001f)
+            == Status::Success);
+    REQUIRE(timestamps->readResolution()->values().data[0]
+            == Catch::Approx(0.001f));
+    auto durations = NWB::DurationVectorData::create("/durations", io);
+    REQUIRE(durations->initialize(floatConfig, "durations") == Status::Success);
+  }
+
+  SECTION("positional VectorIndex::initialize still throws for invalid data")
+  {
+    auto index = NWB::VectorIndex::create("/bad_index", io);
+    REQUIRE_THROWS_AS(index->initialize(IO::ArrayDataSetConfig(
+                                            IO::BaseDataType::I32, {0}, {10}),
+                                        "index",
+                                        "/vd"),
+                      std::invalid_argument);
+  }
+
+  SECTION("old column spec names are aliases of the new ones")
+  {
+    static_assert(std::is_same_v<NWB::VectorData::DataSpec,
+                                 NWB::ColumnSpec<NWB::VectorData>>,
+                  "VectorData::DataSpec must be ColumnSpec<VectorData>");
+    static_assert(std::is_same_v<NWB::DynamicTable::DataSpecPtr,
+                                 NWB::DynamicTable::ColumnSpecPtr>,
+                  "DataSpecPtr must be ColumnSpecPtr");
+    static_assert(std::is_same_v<NWB::Data::DataSpecBase, NWB::ColumnSpecBase>,
+                  "Data::DataSpecBase must be ColumnSpecBase");
+    auto column =
+        NWB::VectorData::createDataSpec("col", floatConfig, "a column");
+    REQUIRE(column->name == "col");
+    REQUIRE(column->getSpec().description == "a column");
+    auto timestampColumn = NWB::TimestampVectorData::createDataSpec(
+        "timestamp", floatConfig, "times", 0.5f);
+    REQUIRE(timestampColumn->getSpec().resolution.value()
+            == Catch::Approx(0.5f));
+    REQUIRE(NWB::ElementIdentifiers::createDataSpec("id", floatConfig)->name
+            == "id");
+    REQUIRE(NWB::DynamicTable::createDefaultDataSpecs(10).size() == 1);
+    REQUIRE(NWB::EventsTable::createDefaultDataSpecs().size()
+            == NWB::EventsTable::createDefaultColumnSpecs().size());
+  }
+  io->close();
+}
+
 #if defined(__clang__) || defined(__GNUC__)
 #  pragma GCC diagnostic pop
 #elif defined(_MSC_VER)
 #  pragma warning(pop)
 #endif
+
+TEST_CASE("Specs of dataset types and column specs", "[spec]")
+{
+  std::string path = getTestFilePath("testSpecDatasets.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("validation of the dataset specs")
+  {
+    REQUIRE(NWB::Data::Spec().validate() == Status::Failure);  // no data
+    REQUIRE(NWB::VectorData::Spec().withData(floatConfig).validate()
+            == Status::Success);
+    // VectorIndex requires a target and 1D unsigned integer data
+    auto index =
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}))
+            .withDescription("index");
+    REQUIRE(index.validate() == Status::Failure);
+    REQUIRE(index.withTargetPath("/target").validate() == Status::Success);
+    // Chained setters of the derived specs return the derived spec
+    static_assert(std::is_same_v<decltype(NWB::TimestampVectorData::Spec()
+                                              .withData(floatConfig)
+                                              .withDescription("t")),
+                                 NWB::TimestampVectorData::Spec&>,
+                  "inherited setters must return the derived spec");
+  }
+
+  SECTION("initialize from a spec writes the attributes")
+  {
+    auto timestamps = NWB::TimestampVectorData::create("/timestamps", io);
+    REQUIRE(timestamps->initialize(NWB::TimestampVectorData::Spec()
+                                       .withData(floatConfig)
+                                       .withDescription("times")
+                                       .withResolution(0.25f))
+            == Status::Success);
+    REQUIRE(timestamps->readDescription()->values().data[0] == "times");
+    REQUIRE(timestamps->readUnit()->values().data[0] == "seconds");
+    REQUIRE(timestamps->readResolution()->values().data[0]
+            == Catch::Approx(0.25f));
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    auto data = NWB::VectorData::create("/no_data", io);
+    REQUIRE(data->initialize(NWB::VectorData::Spec().withDescription("x"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/no_data"));
+  }
+
+  SECTION("column specs")
+  {
+    auto column = NWB::ColumnSpec<NWB::VectorData>::create(
+        "col",
+        NWB::VectorData::Spec().withData(floatConfig).withDescription("col"));
+    REQUIRE(column->validate() == Status::Success);
+    REQUIRE(column->getDataConfig()->getType() == IO::BaseDataType::F32);
+    // Columns need a name and an ArrayDataSetConfig (no links)
+    REQUIRE(NWB::ColumnSpec<NWB::VectorData>::create(
+                "", NWB::VectorData::Spec().withData(floatConfig))
+                ->validate()
+            == Status::Failure);
+    auto linkColumn = NWB::ColumnSpec<NWB::VectorData>::create(
+        "link",
+        NWB::VectorData::Spec().withData(
+            IO::LinkArrayDataSetConfig("/some/data")));
+    REQUIRE(linkColumn->getDataConfig() == nullptr);
+    REQUIRE(linkColumn->validate() == Status::Failure);
+  }
+
+  SECTION("invalid column specs write nothing")
+  {
+    auto table = NWB::DynamicTable::create("/table", io);
+    auto specs = NWB::DynamicTable::createDefaultColumnSpecs();
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "col", NWB::VectorData::Spec().withDescription("no data")));
+    REQUIRE(table->validateColumnSpecs(specs) == Status::Failure);
+    REQUIRE_THROWS_AS(table->initialize("table", specs), std::invalid_argument);
+    REQUIRE_FALSE(io->objectExists("/table"));
+
+    // addColumn checks the spec before anything is written
+    REQUIRE(table->initialize("table") == Status::Success);
+    REQUIRE(table->addColumn(specs.back()) == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/table/col"));
+  }
+  io->close();
+}
 
 TEST_CASE("TimeSeries::appendSamples", "[spec]")
 {
