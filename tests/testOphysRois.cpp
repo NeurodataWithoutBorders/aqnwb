@@ -31,7 +31,7 @@ TEST_CASE("ophys ROI types", "[ophys]")
     REQUIRE(registry.count(type) == 1);
   }
 
-  std::string path = getTestFilePath("exampleOphysRois.nwb");
+  std::string path = getTestFilePath("testOphysRois.nwb");
   std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
