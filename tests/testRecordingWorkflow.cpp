@@ -46,16 +46,12 @@ TEST_CASE("writeContinuousData", "[recording]")
 
     // 3. create NWBFile object
     auto nwbfile = NWB::NWBFile::create(io);
-    nwbfile->initialize(
-        NWB::NWBFile::Spec()
-            .withIdentifier(generateUuid())
-            .withSessionDescription("Test continuous recording")
-            .withSessionStartTime(getCurrentTime())
-            .withTimestampsReferenceTime(getCurrentTime())
-            .withSubject(getTestSubjectSpec())
-            .withGeneralMetadata(
-                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
-                    "Test data collection")));
+    nwbfile->initialize(NWB::NWBFile::Spec()
+                            .withIdentifier(generateUuid())
+                            .withSessionDescription("Test continuous recording")
+                            .withSessionStartTime(getCurrentTime())
+                            .withTimestampsReferenceTime(getCurrentTime())
+                            .withSubject(getTestSubjectSpec()));
 
     // 4. create an electrodes table.
     nwbfile->createElectrodesTable(mockRecordingArrays, true, 50);
