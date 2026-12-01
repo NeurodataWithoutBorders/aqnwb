@@ -65,8 +65,9 @@ TEST_CASE("ophys ROI types", "[ophys]")
   // Create the PlaneSegmentation with an image_mask column for masks of
   // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
   const SizeArray maskShape = {8, 6};
-  auto columns = NWB::PlaneSegmentation::createDefaultDataSpecs();
-  columns.push_back(NWB::PlaneSegmentation::createImageMaskDataSpec(maskShape));
+  auto columns = NWB::PlaneSegmentation::createDefaultColumnSpecs();
+  columns.push_back(
+      NWB::PlaneSegmentation::createImageMaskColumnSpec(maskShape));
   auto planeSegmentation = NWB::Ophys::createPlaneSegmentation(
       *nwbfile,
       "PlaneSegmentation",
@@ -150,14 +151,15 @@ TEST_CASE("ophys ROI types", "[ophys]")
           .withRoiIndices({0})
           .validate()
       == Status::Failure);  // missing plane segmentation
-  auto invalidColumns = NWB::PlaneSegmentation::createDefaultDataSpecs();
-  invalidColumns.push_back(NWB::VectorData::createDataSpec(
+  auto invalidColumns = NWB::PlaneSegmentation::createDefaultColumnSpecs();
+  invalidColumns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
       "image_mask",
-      IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-      "1D masks are invalid"));
+      NWB::VectorData::Spec()
+          .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+          .withDescription("1D masks are invalid")));
   auto invalid = NWB::PlaneSegmentation::create(
       "/processing/ophys/ImageSegmentation/invalid", io);
-  REQUIRE(invalid->validateDataSpecs(invalidColumns) == Status::Failure);
+  REQUIRE(invalid->validateColumnSpecs(invalidColumns) == Status::Failure);
   REQUIRE(invalid->addImageMasks(1, masks.data()) == Status::Failure);
 
   io->close();
@@ -238,12 +240,14 @@ TEST_CASE("PlaneSegmentation checks", "[ophys]")
 
   SECTION("addRois writes the masks and the other columns together")
   {
-    auto columns = NWB::PlaneSegmentation::createDefaultDataSpecs();
-    columns.push_back(NWB::PlaneSegmentation::createImageMaskDataSpec({2, 2}));
-    columns.push_back(NWB::VectorData::createDataSpec(
+    auto columns = NWB::PlaneSegmentation::createDefaultColumnSpecs();
+    columns.push_back(
+        NWB::PlaneSegmentation::createImageMaskColumnSpec({2, 2}));
+    columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "quality",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-        "quality of the ROI"));
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("quality of the ROI")));
     auto segmentation = NWB::Ophys::createPlaneSegmentation(
         *nwbfile,
         "with_quality",
