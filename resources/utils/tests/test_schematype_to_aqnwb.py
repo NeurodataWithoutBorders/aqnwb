@@ -239,11 +239,11 @@ def test_timeseries_subtype(generated):
 def test_dynamic_table_subtype(generated):
     header = read(generated, "TestTable", "hpp")
     assert "struct Spec : public AQNWB::NWB::DynamicTable::Spec" in header
-    assert "static std::vector<AQNWB::NWB::DynamicTable::DataSpecPtr> createDefaultDataSpecs();" in header
-    assert "validateDataSpecs(" in header
+    assert "static std::vector<AQNWB::NWB::ColumnSpecPtr> createDefaultColumnSpecs();" in header
+    assert "validateColumnSpecs(" in header
     impl = read(generated, "TestTable", "cpp")
-    assert "tableSpec.columns = createDefaultDataSpecs();" in impl
-    assert "AQNWB-TODO(table-columns): Add the specs of the required columns: value (VectorData)" in impl
+    assert "tableSpec.columns = createDefaultColumnSpecs();" in impl
+    assert "AQNWB-TODO(table-columns): Add the specs of the required columns via ColumnSpec<T>::create: value (VectorData)" in impl
     # Columns are not reported as children
     assert "AQNWB-TODO(child)" not in impl
 
@@ -332,14 +332,20 @@ def test_subtype_of_aqnwb_table_without_own_spec(generated_edge):
     assert "Status status = AQNWB::NWB::DynamicTable::initialize(spec);" in impl
     assert "AQNWB-TODO(parent-spec): AQNWB::NWB::TimeIntervals does not define its own Spec" in impl
     assert "AQNWB-TODO(table-columns)" in impl
-    # No stubs that would call TimeIntervals::createDefaultDataSpecs without arguments
-    assert "createDefaultDataSpecs();" not in header
+    # No stubs that would call TimeIntervals::createDefaultColumnSpecs without arguments
+    assert "createDefaultColumnSpecs();" not in header
 
 
 def test_overrides_and_dataset_types(generated_edge):
     impl = read(generated_edge, "EdgeSeries", "cpp")
     assert "AQNWB-TODO(override): data is inherited and redefined by this type" in impl
+    # Dataset types get a Spec and initialize(const Spec&) like group types, with the setters
+    # of the parent Spec (e.g., VectorData::Spec) and no positional initialize method
     header = read(generated_edge, "EdgeColumn", "hpp")
-    assert "AQNWB-TODO(dataspec)" in header
-    # Dataset types do not get the legacy positional initialize method
-    assert "Status initialize(" not in header
+    assert "struct Spec : public AQNWB::NWB::VectorData::Spec" in header
+    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::VectorData::Spec, data, withData)" in header
+    assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::VectorData::Spec, description, withDescription)" in header
+    assert "Status initialize(const Spec& spec);" in header
+    assert "AQNWB-TODO(dataspec)" not in header
+    impl = read(generated_edge, "EdgeColumn", "cpp")
+    assert "AQNWB::NWB::VectorData::initialize(spec)" in impl

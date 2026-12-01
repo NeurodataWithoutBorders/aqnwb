@@ -44,23 +44,36 @@ public:
 
   /**
    * @brief Validates the provided data specifications for the MeaningsTable.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
 
   /**
-   * @brief Creates the default data specs for the MeaningsTable.
+   * @brief Creates the default column specs for the MeaningsTable.
    * @param valueDataType The data type of the 'value' column in the
    * MeaningsTable.
    * @param rowChunkSize The chunk size for the rows of the table.
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
       const AQNWB::IO::BaseDataType& valueDataType,
       const SizeType rowChunkSize = 100);
+
+  /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
+      const AQNWB::IO::BaseDataType& valueDataType,
+      const SizeType rowChunkSize = 100)
+  {
+    return createDefaultColumnSpecs(valueDataType, rowChunkSize);
+  }
 
   /**
    * @brief Initialize the object
@@ -77,7 +90,7 @@ public:
                     const std::string& description =
                         "A table to store information about the meanings of "
                         "values in a referenced VectorData object.",
-                    const std::vector<DataSpecPtr>& columnSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
 
   DEFINE_REGISTERED_FIELD(
       readValueColumn,

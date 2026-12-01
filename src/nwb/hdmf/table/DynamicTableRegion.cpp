@@ -18,31 +18,45 @@ DynamicTableRegion::DynamicTableRegion(const std::string& path,
 /** Destructor */
 DynamicTableRegion::~DynamicTableRegion() {}
 
-Status DynamicTableRegion::DataSpec::initialize(Data& data) const
+namespace
 {
-  auto* region = dynamic_cast<DynamicTableRegion*>(&data);
-  if (!region) {
-    std::cerr << "DynamicTableRegion::DataSpec::initialize received an "
-                 "incompatible object"
+/// Check that the data of a DynamicTableRegion is a 1D array of integers.
+bool isValidRegionConfig(const AQNWB::IO::BaseDataType& dataType,
+                         const SizeArray& shape)
+{
+  using Type = AQNWB::IO::BaseDataType::Type;
+  const bool isInteger = dataType.type == Type::T_I8
+      || dataType.type == Type::T_I16 || dataType.type == Type::T_I32
+      || dataType.type == Type::T_I64 || dataType.type == Type::T_U8
+      || dataType.type == Type::T_U16 || dataType.type == Type::T_U32
+      || dataType.type == Type::T_U64;
+  return isInteger && shape.size() == 1;
+}
+}  // namespace
+
+Status DynamicTableRegion::Spec::validate() const
+{
+  Status status = VectorData::Spec::validate();
+  if (tablePath.empty()) {
+    std::cerr << "DynamicTableRegion::Spec::validate: tablePath must be set."
               << std::endl;
-    return Status::Failure;
+    status = Status::Failure;
   }
-  return region->initialize(getDataConfig(), description, tablePath);
+  // The type of linked data is checked by initialize
+  const auto* arrayConfig =
+      dynamic_cast<const IO::ArrayDataSetConfig*>(data.get());
+  if (arrayConfig != nullptr
+      && !isValidRegionConfig(arrayConfig->getType(), arrayConfig->getShape()))
+  {
+    std::cerr << "DynamicTableRegion::Spec::validate: The data must be a 1D "
+                 "array of integers."
+              << std::endl;
+    status = Status::Failure;
+  }
+  return status;
 }
 
-std::shared_ptr<DynamicTableRegion::DataSpec>
-DynamicTableRegion::createDataSpec(const std::string& name,
-                                   const IO::ArrayDataSetConfig& dataConfig,
-                                   const std::string& description,
-                                   const std::string& tablePath)
-{
-  return std::make_shared<DataSpec>(name, dataConfig, description, tablePath);
-}
-
-Status DynamicTableRegion::initialize(
-    const IO::BaseArrayDataSetConfig& dataConfig,
-    const std::string& description,
-    const std::string& tablePath)
+Status DynamicTableRegion::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -51,39 +65,36 @@ Status DynamicTableRegion::initialize(
     return Status::Failure;
   }
 
-  // The indices must be integers and the dataset must be 1D
-  SizeArray shape, chunking;
-  IO::BaseDataType dataType;
-  if (dataConfig.getProperties(ioPtr.get(), shape, chunking, dataType)
-      != Status::Success)
-  {
-    std::cerr << "DynamicTableRegion::initialize: Could not retrieve the "
-                 "dataset properties."
-              << std::endl;
-    return Status::Failure;
+  // Check the data (also of linked data) and the table before anything is
+  // written
+  if (spec.data != nullptr) {
+    SizeArray shape, chunking;
+    IO::BaseDataType dataType;
+    if (spec.data->getProperties(ioPtr.get(), shape, chunking, dataType)
+        != Status::Success)
+    {
+      std::cerr << "DynamicTableRegion::initialize: Could not retrieve the "
+                   "dataset properties."
+                << std::endl;
+      return Status::Failure;
+    }
+    if (!isValidRegionConfig(dataType, shape)) {
+      std::cerr << "DynamicTableRegion::initialize: The data must be a 1D "
+                   "array of integers."
+                << std::endl;
+      return Status::Failure;
+    }
   }
-  const bool isInteger = dataType.type == IO::BaseDataType::Type::T_I8
-      || dataType.type == IO::BaseDataType::Type::T_I16
-      || dataType.type == IO::BaseDataType::Type::T_I32
-      || dataType.type == IO::BaseDataType::Type::T_I64
-      || dataType.type == IO::BaseDataType::Type::T_U8
-      || dataType.type == IO::BaseDataType::Type::T_U16
-      || dataType.type == IO::BaseDataType::Type::T_U32
-      || dataType.type == IO::BaseDataType::Type::T_U64;
-  if (!isInteger || shape.size() != 1) {
-    std::cerr << "DynamicTableRegion::initialize: The data must be a 1D array "
-                 "of integers."
-              << std::endl;
-    return Status::Failure;
-  }
-  if (!ioPtr->objectExists(tablePath)) {
-    std::cerr << "DynamicTableRegion::initialize: The table " << tablePath
+  if (!spec.tablePath.empty() && !ioPtr->objectExists(spec.tablePath)) {
+    std::cerr << "DynamicTableRegion::initialize: The table " << spec.tablePath
               << " does not exist." << std::endl;
     return Status::Failure;
   }
 
-  Status status = VectorData::initialize(dataConfig, description);
-  status =
-      status && ioPtr->createReferenceAttribute(tablePath, m_path, "table");
-  return status;
+  // Validates the spec and creates the dataset and the description
+  Status status = VectorData::initialize(spec);
+  if (status != Status::Success) {
+    return Status::Failure;
+  }
+  return ioPtr->createReferenceAttribute(spec.tablePath, m_path, "table");
 }

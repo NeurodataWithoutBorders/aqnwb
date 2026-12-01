@@ -44,7 +44,7 @@ Status PlaneSegmentation::Spec::validate() const
   const bool hasMaskColumn = pixelMask || voxelMask
       || std::any_of(columns.begin(),
                      columns.end(),
-                     [](const DataSpecPtr& column)
+                     [](const ColumnSpecPtr& column)
                      {
                        return column != nullptr
                            && (column->name == "image_mask"
@@ -60,24 +60,28 @@ Status PlaneSegmentation::Spec::validate() const
   return status;
 }
 
-std::vector<PlaneSegmentation::DataSpecPtr>
-PlaneSegmentation::createDefaultDataSpecs(const SizeType rowChunkSize)
+std::vector<PlaneSegmentation::ColumnSpecPtr>
+PlaneSegmentation::createDefaultColumnSpecs(const SizeType rowChunkSize)
 {
-  return DynamicTable::createDefaultDataSpecs(rowChunkSize);
+  return DynamicTable::createDefaultColumnSpecs(rowChunkSize);
 }
 
-PlaneSegmentation::DataSpecPtr PlaneSegmentation::createImageMaskDataSpec(
+PlaneSegmentation::ColumnSpecPtr PlaneSegmentation::createImageMaskColumnSpec(
     const SizeArray& maskShape)
 {
   SizeArray shape = {0};
   shape.insert(shape.end(), maskShape.begin(), maskShape.end());
   SizeArray chunking = {1};
   chunking.insert(chunking.end(), maskShape.begin(), maskShape.end());
-  return VectorData::createDataSpec(
+  return ColumnSpec<VectorData>::create(
       "image_mask",
-      IO::ArrayDataSetConfig(IO::BaseDataType::F32, shape, chunking),
-      "ROI masks for each ROI. Each image mask is the size of the original "
-      "imaging plane (or volume) and members of the ROI are finite non-zero.");
+      VectorData::Spec()
+          .withData(
+              IO::ArrayDataSetConfig(IO::BaseDataType::F32, shape, chunking))
+          .withDescription(
+              "ROI masks for each ROI. Each image mask is the size of the "
+              "original imaging plane (or volume) and members of the ROI are "
+              "finite non-zero."));
 }
 
 AQNWB::IO::BaseDataType PlaneSegmentation::getPixelMaskType()
@@ -104,31 +108,34 @@ namespace
 /**
  * @brief Create the specs of a ragged mask column and its index column.
  */
-std::vector<PlaneSegmentation::DataSpecPtr> createRaggedMaskDataSpecs(
+std::vector<PlaneSegmentation::ColumnSpecPtr> createRaggedMaskColumnSpecs(
     const std::string& tablePath,
     const std::string& maskName,
     const AQNWB::IO::BaseDataType& type,
     const std::string& description,
     const SizeType chunkSize)
 {
-  return {VectorData::createDataSpec(
-              maskName,
-              AQNWB::IO::ArrayDataSetConfig(type, {0}, {chunkSize}),
-              description),
-          std::make_shared<VectorIndex::DataSpec>(
-              maskName + "_index",
-              AQNWB::IO::ArrayDataSetConfig(
-                  AQNWB::IO::BaseDataType::U32, {0}, {100}),
-              "Index into " + maskName + ".",
-              AQNWB::mergePaths(tablePath, maskName))};
+  return {
+      ColumnSpec<VectorData>::create(
+          maskName,
+          VectorData::Spec()
+              .withData(AQNWB::IO::ArrayDataSetConfig(type, {0}, {chunkSize}))
+              .withDescription(description)),
+      ColumnSpec<VectorIndex>::create(
+          maskName + "_index",
+          VectorIndex::Spec()
+              .withData(AQNWB::IO::ArrayDataSetConfig(
+                  AQNWB::IO::BaseDataType::U32, {0}, {100}))
+              .withDescription("Index into " + maskName + ".")
+              .withTargetPath(AQNWB::mergePaths(tablePath, maskName)))};
 }
 }  // namespace
 
-std::vector<PlaneSegmentation::DataSpecPtr>
-PlaneSegmentation::createPixelMaskDataSpecs(const std::string& tablePath,
-                                            const SizeType chunkSize)
+std::vector<PlaneSegmentation::ColumnSpecPtr>
+PlaneSegmentation::createPixelMaskColumnSpecs(const std::string& tablePath,
+                                              const SizeType chunkSize)
 {
-  return createRaggedMaskDataSpecs(
+  return createRaggedMaskColumnSpecs(
       tablePath,
       "pixel_mask",
       getPixelMaskType(),
@@ -136,11 +143,11 @@ PlaneSegmentation::createPixelMaskDataSpecs(const std::string& tablePath,
       chunkSize);
 }
 
-std::vector<PlaneSegmentation::DataSpecPtr>
-PlaneSegmentation::createVoxelMaskDataSpecs(const std::string& tablePath,
-                                            const SizeType chunkSize)
+std::vector<PlaneSegmentation::ColumnSpecPtr>
+PlaneSegmentation::createVoxelMaskColumnSpecs(const std::string& tablePath,
+                                              const SizeType chunkSize)
 {
-  return createRaggedMaskDataSpecs(
+  return createRaggedMaskColumnSpecs(
       tablePath,
       "voxel_mask",
       getVoxelMaskType(),
@@ -148,21 +155,24 @@ PlaneSegmentation::createVoxelMaskDataSpecs(const std::string& tablePath,
       chunkSize);
 }
 
-Status PlaneSegmentation::validateDataSpecs(
-    const std::vector<DataSpecPtr>& dataSpecs) const
+Status PlaneSegmentation::validateColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
-  Status status = DynamicTable::validateDataSpecs(dataSpecs);
-  for (const auto& dataSpec : dataSpecs) {
-    if (dataSpec != nullptr
-        && (dataSpec->name == "pixel_mask" || dataSpec->name == "voxel_mask"))
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
+  for (const auto& columnSpec : columnSpecs) {
+    if (columnSpec != nullptr
+        && (columnSpec->name == "pixel_mask"
+            || columnSpec->name == "voxel_mask"))
     {
-      const IO::BaseDataType expectedType = dataSpec->name == "pixel_mask"
+      const IO::BaseDataType expectedType = columnSpec->name == "pixel_mask"
           ? getPixelMaskType()
           : getVoxelMaskType();
-      if (!(dataSpec->getType() == expectedType)
-          || dataSpec->getShape().size() != 1)
+      const IO::ArrayDataSetConfig* dataConfig = columnSpec->getDataConfig();
+      if (dataConfig == nullptr || !(dataConfig->getType() == expectedType)
+          || dataConfig->getShape().size() != 1)
       {
-        std::cerr << "PlaneSegmentation::validateDataSpecs: " << dataSpec->name
+        std::cerr << "PlaneSegmentation::validateColumnSpecs: "
+                  << columnSpec->name
                   << " must be a 1D column of the compound type of "
                      "getPixelMaskType() or getVoxelMaskType()."
                   << std::endl;
@@ -170,17 +180,20 @@ Status PlaneSegmentation::validateDataSpecs(
       }
       continue;
     }
-    if (dataSpec == nullptr || dataSpec->name != "image_mask") {
+    if (columnSpec == nullptr || columnSpec->name != "image_mask") {
       continue;
     }
-    const SizeArray& shape = dataSpec->getShape();
-    if (std::dynamic_pointer_cast<VectorData::DataSpec>(dataSpec) == nullptr
-        || (shape.size() != 3 && shape.size() != 4)
-        || dataSpec->getType().type != IO::BaseDataType::Type::T_F32)
+    const IO::ArrayDataSetConfig* dataConfig = columnSpec->getDataConfig();
+    if (std::dynamic_pointer_cast<ColumnSpec<VectorData>>(columnSpec) == nullptr
+        || dataConfig == nullptr
+        || (dataConfig->getShape().size() != 3
+            && dataConfig->getShape().size() != 4)
+        || dataConfig->getType().type != IO::BaseDataType::Type::T_F32)
     {
-      std::cerr << "PlaneSegmentation::validateDataSpecs: image_mask must be a "
-                   "3D or 4D float32 VectorData column."
-                << std::endl;
+      std::cerr
+          << "PlaneSegmentation::validateColumnSpecs: image_mask must be a "
+             "3D or 4D float32 VectorData column."
+          << std::endl;
       status = Status::Failure;
     }
   }
@@ -200,23 +213,23 @@ Status PlaneSegmentation::initialize(const Spec& spec)
   // columns are specified
   Spec tableSpec = spec;
   if (tableSpec.columns.empty()) {
-    tableSpec.columns = createDefaultDataSpecs();
+    tableSpec.columns = createDefaultColumnSpecs();
   }
   // Add the pixel_mask and voxel_mask columns if requested
   auto hasColumn = [&tableSpec](const std::string& name)
   {
     return std::any_of(tableSpec.columns.begin(),
                        tableSpec.columns.end(),
-                       [&name](const DataSpecPtr& column)
+                       [&name](const ColumnSpecPtr& column)
                        { return column != nullptr && column->name == name; });
   };
   if (spec.pixelMask && !hasColumn("pixel_mask")) {
-    auto maskSpecs = createPixelMaskDataSpecs(m_path);
+    auto maskSpecs = createPixelMaskColumnSpecs(m_path);
     tableSpec.columns.insert(
         tableSpec.columns.end(), maskSpecs.begin(), maskSpecs.end());
   }
   if (spec.voxelMask && !hasColumn("voxel_mask")) {
-    auto maskSpecs = createVoxelMaskDataSpecs(m_path);
+    auto maskSpecs = createVoxelMaskColumnSpecs(m_path);
     tableSpec.columns.insert(
         tableSpec.columns.end(), maskSpecs.begin(), maskSpecs.end());
   }
