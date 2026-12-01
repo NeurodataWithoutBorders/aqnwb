@@ -731,7 +731,11 @@
  * - `nwbfile-helper`, `write-helper`, `chunking`: For `TimeSeries` types used during acquisition, consider
  *   adding convenience functions to create the objects (see `NWBFile::createElectricalSeries`) and default
  *   chunking. Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData`
- *   (see `io/nwbio_utils.hpp`); override `appendSamples` to add type-specific checks.
+ *   (see `io/nwbio_utils.hpp`); override `appendSamples` to add type-specific checks or to keep the state
+ *   of the type's own writers in sync. Add a writer method to the type only if it writes differently than
+ *   `appendSamples` (e.g., \ref AQNWB::NWB::ElectricalSeries::writeChannel "ElectricalSeries::writeChannel"
+ *   writes one channel at a time). A writer that only forwards to `appendSamples` with a name that fits
+ *   the type (e.g., `writeFrames` for images) is optional.
  *
  * \note
  * The agent skill in `.agents/skills/add-neurodata-type/SKILL.md` (see also `AGENTS.md`) describes the
