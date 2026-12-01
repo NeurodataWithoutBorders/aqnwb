@@ -476,7 +476,8 @@ def get_initialize_method_parameters(neurodata_type: Spec, type_to_namespace_map
                 if obj.shape is None:
                     # Scalar string default value
                     if obj_cpp_type == "std::string":
-                        default_value = json.dumps(str(default_value))
+                        # Keep non-ASCII characters, since C++ rejects the surrogate escapes of json.dumps
+                        default_value = json.dumps(str(default_value), ensure_ascii=False)
                     # Scalar bool default value
                     elif isinstance(default_value, bool):
                         default_value = "true" if default_value else "false"
@@ -488,10 +489,13 @@ def get_initialize_method_parameters(neurodata_type: Spec, type_to_namespace_map
                     # TODO This does not handle multi-dimensional default values
                     # Default value is a list of strings
                     if "std::string" in obj_cpp_type:
-                        default_value = "{" + ", ".join(json.dumps(str(val)) for val in default_value) + "}"
-                    # Default value is a list of numbers
+                        default_value = "{" + ", ".join(
+                            json.dumps(str(val), ensure_ascii=False) for val in default_value) + "}"
+                    # Default value is a list of numbers or bools
                     else:
-                        default_value = str(default_value).replace("[", "{").replace("]", "}")
+                        default_value = "{" + ", ".join(
+                            ("true" if val else "false") if isinstance(val, bool) else str(val)
+                            for val in default_value) + "}"
 
         parameter_list.append({
             'spec': obj,
