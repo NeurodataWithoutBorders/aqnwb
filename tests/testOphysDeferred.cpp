@@ -56,7 +56,6 @@ TEST_CASE("Images, IndexSeries, OpticalSeries, and ImageMaskSeries", "[ophys]")
                               .withSubject(getTestSubjectSpec()))
       == Status::Success);
 
-  // [example_images_snippet]
   // A collection of stimulus images in /stimulus/templates. The images are
   // part of the spec, since a collection requires at least one image.
   std::vector<uint8_t> grayPixels(4 * 3, 100);
@@ -96,7 +95,6 @@ TEST_CASE("Images, IndexSeries, OpticalSeries, and ImageMaskSeries", "[ophys]")
   std::vector<double> timestamps = {0.0, 0.5, 1.2, 1.5};
   status =
       status && indexSeries->writeIndices(4, indices.data(), timestamps.data());
-  // [example_images_snippet]
   REQUIRE(status == Status::Success);
 
   // Invalid images and specs
@@ -317,7 +315,6 @@ TEST_CASE("MotionCorrection", "[ophys]")
   std::vector<float> rawFrames(5 * 2 * 2, 2.0f);
   REQUIRE(raw->writeFrames(5, rawFrames.data()) == Status::Success);
 
-  // [example_motion_correction_snippet]
   // Store the motion-corrected frames and the x/y translation of each frame
   // in /processing/ophys/MotionCorrection
   auto stack = NWB::Ophys::createCorrectedImageStack(
@@ -345,7 +342,6 @@ TEST_CASE("MotionCorrection", "[ophys]")
   status = status
       && stack->readXyTranslation()->writeData(
           {5, 2}, {0, 0}, translation.data());
-  // [example_motion_correction_snippet]
   REQUIRE(status == Status::Success);
 
   REQUIRE(NWB::CorrectedImageStack::Spec()

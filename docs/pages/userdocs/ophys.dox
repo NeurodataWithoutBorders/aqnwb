@@ -144,7 +144,22 @@
  * of the `corrected` \ref AQNWB::NWB::ImageSeries "ImageSeries" and the `xy_translation`
  * \ref AQNWB::NWB::TimeSeries "TimeSeries", which are created by `initialize`.
  *
- * \snippet tests/testOphysDeferred.cpp example_motion_correction_snippet
+ * \subsection ophys_motion_correction_setup 1. Create the raw series
+ *
+ * Create the NWBFile, Device, ImagingPlane, and TwoPhotonSeries with the raw frames as in the two-photon
+ * imaging workflow above.
+ *
+ * \subsection ophys_motion_correction_create 2. Create the CorrectedImageStack
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_motion_correction_create_snippet
+ *
+ * \subsection ophys_motion_correction_write 3. Write the corrected frames and the translation
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_motion_correction_write_snippet
+ *
+ * \subsection ophys_motion_correction_read 4. Read the corrected frames
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_motion_correction_read_snippet
  *
  * \section ophys_stimulus_images Stimulus images and other image types
  *
@@ -159,7 +174,17 @@
  *   e.g., a movie, and \ref AQNWB::NWB::ImageMaskSeries "ImageMaskSeries" stores a mask applied to another
  *   ImageSeries.
  *
- * \snippet tests/testOphysDeferred.cpp example_images_snippet
+ * \subsection ophys_images_create 1. Create the collection of images
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_images_create_snippet
+ *
+ * \subsection ophys_images_index_series 2. Record the presented images
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_images_index_series_snippet
+ *
+ * \subsection ophys_images_read 3. Read the presented images
+ *
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_images_read_snippet
  *
  * \section ophys_ogen Recording optogenetic stimulation
  *
