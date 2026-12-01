@@ -163,9 +163,11 @@ Status ElectricalSeries::initialize(const Spec& spec)
         AQNWB::mergePaths(getPath(), "electrodes"), ioPtr);
     if (electrodes == nullptr
         || electrodes->initialize(
-               electrodesConfig,
-               "the electrodes that generated this electrical series",
-               ElectrodesTable::electrodesTablePath)
+               DynamicTableRegion::Spec()
+                   .withData(electrodesConfig)
+                   .withDescription(
+                       "the electrodes that generated this electrical series")
+                   .withTablePath(ElectrodesTable::electrodesTablePath))
             != Status::Success)
     {
       std::cerr << "Failed to create the electrodes dataset" << std::endl;

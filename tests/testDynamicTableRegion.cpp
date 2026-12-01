@@ -38,7 +38,10 @@ TEST_CASE("DynamicTableRegion", "[table]")
   {
     auto region = NWB::DynamicTableRegion::create("/region", io);
     IO::ArrayDataSetConfig config(IO::BaseDataType::I32, {2}, {2});
-    REQUIRE(region->initialize(config, "rows 0 and 2", "/target")
+    REQUIRE(region->initialize(NWB::DynamicTableRegion::Spec()
+                                   .withData(config)
+                                   .withDescription("rows 0 and 2")
+                                   .withTablePath("/target"))
             == Status::Success);
     std::vector<int32_t> rows = {0, 2};
     REQUIRE(region->recordData()->writeDataBlock(
@@ -64,20 +67,23 @@ TEST_CASE("DynamicTableRegion", "[table]")
   SECTION("invalid configurations fail")
   {
     auto region = NWB::DynamicTableRegion::create("/region", io);
-    REQUIRE(region->initialize(
-                IO::ArrayDataSetConfig(IO::BaseDataType::F32, {2}, {2}),
-                "float",
-                "/target")
+    REQUIRE(region->initialize(NWB::DynamicTableRegion::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::F32, {2}, {2}))
+                                   .withDescription("float")
+                                   .withTablePath("/target"))
             == Status::Failure);
-    REQUIRE(region->initialize(
-                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {2, 2}, {2, 2}),
-                "2D",
-                "/target")
+    REQUIRE(region->initialize(NWB::DynamicTableRegion::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {2, 2}, {2, 2}))
+                                   .withDescription("2D")
+                                   .withTablePath("/target"))
             == Status::Failure);
-    REQUIRE(region->initialize(
-                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {2}, {2}),
-                "missing table",
-                "/missing")
+    REQUIRE(region->initialize(NWB::DynamicTableRegion::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {2}, {2}))
+                                   .withDescription("missing table")
+                                   .withTablePath("/missing"))
             == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/region"));
     io->close();
@@ -85,12 +91,13 @@ TEST_CASE("DynamicTableRegion", "[table]")
 
   SECTION("region as a column of a table")
   {
-    auto columns = NWB::DynamicTable::createDefaultDataSpecs();
-    columns.push_back(NWB::DynamicTableRegion::createDataSpec(
+    auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+    columns.push_back(NWB::ColumnSpec<NWB::DynamicTableRegion>::create(
         "target_rows",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "rows of the target table",
-        "/target"));
+        NWB::DynamicTableRegion::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("rows of the target table")
+            .withTablePath("/target")));
     auto table = NWB::DynamicTable::create("/table", io);
     REQUIRE(table->initialize(NWB::DynamicTable::Spec()
                                   .withDescription("table with region")
