@@ -114,6 +114,17 @@ Status MeaningsTable::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // The target must be an existing dataset (the column described by this
+  // table). Checked before anything is written.
+  if (ioPtr->getStorageObjectType(spec.targetPath)
+      != AQNWB::Types::StorageObjectType::Dataset)
+  {
+    std::cerr << "MeaningsTable::initialize: The target " << spec.targetPath
+              << " of " << m_path << " must be an existing dataset."
+              << std::endl;
+    return Status::Failure;
+  }
+
   Spec tableSpec = spec;
   if (tableSpec.columns.empty()) {
     tableSpec.columns = createDefaultColumnSpecs(tableSpec.valueType.value());

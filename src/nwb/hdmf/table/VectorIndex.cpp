@@ -96,6 +96,17 @@ Status VectorIndex::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // The target must be an existing dataset (e.g., an earlier column of the
+  // table). Checked before anything is written.
+  if (ioPtr->getStorageObjectType(spec.targetPath)
+      != AQNWB::Types::StorageObjectType::Dataset)
+  {
+    std::cerr << "VectorIndex::initialize: The target " << spec.targetPath
+              << " of " << m_path << " must be an existing dataset."
+              << std::endl;
+    return Status::Failure;
+  }
+
   // Check the data type and shape (also of linked data) before anything is
   // written
   BaseDataType dataType;
