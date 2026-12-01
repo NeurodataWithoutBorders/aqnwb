@@ -1534,6 +1534,18 @@ bool HDF5IO::objectExists(const std::string& path) const
   }
 }
 
+bool HDF5IO::isLink(const std::string& path) const
+{
+  if (!objectExists(path)) {
+    return false;
+  }
+  H5L_info_t info;
+  if (H5Lget_info(m_file->getId(), path.c_str(), &info, H5P_DEFAULT) < 0) {
+    return false;
+  }
+  return info.type == H5L_TYPE_SOFT || info.type == H5L_TYPE_EXTERNAL;
+}
+
 bool HDF5IO::attributeExists(const std::string& path) const
 {
   auto attributePtr = this->getAttribute(path);
