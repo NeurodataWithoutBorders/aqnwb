@@ -399,7 +399,10 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
   }
   // The data may be a link also if the series was not initialized in this
   // session (e.g., after reopening the file)
-  if (m_dataIsLink || ioPtr->isLink(AQNWB::mergePaths(m_path, "data"))) {
+  if (!m_dataIsLink.has_value()) {
+    m_dataIsLink = ioPtr->isLink(AQNWB::mergePaths(m_path, "data"));
+  }
+  if (m_dataIsLink.value()) {
     std::cerr << "TimeSeries::appendSamples: The data of " << m_path
               << " is a link. Write the data via the linked TimeSeries."
               << std::endl;
