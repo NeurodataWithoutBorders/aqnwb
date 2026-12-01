@@ -247,6 +247,28 @@ Status ElectricalSeries::writeAllChannels(const SizeType& numSamples,
   return status;
 }
 
+Status ElectricalSeries::appendSamples(const SizeType& numSamples,
+                                       const void* dataInput,
+                                       const void* timestampsInput,
+                                       const void* controlInput)
+{
+  if (!channelsAtSameSampleOffset()) {
+    std::cerr << "ElectricalSeries::appendSamples: channels are at different "
+                 "sample offsets. All channels must have the same number of "
+                 "samples recorded before calling appendSamples."
+              << std::endl;
+    return Status::Failure;
+  }
+  Status status = TimeSeries::appendSamples(
+      numSamples, dataInput, timestampsInput, controlInput);
+  // Keep the sample counters of writeChannel and writeAllChannels in sync
+  if (status == Status::Success && !m_samplesRecorded.empty()) {
+    const SizeType numRecorded = this->recordData()->getShape()[0];
+    std::fill(m_samplesRecorded.begin(), m_samplesRecorded.end(), numRecorded);
+  }
+  return status;
+}
+
 bool ElectricalSeries::channelsAtSameSampleOffset() const
 {
   return m_samplesRecorded.empty()

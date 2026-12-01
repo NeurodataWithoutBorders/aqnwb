@@ -80,7 +80,16 @@ Status RegisteredType::checkLinkTarget(
     return Status::Success;
   }
   auto ioPtr = getIO();
-  if (ioPtr == nullptr || !ioPtr->objectExists(target->getPath())) {
+  auto targetIO = target->getIO();
+  if (ioPtr == nullptr || targetIO == nullptr
+      || (targetIO != ioPtr && targetIO->getFileName() != ioPtr->getFileName()))
+  {
+    std::cerr << getTypeName() << "::initialize: The target of " << linkName
+              << " (" << target->getPath() << ") must be in the same file as "
+              << m_path << std::endl;
+    return Status::Failure;
+  }
+  if (!ioPtr->objectExists(target->getPath())) {
     std::cerr << getTypeName() << "::initialize: The target of " << linkName
               << " (" << target->getPath() << ") must be initialized before "
               << m_path << std::endl;
