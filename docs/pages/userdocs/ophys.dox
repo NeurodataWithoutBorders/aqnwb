@@ -29,7 +29,9 @@
  * definitions `AQNWB_HAS_OPHYS` and `AQNWB_HAS_IMAGE` indicate that the modules are available.
  *
  * \note
- * The write methods (e.g., `ImageSeries::writeFrames`) append after the data in the file (see
+ * Write the data with the write methods of the types (e.g., `ImageSeries::writeFrames`), or, in a
+ * recording loop, with `IO::appendTimeSeriesData`, which writes to a series by its recording index. Both
+ * append after the data in the file (via
  * \ref AQNWB::NWB::TimeSeries::appendSamples "TimeSeries::appendSamples"). Pass timestamps if the series
  * uses timestamps, and `nullptr` if it uses a starting time and rate.
  *
