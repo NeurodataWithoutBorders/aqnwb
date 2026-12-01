@@ -55,7 +55,7 @@ public:
    * @brief Specification for initializing a DynamicTable.
    *
    * Subtypes of DynamicTable extend this spec with their additional fields
-   * (e.g., links) and typically provide a `createDefaultDataSpecs` method to
+   * (e.g., links) and typically provide a `createDefaultColumnSpecs` method to
    * create the default columns.
    */
   struct Spec : public Container::Spec
