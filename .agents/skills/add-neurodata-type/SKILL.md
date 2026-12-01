@@ -58,8 +58,7 @@ List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at 
 | Category | What to do | Reference |
 |---|---|---|
 | `child` | Owned neurodata_type objects (and optional untyped groups) are not in the Spec. Add nested specs for required children, or create them after `initialize` via `DEFINE_UNNAMED_REGISTERED_FIELD` create methods. | `src/nwb/NWBFile.hpp` |
-| `table-columns` | Add the required columns to `createDefaultDataSpecs`, and check them with `checkRequiredColumnSpec` in `validateDataSpecs`. | `src/nwb/event/EventsTable.cpp` |
-| `dataspec` | Dataset types (e.g., VectorData subtypes) need a nested `DataSpec` and a `createDataSpec` factory. | `src/nwb/event/TimestampVectorData.hpp` |
+| `table-columns` | Add the required columns to `createDefaultColumnSpecs` via `ColumnSpec<T>::create`, and check them with `checkRequiredColumnSpec<T>` in `validateColumnSpecs`. | `src/nwb/event/EventsTable.cpp` |
 | `dtype` | Compound, undefined, or `numeric` dtypes, and reference arrays. Restrict the allowed `BaseDataType`s in `validate()`. | `src/nwb/hdmf/table/VectorIndex.cpp` |
 | `scalar-dataset` | Numeric scalar datasets have to be created and written manually. | `src/nwb/base/TimeSeries.cpp` (`starting_time`) |
 | `override` | Inherited fields redefined by the type: set fixed or default values in the Spec constructor (check fixed values in `validate()`), and restrict dtypes or shapes in `validate()`. Renamed fields that collide with inherited setters. | `src/nwb/ecephys/ElectricalSeries.hpp` |
@@ -70,6 +69,10 @@ List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at 
 | `chunking` | Choose default chunking for acquisition datasets (e.g., one frame per chunk for images). | `src/nwb/NWBFile.cpp` (`createSpikeEventSeries`) |
 
 Rules for the Spec and `initialize` (see the developer docs for details):
+- Group and dataset types follow the same convention. For dataset types (e.g., VectorData subtypes), the
+  dataset itself is configured via the inherited `Data::Spec::data`, and the `Spec` fields are the attributes
+  of the dataset. Dataset types need no extra code to be used as table columns (`ColumnSpec<T>`).
+- A `Spec` has no name. The name is given by the path passed to `T::create(path, io)`.
 - Required fields use plain types and are checked in `Spec::validate()`. Optional fields use `std::optional`.
 - `validate()` calls the base spec's `validate()` first. `initialize(const Spec&)` calls `Parent::initialize(spec)` first.
 - Re-expose inherited setters with `INHERIT_SPEC_SETTER`, and document fields with a `///` comment above `DEFINE_SPEC_FIELD`.
