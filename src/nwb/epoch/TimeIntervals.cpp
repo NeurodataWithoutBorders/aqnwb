@@ -107,12 +107,32 @@ Status TimeIntervals::initialize(const std::string& description,
   if (specsToUse.empty()) {
     specsToUse = createDefaultColumnSpecs(this->getPath());
   }
+  throwIfInvalidColumnSpecs(specsToUse);
+  return initialize(
+      Spec().withDescription(description).withColumns(specsToUse));
+}
+
+Status TimeIntervals::initialize(const Spec& spec)
+{
+  Spec tableSpec = spec;
+  if (tableSpec.columns.empty()) {
+    tableSpec.columns = createDefaultColumnSpecs(this->getPath());
+  }
 
   // Retrieve the IO object
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
     std::cerr << "IO object has been deleted. Can't initialize TimeIntervals: "
               << m_path << std::endl;
+    return Status::Failure;
+  }
+
+  // Check the spec and the column specs before anything is written
+  if (tableSpec.validate() != Status::Success
+      || validateColumnSpecs(tableSpec.columns) != Status::Success)
+  {
+    std::cerr << "TimeIntervals::initialize: Invalid spec for " << m_path
+              << std::endl;
     return Status::Failure;
   }
 
@@ -131,7 +151,7 @@ Status TimeIntervals::initialize(const std::string& description,
   // create group. This configures the "start_time" and "stop_time" columns
   // (among others) via the column specs, creating and registering the
   // corresponding VectorData recording objects exactly once.
-  Status dtStatus = DynamicTable::initialize(description, specsToUse);
+  Status dtStatus = DynamicTable::initialize(tableSpec);
 
   return dtStatus;
 }
