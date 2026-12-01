@@ -151,6 +151,23 @@ public:
                     const void* timestampsInput,
                     const void* controlInput = nullptr);
 
+  /**
+   * @brief Append events to the series.
+   *
+   * Same as TimeSeries::appendSamples, and also advances the event counter of
+   * writeSpike, such that both writers can be mixed.
+   *
+   * @param numSamples The number of events to append.
+   * @param dataInput Pointer to the waveforms of the events.
+   * @param timestampsInput Pointer to the timestamps of the events.
+   * @param controlInput Pointer to the control values (optional).
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status appendSamples(const SizeType& numSamples,
+                       const void* dataInput,
+                       const void* timestampsInput = nullptr,
+                       const void* controlInput = nullptr) override;
+
   DEFINE_DATASET_FIELD(readData, recordData, std::any, "data", Spike waveforms)
 
   DEFINE_ATTRIBUTE_FIELD(readDataUnit,
