@@ -469,6 +469,13 @@ public:
   bool objectExists(const std::string& path) const override;
 
   /**
+   * @brief Checks whether the location in the file is a soft or external link.
+   * @param path The location in the file.
+   * @return Whether the location is a soft or external link.
+   */
+  bool isLink(const std::string& path) const override;
+
+  /**
    * @brief Checks whether an Attribute exists at the
    * location in the file.
    * @param path The location of the attribute in the file. I.e.,

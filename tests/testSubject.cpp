@@ -146,9 +146,11 @@ TEST_CASE("Subject", "[file]")
     subjectSpec.dateOfBirth = "January 15, 2024";
     auto subject = NWB::Subject::create("/general/subject", io);
 
+    REQUIRE(subjectSpec.validate() == Status::Failure);
     REQUIRE(subject->initialize(subjectSpec) == Status::Failure);
     REQUIRE_FALSE(subject->readDateOfBirth()->exists());
-    REQUIRE_FALSE(io->objectExists("/general/subject/date_of_birth"));
+    // The spec is checked before anything is written
+    REQUIRE_FALSE(io->objectExists("/general/subject"));
 
     io->close();
   }
