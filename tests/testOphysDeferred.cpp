@@ -47,13 +47,14 @@ TEST_CASE("Images, IndexSeries, OpticalSeries, and ImageMaskSeries", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "stimulus images session",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
-          == Status::Success);
+  REQUIRE(
+      nwbfile->initialize(NWB::NWBFile::Spec()
+                              .withIdentifier(generateUuid())
+                              .withSessionDescription("stimulus images session")
+                              .withSessionStartTime(currentTime)
+                              .withTimestampsReferenceTime(currentTime)
+                              .withSubject(getTestSubjectSpec()))
+      == Status::Success);
 
   // [example_images_snippet]
   // A collection of stimulus images in /stimulus/templates. The images are
@@ -277,12 +278,13 @@ TEST_CASE("MotionCorrection", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "motion correction session",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("motion correction session")
+                  .withSessionStartTime(currentTime)
+                  .withTimestampsReferenceTime(currentTime)
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
@@ -406,12 +408,12 @@ TEST_CASE("IndexSeries checks", "[ophys]")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "IndexSeries checks",
-                              "",
-                              currentTime,
-                              currentTime,
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("IndexSeries checks")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto microscope = NWB::Device::create("/general/devices/microscope", io);
   REQUIRE(
