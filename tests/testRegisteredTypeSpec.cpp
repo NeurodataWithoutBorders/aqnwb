@@ -18,6 +18,7 @@
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
 #include "nwb/ecephys/SpikeEventSeries.hpp"
+#include "nwb/epoch/TimeIntervals.hpp"
 #include "nwb/event/DurationVectorData.hpp"
 #include "nwb/event/EventsTable.hpp"
 #include "nwb/event/TimestampVectorData.hpp"
@@ -27,6 +28,7 @@
 #include "nwb/hdmf/table/ColumnSpec.hpp"
 #include "nwb/hdmf/table/DynamicTable.hpp"
 #include "nwb/hdmf/table/ElementIdentifiers.hpp"
+#include "nwb/hdmf/table/MeaningsTable.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
 #include "nwb/hdmf/table/VectorIndex.hpp"
 #include "nwb/misc/AnnotationSeries.hpp"
@@ -442,6 +444,53 @@ TEST_CASE("Deprecated methods and names of dataset types and column specs",
                       std::invalid_argument);
   }
 
+  SECTION("positional initialize of the table types forwards to the specs")
+  {
+    auto table = NWB::DynamicTable::create("/dt", io);
+    REQUIRE(table->initialize("a table") == Status::Success);
+    REQUIRE(table->readDescription()->values().data[0] == "a table");
+
+    auto intervals = NWB::TimeIntervals::create("/intervals_table", io);
+    REQUIRE(intervals->initialize("epochs") == Status::Success);
+    REQUIRE(io->objectExists("/intervals_table/start_time"));
+
+    auto events = NWB::EventsTable::create("/events_table", io);
+    REQUIRE(events->initialize("events", "a source") == Status::Success);
+    REQUIRE(events->readSourceDescription()->values().data[0] == "a source");
+
+    auto target = NWB::VectorData::create("/dt/codes", io);
+    REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {0}, {10}))
+                                   .withDescription("codes"))
+            == Status::Success);
+    auto meanings = NWB::MeaningsTable::create("/dt/codes_meanings", io);
+    REQUIRE(meanings->initialize(*target, IO::BaseDataType::I32)
+            == Status::Success);
+    REQUIRE(io->objectExists("/dt/codes_meanings/value"));
+  }
+
+  SECTION("positional initialize of the table types throws for invalid columns")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create("col",
+                                                 NWB::VectorData::Spec()
+                                                     .withData(floatConfig)
+                                                     .withDescription("col"))};
+    REQUIRE_THROWS_AS(
+        NWB::DynamicTable::create("/bad_dt", io)->initialize("t", noId),
+        std::invalid_argument);
+    REQUIRE_THROWS_AS(
+        NWB::TimeIntervals::create("/bad_ti", io)->initialize("t", noId),
+        std::invalid_argument);
+    REQUIRE_THROWS_AS(NWB::EventsTable::create("/bad_et", io)
+                          ->initialize("t", std::nullopt, noId),
+                      std::invalid_argument);
+    REQUIRE_FALSE(io->objectExists("/bad_dt"));
+    REQUIRE_FALSE(io->objectExists("/bad_ti"));
+    REQUIRE_FALSE(io->objectExists("/bad_et"));
+  }
+
   SECTION("old column spec names are aliases of the new ones")
   {
     static_assert(std::is_same_v<NWB::VectorData::DataSpec,
@@ -551,13 +600,99 @@ TEST_CASE("Specs of dataset types and column specs", "[spec]")
     specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col", NWB::VectorData::Spec().withDescription("no data")));
     REQUIRE(table->validateColumnSpecs(specs) == Status::Failure);
-    REQUIRE_THROWS_AS(table->initialize("table", specs), std::invalid_argument);
+    REQUIRE(table->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    specs))
+            == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/table"));
 
     // addColumn checks the spec before anything is written
-    REQUIRE(table->initialize("table") == Status::Success);
+    REQUIRE(
+        table->initialize(NWB::DynamicTable::Spec().withDescription("table"))
+        == Status::Success);
     REQUIRE(table->addColumn(specs.back()) == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/table/col"));
+  }
+  io->close();
+}
+
+TEST_CASE("Specs of table types", "[spec]")
+{
+  std::string path = getTestFilePath("testSpecTables.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("default columns and attributes")
+  {
+    auto intervals = NWB::TimeIntervals::create("/epochs", io);
+    REQUIRE(intervals->initialize(
+                NWB::TimeIntervals::Spec().withDescription("epochs"))
+            == Status::Success);
+    REQUIRE(io->objectExists("/epochs/start_time"));
+
+    auto events = NWB::EventsTable::create("/events_table", io);
+    REQUIRE(events->initialize(NWB::EventsTable::Spec()
+                                   .withDescription("events")
+                                   .withSourceDescription("a source"))
+            == Status::Success);
+    REQUIRE(io->objectExists("/events_table/timestamp"));
+    REQUIRE(io->attributeExists("/events_table/source_description"));
+
+    REQUIRE(NWB::ElectrodesTable::Spec().description
+            == "metadata about extracellular electrodes");
+  }
+
+  SECTION("MeaningsTable spec")
+  {
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Failure);  // no target
+    REQUIRE(NWB::MeaningsTable::Spec().withTargetPath("/codes").validate()
+            == Status::Failure);  // no value type and no columns
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withTargetPath("/codes")
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Success);
+
+    auto target = NWB::VectorData::create("/codes", io);
+    REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {0}, {10}))
+                                   .withDescription("codes"))
+            == Status::Success);
+    auto meanings = NWB::MeaningsTable::create("/codes_meanings", io);
+    REQUIRE(
+        meanings->initialize(
+            NWB::MeaningsTable::Spec().withTargetPath("/codes").withValueType(
+                IO::BaseDataType::I32))
+        == Status::Success);
+    REQUIRE(io->objectExists("/codes_meanings/value"));
+    REQUIRE(io->attributeExists("/codes_meanings/target"));
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+                .withDescription("col"))};
+    REQUIRE(NWB::TimeIntervals::create("/intervals/bad", io)
+                ->initialize(NWB::TimeIntervals::Spec().withColumns(noId))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/intervals"));
+    REQUIRE(NWB::EventsTable::create("/events/bad", io)
+                ->initialize(NWB::EventsTable::Spec().withColumns(noId))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/events"));
+    REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                ->initialize(NWB::MeaningsTable::Spec())
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_meanings"));
   }
   io->close();
 }

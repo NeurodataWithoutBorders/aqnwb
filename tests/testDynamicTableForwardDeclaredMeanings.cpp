@@ -20,7 +20,9 @@ TEST_CASE(
 
     auto table = NWB::DynamicTable::create(tablePath, io);
     REQUIRE(table != nullptr);
-    REQUIRE(table->initialize("Table with meanings") == Status::Success);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec().withDescription(
+                "Table with meanings"))
+            == Status::Success);
 
     const std::vector<std::string> values = {"value1", "value2", "value3"};
     const SizeArray dataShape = {values.size()};

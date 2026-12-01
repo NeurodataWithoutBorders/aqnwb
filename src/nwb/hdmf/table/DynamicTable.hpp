@@ -51,6 +51,30 @@ public:
                     Container,
                     AQNWB::SPEC::HDMF_COMMON::namespaceName)
 
+  /**
+   * @brief Specification for initializing a DynamicTable.
+   *
+   * Table types extend this spec with their additional fields, or use it
+   * directly (`using Spec = DynamicTable::Spec;`) if they have none. They
+   * also provide a `createDefaultColumnSpecs` method to create their default
+   * columns.
+   */
+  struct Spec : public Container::Spec
+  {
+    /**
+     * @brief Description of what is in this dynamic table. The description
+     * attribute is not written if empty.
+     */
+    DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")
+
+    /**
+     * @brief Ordered specs of the columns to create (see ColumnSpec). If
+     * empty, the default columns of the table type are created.
+     */
+    DEFINE_SPEC_FIELD(
+        Spec, std::vector<ColumnSpecPtr>, columns, withColumns, {})
+  };
+
 protected:
   /**
    * @brief Constructor.
@@ -69,18 +93,31 @@ public:
    * @brief Initializes the `DynamicTable` object by creating NWB attributes and
    * optional configured data columns.
    *
-   * The column specs are checked (see validateColumnSpecs) before anything is
-   * written.
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param description The description of the table (optional).
    * @param columnSpecs Optional ordered specs of the columns to create. If
    *        empty, the default columns (createDefaultColumnSpecs) are created.
    * @return Status::Success if successful, otherwise Status::Failure.
    * @throw std::invalid_argument if the provided column specs are invalid.
-   *
    */
+  [[deprecated("Use DynamicTable::initialize(const DynamicTable::Spec&)")]]
   Status initialize(const std::string& description,
                     const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initializes the `DynamicTable` object from a spec.
+   *
+   * Checks the spec and the column specs (see validateColumnSpecs) before
+   * anything is written, and then creates the group, the description
+   * attribute, and the columns.
+   *
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   *        the default columns (createDefaultColumnSpecs) are created.
+   * @return Status::Success if successful, otherwise Status::Failure (also if
+   *         the column specs are invalid).
+   */
+  Status initialize(const Spec& spec);
 
   /**
    * @brief Validates the provided column specs for the table.
@@ -409,6 +446,18 @@ public:
       const std::string& objectName) const;
 
 protected:
+  /**
+   * @brief Throws if the column specs are invalid for this table type.
+   *
+   * Used by the deprecated positional `initialize` methods of the table types,
+   * which throw for invalid column specs, unlike initialize(const Spec&).
+   *
+   * @param columnSpecs The column specs to check (see validateColumnSpecs).
+   * @throw std::invalid_argument if the column specs are invalid.
+   */
+  void throwIfInvalidColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const;
+
   /**
    *  @brief Add a column name to m_colNames while preventing duplicates
    *

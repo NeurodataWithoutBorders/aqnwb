@@ -489,6 +489,18 @@
  *   implementation of its base class (which validates each column spec) and then checks the required columns
  *   via ``checkRequiredColumnSpec<DataT>(name, columnSpecs, allowedDataTypes)``.
  *
+ * The table types themselves follow the Spec convention, too: \ref AQNWB::NWB::DynamicTable::Spec "DynamicTable::Spec"
+ * holds the ``description`` and the ordered ``columns`` of the table. A table type extends it with its own
+ * fields (e.g., \ref AQNWB::NWB::EventsTable::Spec "EventsTable::Spec"), or uses it directly
+ * (``using Spec = DynamicTable::Spec;``, e.g., \ref AQNWB::NWB::TimeIntervals "TimeIntervals") if it has none.
+ * Its ``initialize(const Spec&)`` uses the default columns (``createDefaultColumnSpecs``) if ``spec.columns``
+ * is empty, checks the spec and the columns, and then calls the ``initialize`` method of its parent:
+ *
+ * @code
+ * auto table = TimeIntervals::create(path, io);
+ * Status status = table->initialize(TimeIntervals::Spec().withDescription("experimental epochs"));
+ * @endcode
+ *
  *
  * \section using_registered_subclass_with_typename How to implement a RegisteredType with a custom type name 
  *
