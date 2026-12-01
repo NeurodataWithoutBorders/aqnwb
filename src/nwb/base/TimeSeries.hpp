@@ -333,9 +333,12 @@ public:
 protected:
   /**
    * @brief True if the data of the series is a link to the data of another
-   * series (set by initialize). appendSamples refuses to write to links.
+   * series. Set by initialize, or determined from the file on the first call
+   * of appendSamples (e.g., after reopening a file), such that appendSamples
+   * does not query the file on every call. appendSamples refuses to write to
+   * links.
    */
-  bool m_dataIsLink = false;
+  std::optional<bool> m_dataIsLink;
 
   /**
    * @brief True if m_dataType has been set (by initialize or appendSamples).
