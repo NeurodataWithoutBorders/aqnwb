@@ -83,13 +83,17 @@
  *
  * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_record_snippet
  *
- * \section ophys_reading Reading the data
+ * \subsection ophys_workflow_read 6. Read the data
  *
- * The data can be read via the read methods of the types (see \ref read_page). For example, we read the
- * frames of the \ref AQNWB::NWB::TwoPhotonSeries "TwoPhotonSeries" recorded above and follow the link to its
- * imaging plane via \ref AQNWB::NWB::TwoPhotonSeries::readImagingPlane "TwoPhotonSeries::readImagingPlane":
+ * We read the frames of the \ref AQNWB::NWB::TwoPhotonSeries "TwoPhotonSeries" and follow the link to its
+ * imaging plane via \ref AQNWB::NWB::TwoPhotonSeries::readImagingPlane "TwoPhotonSeries::readImagingPlane".
  *
  * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_read_snippet
+ *
+ * \section ophys_reading Reading the data
+ *
+ * Each workflow above ends with reading its data via the read methods of the types. See \ref read_page
+ * for more on reading NWB files with AqNWB.
  *
  * \note
  * When linking AqNWB statically, the linker only includes the classes that the application uses
