@@ -239,7 +239,8 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     REQUIRE(table->getPath() == tablePath);
 
     // initialize the table
-    Status tableStatus = table->initialize("Summary statistics table");
+    Status tableStatus = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Summary statistics table"));
     REQUIRE(tableStatus == Status::Success);
 
     // add a string column
