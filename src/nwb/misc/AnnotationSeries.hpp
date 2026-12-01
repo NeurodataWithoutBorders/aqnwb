@@ -110,8 +110,11 @@ public:
    * @brief Writes a channel to an AnnotationSeries dataset.
    * @param numSamples The number of samples to write (length in time).
    * @param dataInput A vector of strings.
-   * @param timestampsInput A pointer to the timestamps block.
-   * @param controlInput A pointer to the control block data (optional)
+   * @param timestampsInput A pointer to the timestamps block. Required if the
+   * series uses timestamps, and must be nullptr if the series uses
+   * startingTime and startingTimeRate.
+   * @param controlInput A pointer to the control block data (optional).
+   * Requires that the series has a control dataset.
    * @return The status of the write operation.
    */
   Status writeAnnotation(const SizeType& numSamples,

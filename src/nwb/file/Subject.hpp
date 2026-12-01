@@ -98,6 +98,16 @@ public:
      */
     DEFINE_SPEC_FIELD(
         Spec, std::optional<std::string>, weight, withWeight, std::nullopt)
+
+    /**
+     * @brief Validate the spec.
+     *
+     * Checks that `dateOfBirth`, if set, is an ISO 8601 date.
+     *
+     * @return Status::Success if the spec is valid, otherwise
+     * Status::Failure.
+     */
+    Status validate() const override;
   };
 
   /**
