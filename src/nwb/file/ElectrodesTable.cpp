@@ -93,13 +93,22 @@ Status ElectrodesTable::initialize(
   if (specsToUse.empty()) {
     specsToUse = createDefaultColumnSpecs();
   }
+  throwIfInvalidColumnSpecs(specsToUse);
+  return initialize(
+      Spec().withDescription(description).withColumns(specsToUse));
+}
+
+Status ElectrodesTable::initialize(const Spec& spec)
+{
+  Spec tableSpec = spec;
+  if (tableSpec.columns.empty()) {
+    tableSpec.columns = createDefaultColumnSpecs();
+  }
 
   // create group. This configures the "location" and "group_name" columns
   // (among others) via the column specs, creating and registering the
   // corresponding VectorData recording objects exactly once.
-  Status dtStatus = DynamicTable::initialize(description, specsToUse);
-
-  return dtStatus;
+  return DynamicTable::initialize(tableSpec);
 }
 
 void ElectrodesTable::addElectrodes(const std::vector<Channel>& channelsInput)

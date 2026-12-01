@@ -35,6 +35,25 @@ class EventsTable : public AQNWB::NWB::DynamicTable
 {
 public:
   /**
+   * @brief Specification for initializing an EventsTable.
+   */
+  struct Spec : public DynamicTable::Spec
+  {
+    /**
+     * @brief Short text description of where the events came from, applying
+     * to every row in the table. Optional; the attribute is not written if
+     * not set or empty.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      sourceDescription,
+                      withSourceDescription,
+                      std::nullopt)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
+  };
+
+  /**
    * @brief Virtual destructor.
    */
   virtual ~EventsTable() override {}
@@ -96,6 +115,25 @@ public:
   /**
    * @brief Initialize the object
    *
+   * @deprecated Use initialize(const Spec&) instead.
+   *
+   * @param description Description of the table
+   * @param sourceDescription Optional short text description of where the
+   * events came from, applying to every row in the table. If empty string is
+   * provided (default), then the attribute will not be created.
+   * @param columnSpecs The column specifications to use for initialization.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   * @throw std::invalid_argument if the column specs are invalid.
+   */
+  [[deprecated("Use EventsTable::initialize(const EventsTable::Spec&)")]]
+  Status initialize(
+      const std::string& description,
+      const std::optional<std::string>& sourceDescription = std::nullopt,
+      const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initialize the object from a spec.
+   *
    * \note
    * **Handling of Optional Paths:**
    * If the EventsTable is being created in the `/events` group (e.g.,
@@ -107,17 +145,11 @@ public:
    * path, this method will not create any parent groups, and it is the caller's
    * responsibility to ensure that the parent group exists.
    *
-   * @param description Description of the table
-   * @param sourceDescription Optional short text description of where the
-   * events came from, applying to every row in the table. If empty string is
-   * provided (default), then the attribute will not be created.
-   * @param columnSpecs The column specifications to use for initialization.
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status initialize(
-      const std::string& description,
-      const std::optional<std::string>& sourceDescription = std::nullopt,
-      const std::vector<ColumnSpecPtr>& columnSpecs = {});
+  Status initialize(const Spec& spec);
 
   // Define read methods
   // description overrides inherited field from parent neurodata_type
