@@ -16,12 +16,12 @@ using namespace AQNWB::NWB;
 using namespace AQNWB::IO;
 using namespace AQNWB::IO::HDF5;
 
-TEST_CASE("TimeIntervals - createDefaultDataSpecs", "[TimeIntervals]")
+TEST_CASE("TimeIntervals - createDefaultColumnSpecs", "[TimeIntervals]")
 {
   SECTION("Without tags column")
   {
-    auto specs =
-        TimeIntervals::createDefaultDataSpecs("/intervals/epochs", 100, false);
+    auto specs = TimeIntervals::createDefaultColumnSpecs(
+        "/intervals/epochs", 100, false);
 
     // Should have id, start_time, stop_time
     REQUIRE(specs.size() == 3);
@@ -33,7 +33,7 @@ TEST_CASE("TimeIntervals - createDefaultDataSpecs", "[TimeIntervals]")
   SECTION("With tags column")
   {
     auto specs =
-        TimeIntervals::createDefaultDataSpecs("/intervals/epochs", 100, true);
+        TimeIntervals::createDefaultColumnSpecs("/intervals/epochs", 100, true);
 
     // Should have id, start_time, stop_time, tags, tags_index
     REQUIRE(specs.size() == 5);
@@ -45,57 +45,66 @@ TEST_CASE("TimeIntervals - createDefaultDataSpecs", "[TimeIntervals]")
   }
 }
 
-TEST_CASE("TimeIntervals - DataSpec validation", "[TimeIntervals]")
+TEST_CASE("TimeIntervals - column spec validation", "[TimeIntervals]")
 {
   auto io = createIO("HDF5",
                      getTestFilePath("testTimeIntervalsDataSpecValidation.h5"));
   io->open();
 
   auto timeIntervals = TimeIntervals::create("/intervals/epochs", io);
-  auto validSpecs = TimeIntervals::createDefaultDataSpecs("/intervals/epochs");
-  REQUIRE(timeIntervals->validateDataSpecs(validSpecs) == Status::Success);
+  auto validSpecs =
+      TimeIntervals::createDefaultColumnSpecs("/intervals/epochs");
+  REQUIRE(timeIntervals->validateColumnSpecs(validSpecs) == Status::Success);
 
   // Each required time column must use VectorData, be one-dimensional, and
   // store 32-bit floats.
   auto wrongStartTimeSpecType = validSpecs;
-  wrongStartTimeSpecType[1] = ElementIdentifiers::createDataSpec(
-      "start_time", ArrayDataSetConfig(BaseDataType::I32, {0}, {10}));
+  wrongStartTimeSpecType[1] = ColumnSpec<ElementIdentifiers>::create(
+      "start_time",
+      ElementIdentifiers::Spec().withData(
+          ArrayDataSetConfig(BaseDataType::I32, {0}, {10})));
   auto wrongStartTimeShape = validSpecs;
-  wrongStartTimeShape[1] = VectorData::createDataSpec(
+  wrongStartTimeShape[1] = ColumnSpec<VectorData>::create(
       "start_time",
-      ArrayDataSetConfig(BaseDataType::F32, {0, 1}, {1, 1}),
-      "start time");
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::F32, {0, 1}, {1, 1}))
+          .withDescription("start time"));
   auto wrongStartTimeDataType = validSpecs;
-  wrongStartTimeDataType[1] = VectorData::createDataSpec(
+  wrongStartTimeDataType[1] = ColumnSpec<VectorData>::create(
       "start_time",
-      ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-      "start time");
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+          .withDescription("start time"));
 
   auto wrongStopTimeSpecType = validSpecs;
-  wrongStopTimeSpecType[2] = ElementIdentifiers::createDataSpec(
-      "stop_time", ArrayDataSetConfig(BaseDataType::I32, {0}, {10}));
+  wrongStopTimeSpecType[2] = ColumnSpec<ElementIdentifiers>::create(
+      "stop_time",
+      ElementIdentifiers::Spec().withData(
+          ArrayDataSetConfig(BaseDataType::I32, {0}, {10})));
   auto wrongStopTimeShape = validSpecs;
-  wrongStopTimeShape[2] = VectorData::createDataSpec(
+  wrongStopTimeShape[2] = ColumnSpec<VectorData>::create(
       "stop_time",
-      ArrayDataSetConfig(BaseDataType::F32, {0, 1}, {1, 1}),
-      "stop time");
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::F32, {0, 1}, {1, 1}))
+          .withDescription("stop time"));
   auto wrongStopTimeDataType = validSpecs;
-  wrongStopTimeDataType[2] = VectorData::createDataSpec(
+  wrongStopTimeDataType[2] = ColumnSpec<VectorData>::create(
       "stop_time",
-      ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-      "stop time");
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+          .withDescription("stop time"));
 
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStartTimeSpecType)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStartTimeSpecType)
           == Status::Failure);
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStartTimeShape)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStartTimeShape)
           == Status::Failure);
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStartTimeDataType)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStartTimeDataType)
           == Status::Failure);
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStopTimeSpecType)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStopTimeSpecType)
           == Status::Failure);
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStopTimeShape)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStopTimeShape)
           == Status::Failure);
-  REQUIRE(timeIntervals->validateDataSpecs(wrongStopTimeDataType)
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongStopTimeDataType)
           == Status::Failure);
 
   REQUIRE_THROWS_AS(
@@ -220,8 +229,8 @@ TEST_CASE("TimeIntervals - Initialize and Add Rows", "[TimeIntervals]")
 
       REQUIRE(timeIntervals != nullptr);
 
-      auto specs =
-          TimeIntervals::createDefaultDataSpecs("/intervals/epochs", 100, true);
+      auto specs = TimeIntervals::createDefaultColumnSpecs(
+          "/intervals/epochs", 100, true);
       Status status = timeIntervals->initialize("Test epochs with tags", specs);
       REQUIRE(status == Status::Success);
 
@@ -292,21 +301,24 @@ TEST_CASE("TimeIntervals - float64 start_time and stop_time", "[TimeIntervals]")
     REQUIRE(timeIntervals != nullptr);
 
     // replace the default float32 time columns with float64 columns
-    auto specs = TimeIntervals::createDefaultDataSpecs("/intervals/epochs");
+    auto specs = TimeIntervals::createDefaultColumnSpecs("/intervals/epochs");
     std::transform(
         specs.begin(),
         specs.end(),
         specs.begin(),
-        [](const DynamicTable::DataSpecPtr& spec) -> DynamicTable::DataSpecPtr
+        [](const DynamicTable::ColumnSpecPtr& spec)
+            -> DynamicTable::ColumnSpecPtr
         {
           if (spec->name != "start_time" && spec->name != "stop_time") {
             return spec;
           }
-          return VectorData::createDataSpec(
+          return ColumnSpec<VectorData>::create(
               spec->name,
-              ArrayDataSetConfig(
-                  BaseDataType::F64, SizeArray {0}, SizeArray {100}),
-              "Start or stop time of the interval, in seconds.");
+              VectorData::Spec()
+                  .withData(ArrayDataSetConfig(
+                      BaseDataType::F64, SizeArray {0}, SizeArray {100}))
+                  .withDescription(
+                      "Start or stop time of the interval, in seconds."));
         });
     REQUIRE(timeIntervals->initialize("Test epochs", specs) == Status::Success);
     for (size_t i = 0; i < startTimes.size(); ++i) {
@@ -342,21 +354,22 @@ TEST_CASE("TimeIntervals - invalid start_time data type", "[TimeIntervals]")
   io->open(FileMode::Overwrite);
   auto timeIntervals = TimeIntervals::create("/intervals/epochs", io);
   REQUIRE(timeIntervals != nullptr);
-  auto specs = TimeIntervals::createDefaultDataSpecs("/intervals/epochs");
+  auto specs = TimeIntervals::createDefaultColumnSpecs("/intervals/epochs");
   std::transform(
       specs.begin(),
       specs.end(),
       specs.begin(),
-      [](const DynamicTable::DataSpecPtr& spec) -> DynamicTable::DataSpecPtr
+      [](const DynamicTable::ColumnSpecPtr& spec) -> DynamicTable::ColumnSpecPtr
       {
         if (spec->name != "start_time") {
           return spec;
         }
-        return VectorData::createDataSpec(
+        return ColumnSpec<VectorData>::create(
             spec->name,
-            ArrayDataSetConfig(
-                BaseDataType::I32, SizeArray {0}, SizeArray {100}),
-            "Start time of the interval, in seconds.");
+            VectorData::Spec()
+                .withData(ArrayDataSetConfig(
+                    BaseDataType::I32, SizeArray {0}, SizeArray {100}))
+                .withDescription("Start time of the interval, in seconds."));
       });
   // invalid column specs are rejected by DynamicTable::initialize
   REQUIRE_THROWS_AS(timeIntervals->initialize("Test epochs", specs),

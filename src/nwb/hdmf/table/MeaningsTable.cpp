@@ -17,42 +17,47 @@ MeaningsTable::MeaningsTable(const std::string& path,
 {
 }
 
-Status MeaningsTable::validateDataSpecs(
-    const std::vector<DataSpecPtr>& dataSpecs) const
+Status MeaningsTable::validateColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
-  Status status = DynamicTable::validateDataSpecs(dataSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
   if (status != Status::Success) {
     return status;
   }
 
-  status = checkRequiredColumnSpec<VectorData::DataSpec>("value", dataSpecs);
+  status = checkRequiredColumnSpec<VectorData>("value", columnSpecs);
   if (status != Status::Success) {
     return status;
   }
 
-  return checkRequiredColumnSpec<VectorData::DataSpec>(
-      "meaning", dataSpecs, IO::BaseDataType(IO::BaseDataType::V_STR));
+  return checkRequiredColumnSpec<VectorData>(
+      "meaning", columnSpecs, IO::BaseDataType(IO::BaseDataType::V_STR));
 }
 
-std::vector<DynamicTable::DataSpecPtr> MeaningsTable::createDefaultDataSpecs(
+std::vector<DynamicTable::ColumnSpecPtr>
+MeaningsTable::createDefaultColumnSpecs(
     const AQNWB::IO::BaseDataType& valueDataType, const SizeType rowChunkSize)
 {
-  std::vector<DataSpecPtr> specs =
-      DynamicTable::createDefaultDataSpecs(rowChunkSize);
+  std::vector<ColumnSpecPtr> specs =
+      DynamicTable::createDefaultColumnSpecs(rowChunkSize);
 
   IO::ArrayDataSetConfig valueConfig(
       valueDataType, SizeArray {0}, SizeArray {rowChunkSize});
-  specs.push_back(std::make_shared<VectorData::DataSpec>(
+  specs.push_back(ColumnSpec<VectorData>::create(
       "value",
-      valueConfig,
-      "The value of a row in the referenced VectorData object."));
+      VectorData::Spec()
+          .withData(valueConfig)
+          .withDescription(
+              "The value of a row in the referenced VectorData object.")));
 
   IO::ArrayDataSetConfig meaningConfig(
       IO::BaseDataType::V_STR, SizeArray {0}, SizeArray {rowChunkSize});
-  specs.push_back(std::make_shared<VectorData::DataSpec>(
+  specs.push_back(ColumnSpec<VectorData>::create(
       "meaning",
-      meaningConfig,
-      "The meaning of the value in the referenced VectorData object."));
+      VectorData::Spec()
+          .withData(meaningConfig)
+          .withDescription("The meaning of the value in the referenced "
+                           "VectorData object.")));
 
   return specs;
 }
@@ -61,7 +66,7 @@ std::vector<DynamicTable::DataSpecPtr> MeaningsTable::createDefaultDataSpecs(
 Status MeaningsTable::initialize(const VectorData& targetVectorData,
                                  const AQNWB::IO::BaseDataType& valueDataType,
                                  const std::string& description,
-                                 const std::vector<DataSpecPtr>& columnSpecs)
+                                 const std::vector<ColumnSpecPtr>& columnSpecs)
 {
   Status initStatus = Status::Success;
 
@@ -73,9 +78,9 @@ Status MeaningsTable::initialize(const VectorData& targetVectorData,
     return Status::Failure;
   }
 
-  std::vector<DataSpecPtr> specsToUse = columnSpecs;
+  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
   if (specsToUse.empty()) {
-    specsToUse = createDefaultDataSpecs(valueDataType);
+    specsToUse = createDefaultColumnSpecs(valueDataType);
   }
 
   // Call parent initialize method. This initializes the DynamicTable and

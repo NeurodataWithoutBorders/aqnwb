@@ -1,6 +1,7 @@
 #pragma once
 
 #include <any>
+#include <iostream>
 #include <memory>
 
 #include "Types.hpp"
@@ -13,6 +14,10 @@ namespace AQNWB::NWB
 
 using CellValue = AQNWB::Types::CellValue;
 
+class ColumnSpecBase;
+template<typename DataT>
+class ColumnSpec;
+
 /**
  * @brief An abstract data type for a dataset.
  * @tparam DTYPE The data type of the data managed by Data
@@ -21,128 +26,64 @@ class Data : public RegisteredType
 {
 public:
   /**
-   * @brief Non-templated base class for runtime Data configuration.
+   * @brief Specification for initializing a Data object.
    *
-   * DynamicTable needs to store a heterogeneous list of specs for different
-   * Data subclasses (e.g., ElementIdentifiers, VectorData,
-   * TimestampVectorData). This non-templated base provides a common storage
-   * type while still allowing derived typed specs to implement concrete object
-   * creation.
-   *
-   * DataSpecBase is also a RegisteredTypeSpec, i.e., it provides the
-   * validate() hook of all specs.
+   * Dataset types follow the same Spec convention as group types (see
+   * RegisteredTypeSpec): each dataset type `T` has a nested `T::Spec` and
+   * `initialize(const T::Spec&)`. To use a dataset type as a column of a
+   * DynamicTable, see ColumnSpec.
    */
-  struct DataSpecBase
-      : public IO::ArrayDataSetConfig
-      , public RegisteredTypeSpec
+  struct Spec : public RegisteredTypeSpec
   {
-    /**
-     * @brief Construct the DataSpecBase.
-     * @param datasetName The dataset name relative to the owning
-     * table/container.
-     * @param dataConfig Dataset configuration for the object to create.
-     */
-    DataSpecBase(const std::string& datasetName,
-                 const IO::ArrayDataSetConfig& dataConfig)
-        : IO::ArrayDataSetConfig(dataConfig)
-        , name(datasetName)
-        , m_dataConfig(cloneConfig(dataConfig))
-    {
-    }
+    /// @brief Shared pointer to a dataset configuration (const)
+    using DataConfigPtr = std::shared_ptr<const IO::BaseArrayDataSetConfig>;
 
     /**
-     * @brief Get the dataset configuration of the object to create.
+     * @brief Configuration of the dataset including data type, shape, and
+     * chunking. May also be a LinkArrayDataSetConfig to link to an existing
+     * dataset. Required.
+     */
+    DEFINE_SPEC_FIELD(Spec, DataConfigPtr, data, withData, nullptr)
+
+    /**
+     * @brief Set the configuration of the dataset.
      *
-     * The configuration is a copy of the configuration passed to the
-     * constructor, including the settings of backend-specific subclasses
-     * (e.g., the filters of an IO::HDF5ArrayDataSetConfig), which the
-     * IO::ArrayDataSetConfig base of the spec does not store.
+     * Stores a copy of the given configuration via
+     * IO::BaseArrayDataSetConfig::clone, i.e., backend-specific settings (e.g.,
+     * the filters of an HDF5ArrayDataSetConfig) are preserved also if the
+     * configuration is passed via a base class reference.
      *
-     * @return The dataset configuration.
+     * @param config The configuration of the dataset, e.g., an
+     * IO::ArrayDataSetConfig or IO::LinkArrayDataSetConfig.
+     * @return Reference to this spec to allow chaining.
      */
-    const IO::ArrayDataSetConfig& getDataConfig() const
+    Spec& withData(const IO::BaseArrayDataSetConfig& config)
     {
-      return *m_dataConfig;
-    }
-
-    virtual ~DataSpecBase() override = default;
-
-    /**
-     * @brief Create the concrete Data object represented by this spec.
-     * @param path Full path of the dataset to create.
-     * @param io The IO object to associate with the created instance.
-     * @return The created concrete Data object.
-     */
-    virtual std::shared_ptr<Data> create(
-        const std::string& path, std::shared_ptr<IO::BaseIO> io) const = 0;
-
-    /**
-     * @brief Initialize the created concrete Data object from this spec.
-     * @param data The object to initialize.
-     * @return Status::Success if successful, otherwise Status::Failure.
-     */
-    virtual Status initialize(Data& data) const = 0;
-
-    /// @brief Dataset name relative to the owning table/container.
-    std::string name;
-
-  private:
-    /**
-     * @brief Copy a dataset configuration without slicing it.
-     * @param dataConfig The configuration to copy.
-     * @return The copy (as IO::ArrayDataSetConfig if clone is not supported).
-     */
-    static std::shared_ptr<const IO::ArrayDataSetConfig> cloneConfig(
-        const IO::ArrayDataSetConfig& dataConfig)
-    {
-      auto copy = std::dynamic_pointer_cast<const IO::ArrayDataSetConfig>(
-          std::shared_ptr<const IO::BaseArrayDataSetConfig>(
-              dataConfig.clone()));
-      if (copy == nullptr) {
-        copy = std::make_shared<IO::ArrayDataSetConfig>(dataConfig);
+      data = config.clone();
+      if (data == nullptr) {
+        std::cerr << "Data::Spec::withData: The configuration does not "
+                     "support clone()."
+                  << std::endl;
       }
-      return copy;
+      return *this;
     }
 
-    /// @brief Copy of the full dataset configuration (see getDataConfig).
-    std::shared_ptr<const IO::ArrayDataSetConfig> m_dataConfig;
+    /**
+     * @brief Validate the spec.
+     * @return Status::Success if the dataset configuration is set, otherwise
+     * Status::Failure.
+     */
+    Status validate() const override;
   };
 
-  /**
-   * @brief Typed runtime configuration for a concrete Data subclass.
-   *
-   * The template parameter DataT supplies the `create(path, io)` factory used
-   * to instantiate the correct concrete subclass from the stored runtime spec.
-   *
-   * @tparam DataT Concrete subclass of Data represented by this spec.
-   */
+  /// @brief Deprecated name of ColumnSpecBase.
+  using DataSpecBase [[deprecated("use AQNWB::NWB::ColumnSpecBase")]] =
+      ColumnSpecBase;
+
+  /// @brief Deprecated name of ColumnSpec.
   template<typename DataT>
-  struct DataSpec : public DataSpecBase
-  {
-    /**
-     * @brief Construct the typed DataSpec.
-     * @param datasetName The dataset name relative to the owning
-     * table/container.
-     * @param dataConfig Dataset configuration for the object to create.
-     */
-    DataSpec(const std::string& datasetName,
-             const IO::ArrayDataSetConfig& dataConfig)
-        : DataSpecBase(datasetName, dataConfig)
-    {
-    }
-
-    /**
-     * @brief Create the concrete Data object represented by this typed spec.
-     * @param path Full path of the dataset to create.
-     * @param io The IO object to associate with the created instance.
-     * @return The created concrete Data object.
-     */
-    std::shared_ptr<Data> create(const std::string& path,
-                                 std::shared_ptr<IO::BaseIO> io) const override
-    {
-      return DataT::create(path, io);
-    }
-  };
+  using DataSpec [[deprecated("use AQNWB::NWB::ColumnSpec")]] =
+      ColumnSpec<DataT>;
 
   // Register the Data class with the type registry
   REGISTER_SUBCLASS(Data, RegisteredType, "hdmf-common")
@@ -163,13 +104,25 @@ public:
   virtual ~Data() override {}
 
   /**
+   * @brief Initialize the dataset from a spec.
+   *
+   * Validates the spec and then creates the dataset (or link) and the common
+   * NWB attributes. Nothing is written if the spec is invalid.
+   *
+   * @param spec The specification of the dataset.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    *  @brief Initialize the dataset for the Data object
    *
-   *  This function creates a dataset using the provided configuration
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param dataConfig The configuration for the dataset
    * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("use initialize(const Data::Spec&)")]]
   Status initialize(const IO::BaseArrayDataSetConfig& dataConfig);
 
   /**

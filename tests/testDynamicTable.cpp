@@ -22,15 +22,15 @@ TEST_CASE("DynamicTable", "[table]")
     REQUIRE(registry.find("hdmf-common::DynamicTable") != registry.end());
   }
 
-  SECTION("test createDefaultDataSpecs")
+  SECTION("test createDefaultColumnSpecs")
   {
-    auto specs = NWB::DynamicTable::createDefaultDataSpecs(50);
+    auto specs = NWB::DynamicTable::createDefaultColumnSpecs(50);
     REQUIRE(specs.size() == 1);
     REQUIRE(specs[0]->name == "id");
-    REQUIRE(specs[0]->getType() == IO::BaseDataType::I32);
-    REQUIRE(specs[0]->getChunking() == SizeArray {50});
+    REQUIRE(specs[0]->getDataConfig()->getType() == IO::BaseDataType::I32);
+    REQUIRE(specs[0]->getDataConfig()->getChunking() == SizeArray {50});
     auto idSpec =
-        std::dynamic_pointer_cast<NWB::Data::DataSpec<NWB::ElementIdentifiers>>(
+        std::dynamic_pointer_cast<NWB::ColumnSpec<NWB::ElementIdentifiers>>(
             specs[0]);
     REQUIRE(idSpec != nullptr);
   }
@@ -54,9 +54,18 @@ TEST_CASE("DynamicTable", "[table]")
     auto col1 = NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
     auto col2 = NWB::VectorData::create(mergePaths(tablePath, "col2"), io);
     auto col3 = NWB::VectorData::create(mergePaths(tablePath, "col3"), io);
-    REQUIRE(col1->initialize(emptyConfig, "Column 1") == Status::Success);
-    REQUIRE(col2->initialize(emptyConfig, "Column 2") == Status::Success);
-    REQUIRE(col3->initialize(emptyConfig, "Column 3") == Status::Success);
+    REQUIRE(col1->initialize(NWB::VectorData::Spec()
+                                 .withData(emptyConfig)
+                                 .withDescription("Column 1"))
+            == Status::Success);
+    REQUIRE(col2->initialize(NWB::VectorData::Spec()
+                                 .withData(emptyConfig)
+                                 .withDescription("Column 2"))
+            == Status::Success);
+    REQUIRE(col3->initialize(NWB::VectorData::Spec()
+                                 .withData(emptyConfig)
+                                 .withDescription("Column 3"))
+            == Status::Success);
     REQUIRE(table->addColumn(col1) == Status::Success);
     REQUIRE(table->addColumn(col2) == Status::Success);
     REQUIRE(table->addColumn(col3) == Status::Success);
@@ -84,23 +93,25 @@ TEST_CASE("DynamicTable", "[table]")
     io->close();
   }
 
-  SECTION("test addColumn with DataSpecPtr")
+  SECTION("test addColumn with ColumnSpecPtr")
   {
     std::string path = getTestFilePath("testDynamicTableAddColumnDataSpec.h5");
     std::shared_ptr<BaseIO> io = createIO("HDF5", path);
     io->open();
 
     auto table = NWB::DynamicTable::create(tablePath, io);
-    Status status = table->initialize("Table with DataSpec column");
+    Status status = table->initialize("Table with a column spec");
     REQUIRE(status == Status::Success);
 
-    // Create a DataSpec for a new column
-    auto colSpec = NWB::VectorData::createDataSpec(
+    // Create a column spec for a new column
+    auto colSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "col_spec",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "Column added via DataSpec");
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("Column added via a column spec"));
 
-    // Add the column using the DataSpecPtr overload
+    // Add the column using the ColumnSpecPtr overload
     status = table->addColumn(colSpec);
     REQUIRE(status == Status::Success);
 
@@ -148,7 +159,8 @@ TEST_CASE("DynamicTable", "[table]")
     SizeArray chunking = {values.size()};
     IO::ArrayDataSetConfig config(BaseDataType::V_STR, dataShape, chunking);
     auto vectorData = NWB::VectorData::create(tablePath + "/col1", io);
-    vectorData->initialize(config, "Column 1");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription("Column 1"));
     status = table->addColumn(vectorData, values);
     REQUIRE(status == Status::Success);
 
@@ -198,7 +210,8 @@ TEST_CASE("DynamicTable", "[table]")
       std::string columnPath = mergePaths(tablePath, "col1");
       IO::ArrayDataSetConfig config(BaseDataType::V_STR, dataShape, chunking);
       auto vectorData = NWB::VectorData::create(columnPath, io);
-      vectorData->initialize(config, "Column 1");
+      vectorData->initialize(
+          NWB::VectorData::Spec().withData(config).withDescription("Column 1"));
       status = table->addColumn(vectorData, values);
       REQUIRE(status == Status::Success);
 
@@ -224,7 +237,8 @@ TEST_CASE("DynamicTable", "[table]")
       IO::ArrayDataSetConfig config(
           BaseDataType::V_STR, newDataShape, newChunking);
       auto newVectorData = NWB::VectorData::create(columnPath2, io);
-      newVectorData->initialize(config, "Column 2");
+      newVectorData->initialize(
+          NWB::VectorData::Spec().withData(config).withDescription("Column 2"));
       Status status = table->addColumn(newVectorData, newValues);
       REQUIRE(status == Status::Success);
 
@@ -264,8 +278,14 @@ TEST_CASE("DynamicTable", "[table]")
     IO::ArrayDataSetConfig emptyConfig(BaseDataType::V_STR, {0}, {2});
     auto col1 = NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
     auto col2 = NWB::VectorData::create(mergePaths(tablePath, "col2"), io);
-    REQUIRE(col1->initialize(emptyConfig, "Column 1") == Status::Success);
-    REQUIRE(col2->initialize(emptyConfig, "Column 2") == Status::Success);
+    REQUIRE(col1->initialize(NWB::VectorData::Spec()
+                                 .withData(emptyConfig)
+                                 .withDescription("Column 1"))
+            == Status::Success);
+    REQUIRE(col2->initialize(NWB::VectorData::Spec()
+                                 .withData(emptyConfig)
+                                 .withDescription("Column 2"))
+            == Status::Success);
     REQUIRE(table->addColumn(col1) == Status::Success);
     REQUIRE(table->addColumn(col2) == Status::Success);
 
@@ -291,34 +311,43 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // 1. Valid id spec
-    std::vector<NWB::DynamicTable::DataSpecPtr> validSpecs = {
-        NWB::ElementIdentifiers::createDataSpec(
-            "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))};
-    REQUIRE(table->validateDataSpecs(validSpecs) == Status::Success);
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> validSpecs = {
+        NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+            "id",
+            NWB::ElementIdentifiers::Spec().withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})))};
+    REQUIRE(table->validateColumnSpecs(validSpecs) == Status::Success);
 
-    // 2. Invalid id specs: wrong DataSpec type, shape, and data type.
-    std::vector<NWB::DynamicTable::DataSpecPtr> missingIdSpecs = {
-        NWB::VectorData::createDataSpec(
+    // 2. Invalid id specs: wrong column type, shape, and data type.
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> missingIdSpecs = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
             "col1",
-            IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-            "column 1")};
-    std::vector<NWB::DynamicTable::DataSpecPtr> wrongIdSpecType = {
-        NWB::VectorData::createDataSpec(
+            NWB::VectorData::Spec()
+                .withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+                .withDescription("column 1"))};
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> wrongIdSpecType = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
             "id",
-            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-            "id")};
-    std::vector<NWB::DynamicTable::DataSpecPtr> wrongIdShape = {
-        NWB::ElementIdentifiers::createDataSpec(
+            NWB::VectorData::Spec()
+                .withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+                .withDescription("id"))};
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> wrongIdShape = {
+        NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
             "id",
-            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0, 1}, {1, 1}))};
-    std::vector<NWB::DynamicTable::DataSpecPtr> wrongIdDataType = {
-        NWB::ElementIdentifiers::createDataSpec(
-            "id", IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))};
+            NWB::ElementIdentifiers::Spec().withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::I32, {0, 1}, {1, 1})))};
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> wrongIdDataType = {
+        NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+            "id",
+            NWB::ElementIdentifiers::Spec().withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10})))};
 
-    REQUIRE(table->validateDataSpecs(missingIdSpecs) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongIdSpecType) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongIdShape) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongIdDataType) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(missingIdSpecs) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongIdSpecType) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongIdShape) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongIdDataType) == Status::Failure);
 
     REQUIRE_THROWS_AS(table->initialize("Test Table", wrongIdSpecType),
                       std::invalid_argument);
@@ -358,7 +387,10 @@ TEST_CASE("DynamicTable", "[table]")
           mergePaths(tablePath, "timestamp"), io);
       REQUIRE(timestampColumn != nullptr);
       status = timestampColumn->initialize(
-          eventConfig, "Timestamp column for event table", 0.001f);
+          NWB::TimestampVectorData::Spec()
+              .withData(eventConfig)
+              .withDescription("Timestamp column for event table")
+              .withResolution(0.001f));
       REQUIRE(status == Status::Success);
       status = timestampColumn->recordData()->writeDataBlock(
           dataShape, positionOffset, BaseDataType::F32, timestamps.data());
@@ -368,7 +400,10 @@ TEST_CASE("DynamicTable", "[table]")
           mergePaths(tablePath, "duration"), io);
       REQUIRE(durationColumn != nullptr);
       status = durationColumn->initialize(
-          eventConfig, "Duration column for event table", 0.001f);
+          NWB::DurationVectorData::Spec()
+              .withData(eventConfig)
+              .withDescription("Duration column for event table")
+              .withResolution(0.001f));
       REQUIRE(status == Status::Success);
       status = durationColumn->recordData()->writeDataBlock(
           dataShape, positionOffset, BaseDataType::F32, durations.data());
@@ -449,7 +484,9 @@ TEST_CASE("DynamicTable", "[table]")
     IO::ArrayDataSetConfig strConfig(BaseDataType::V_STR, dataShape, chunking);
     std::string columnPath = mergePaths(tablePath, "col1");
     auto vectorData = NWB::VectorData::create(columnPath, io);
-    vectorData->initialize(strConfig, "Column 1");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(strConfig).withDescription(
+            "Column 1"));
     status = table->addColumn(vectorData, values);
     REQUIRE(status == Status::Success);
 
@@ -561,13 +598,17 @@ TEST_CASE("DynamicTable", "[table]")
     REQUIRE(table->getNumberOfRows() == 0);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
 
     Status status = table->initialize("Table with rows", specs);
     REQUIRE(status == Status::Success);
@@ -617,13 +658,17 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
 
     Status status = table->initialize("Table with explicit IDs", specs);
     REQUIRE(status == Status::Success);
@@ -665,17 +710,22 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
-    specs.push_back(NWB::VectorData::createDataSpec(
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_f32",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-        "Float column"));
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("Float column")));
 
     Status status = table->initialize("Table with rows", specs);
     REQUIRE(status == Status::Success);
@@ -762,7 +812,8 @@ TEST_CASE("DynamicTable", "[table]")
     SizeArray chunking = {10};  // chunked to allow append
     IO::ArrayDataSetConfig config(BaseDataType::V_STR, SizeArray {0}, chunking);
     auto col1 = NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
-    col1->initialize(config, "Column 1");
+    col1->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription("Column 1"));
     status = table->addColumn(col1, initialValues);
     REQUIRE(status == Status::Success);
 
@@ -803,7 +854,8 @@ TEST_CASE("DynamicTable", "[table]")
     SizeArray chunking = {10};
     IO::ArrayDataSetConfig config(BaseDataType::F32, SizeArray {0}, chunking);
     auto col1 = NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
-    col1->initialize(config, "Float column");
+    col1->initialize(NWB::VectorData::Spec().withData(config).withDescription(
+        "Float column"));
     status = table->addColumn(col1);
     REQUIRE(status == Status::Success);
 
@@ -866,13 +918,17 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
 
     Status status = table->initialize("Table with ragged array", specs);
     REQUIRE(status == Status::Success);
@@ -881,8 +937,9 @@ TEST_CASE("DynamicTable", "[table]")
     auto targetCol =
         NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
     targetCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "Target data for ragged array");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("Target data for ragged array"));
     status = table->addColumn(targetCol);
     REQUIRE(status == Status::Success);
     REQUIRE(table->readColNames()->values().data
@@ -892,9 +949,10 @@ TEST_CASE("DynamicTable", "[table]")
     auto indexCol = NWB::VectorIndex::create(
         mergePaths(tablePath, "ragged_data_index"), io);
     indexCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}),
-        "Index for ragged array",
-        targetCol->getPath());
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}))
+            .withDescription("Index for ragged array")
+            .withTargetPath(targetCol->getPath()));
     status = table->addColumn(indexCol);
     REQUIRE(status == Status::Success);
     REQUIRE(table->readColNames()->values().data
@@ -982,13 +1040,17 @@ TEST_CASE("DynamicTable", "[table]")
       auto table = NWB::DynamicTable::create(tablePath, io);
 
       // Configure schema
-      std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-      specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-          "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-      specs.push_back(NWB::VectorData::createDataSpec(
+      std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+      specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+          "id",
+          NWB::ElementIdentifiers::Spec().withData(
+              IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+      specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
           "col_str",
-          IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-          "String column"));
+          NWB::VectorData::Spec()
+              .withData(
+                  IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+              .withDescription("String column")));
 
       Status status = table->initialize("Table with ragged array", specs);
       REQUIRE(status == Status::Success);
@@ -997,17 +1059,21 @@ TEST_CASE("DynamicTable", "[table]")
       auto targetCol =
           NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
       targetCol->initialize(
-          IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-          "Target data for ragged array");
+          NWB::VectorData::Spec()
+              .withData(
+                  IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+              .withDescription("Target data for ragged array"));
       status = table->addColumn(targetCol);
       REQUIRE(status == Status::Success);
 
       // Add VectorIndex column
       auto indexCol = NWB::VectorIndex::create(
           mergePaths(tablePath, "ragged_data_index"), io);
-      indexCol->initialize(IO::ArrayDataSetConfig(indexType, {0}, {10}),
-                           "Index for ragged array",
-                           targetCol->getPath());
+      indexCol->initialize(
+          NWB::VectorIndex::Spec()
+              .withData(IO::ArrayDataSetConfig(indexType, {0}, {10}))
+              .withDescription("Index for ragged array")
+              .withTargetPath(targetCol->getPath()));
       status = table->addColumn(indexCol);
       REQUIRE(status == Status::Success);
 
@@ -1050,17 +1116,19 @@ TEST_CASE("DynamicTable", "[table]")
 
       auto targetCol =
           NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
-      targetCol->initialize(
-          IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-          "Target data");
+      targetCol->initialize(NWB::VectorData::Spec()
+                                .withData(IO::ArrayDataSetConfig(
+                                    IO::BaseDataType::I32, {0}, {10}))
+                                .withDescription("Target data"));
 
       auto indexCol = NWB::VectorIndex::create(
           mergePaths(tablePath, "ragged_data_index"), io);
-      REQUIRE_THROWS_AS(
-          indexCol->initialize(IO::ArrayDataSetConfig(badIndexType, {0}, {10}),
-                               "Index",
-                               targetCol->getPath()),
-          std::invalid_argument);
+      REQUIRE(indexCol->initialize(
+                  NWB::VectorIndex::Spec()
+                      .withData(IO::ArrayDataSetConfig(badIndexType, {0}, {10}))
+                      .withDescription("Index")
+                      .withTargetPath(targetCol->getPath()))
+              == Status::Failure);
       io->close();
     };
 
@@ -1077,17 +1145,22 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
-    specs.push_back(NWB::VectorData::createDataSpec(
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_f32",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-        "Float column"));
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("Float column")));
 
     Status status = table->initialize("Table with rows", specs);
     REQUIRE(status == Status::Success);
@@ -1096,8 +1169,9 @@ TEST_CASE("DynamicTable", "[table]")
     auto targetCol =
         NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
     targetCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "Target data for ragged array");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("Target data for ragged array"));
     status = table->addColumn(targetCol);
     REQUIRE(status == Status::Success);
 
@@ -1105,9 +1179,10 @@ TEST_CASE("DynamicTable", "[table]")
     auto indexCol = NWB::VectorIndex::create(
         mergePaths(tablePath, "ragged_data_index"), io);
     indexCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}),
-        "Index for ragged array",
-        targetCol->getPath());
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}))
+            .withDescription("Index for ragged array")
+            .withTargetPath(targetCol->getPath()));
     status = table->addColumn(indexCol);
     REQUIRE(status == Status::Success);
 
@@ -1226,17 +1301,22 @@ TEST_CASE("DynamicTable", "[table]")
     auto table = NWB::DynamicTable::create(tablePath, io);
 
     // Configure schema
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
-    specs.push_back(NWB::VectorData::createDataSpec(
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_f32",
-        IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}),
-        "Float column"));
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("Float column")));
 
     Status status = table->initialize("Table for toString test", specs);
     REQUIRE(status == Status::Success);
@@ -1245,8 +1325,9 @@ TEST_CASE("DynamicTable", "[table]")
     auto targetCol =
         NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
     targetCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "Target data for ragged array");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("Target data for ragged array"));
     status = table->addColumn(targetCol);
     REQUIRE(status == Status::Success);
 
@@ -1254,9 +1335,10 @@ TEST_CASE("DynamicTable", "[table]")
     auto indexCol = NWB::VectorIndex::create(
         mergePaths(tablePath, "ragged_data_index"), io);
     indexCol->initialize(
-        IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}),
-        "Index for ragged array",
-        targetCol->getPath());
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}))
+            .withDescription("Index for ragged array")
+            .withTargetPath(targetCol->getPath()));
     status = table->addColumn(indexCol);
     REQUIRE(status == Status::Success);
 
@@ -1309,13 +1391,17 @@ TEST_CASE("DynamicTable", "[table]")
 
     auto table = NWB::DynamicTable::create(tablePath, io);
 
-    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
-    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
-        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
-    specs.push_back(NWB::VectorData::createDataSpec(
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> specs;
+    specs.push_back(NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "id",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))));
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "col_str",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
-        "String column"));
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}))
+            .withDescription("String column")));
 
     Status status = table->initialize("Table for edge cases", specs);
     REQUIRE(status == Status::Success);
@@ -1370,7 +1456,9 @@ TEST_CASE("DynamicTable", "[table]")
     IO::ArrayDataSetConfig strConfig(BaseDataType::V_STR, dataShape, chunking);
     std::string columnPath = mergePaths(tablePath, "col1");
     auto vectorData = NWB::VectorData::create(columnPath, io);
-    vectorData->initialize(strConfig, "Column 1");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(strConfig).withDescription(
+            "Column 1"));
     status = table->addColumn(vectorData, values);
     REQUIRE(status == Status::Success);
 

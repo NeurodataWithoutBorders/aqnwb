@@ -18,44 +18,54 @@ TimeIntervals::TimeIntervals(const std::string& path,
 
 // TODO add addTimeseries parameter to also support construction of the
 // timeseries and timeseries_index columns
-std::vector<DynamicTable::DataSpecPtr> TimeIntervals::createDefaultDataSpecs(
-    const std::string& timeIntervalsPath,
-    const SizeType rowChunkSize,
-    const bool addTagsColumn)
+std::vector<DynamicTable::ColumnSpecPtr>
+TimeIntervals::createDefaultColumnSpecs(const std::string& timeIntervalsPath,
+                                        const SizeType rowChunkSize,
+                                        const bool addTagsColumn)
 {
-  std::vector<DataSpecPtr> specs =
-      DynamicTable::createDefaultDataSpecs(rowChunkSize);
+  std::vector<ColumnSpecPtr> specs =
+      DynamicTable::createDefaultColumnSpecs(rowChunkSize);
 
   // Add the required start_time column
   IO::ArrayDataSetConfig startTimeConfig(
       IO::BaseDataType::T_F32, SizeArray {0}, SizeArray {rowChunkSize});
-  specs.push_back(std::make_shared<VectorData::DataSpec>(
-      "start_time", startTimeConfig, "Start time of epoch, in seconds"));
+  specs.push_back(ColumnSpec<VectorData>::create(
+      "start_time",
+      VectorData::Spec()
+          .withData(startTimeConfig)
+          .withDescription("Start time of epoch, in seconds")));
 
   // Add the required stop_time column
   IO::ArrayDataSetConfig stopTimeConfig(
       IO::BaseDataType::T_F32, SizeArray {0}, SizeArray {rowChunkSize});
-  specs.push_back(std::make_shared<VectorData::DataSpec>(
-      "stop_time", stopTimeConfig, "Stop time of epoch, in seconds"));
+  specs.push_back(ColumnSpec<VectorData>::create(
+      "stop_time",
+      VectorData::Spec()
+          .withData(stopTimeConfig)
+          .withDescription("Stop time of epoch, in seconds")));
 
   // add the tags and tags_index columns if requested
   if (addTagsColumn) {
     // add the tags column spec
     IO::ArrayDataSetConfig tagsConfig(
         IO::BaseDataType::V_STR, SizeArray {0}, SizeArray {rowChunkSize});
-    specs.push_back(std::make_shared<VectorData::DataSpec>(
+    specs.push_back(ColumnSpec<VectorData>::create(
         "tags",
-        tagsConfig,
-        "User-defined tags that identify or categorize events"));
+        VectorData::Spec()
+            .withData(tagsConfig)
+            .withDescription(
+                "User-defined tags that identify or categorize events")));
 
     // add the tags_index column
     IO::ArrayDataSetConfig tagsIndexConfig(
         IO::BaseDataType::T_U32, SizeArray {0}, SizeArray {rowChunkSize});
-    specs.push_back(std::make_shared<VectorIndex::DataSpec>(
+    specs.push_back(ColumnSpec<VectorIndex>::create(
         "tags_index",
-        tagsIndexConfig,
-        "Index for user-defined tags that identify or categorize events",
-        AQNWB::mergePaths(timeIntervalsPath, "tags")));
+        VectorIndex::Spec()
+            .withData(tagsIndexConfig)
+            .withDescription("Index for user-defined tags that identify or "
+                             "categorize events")
+            .withTargetPath(AQNWB::mergePaths(timeIntervalsPath, "tags"))));
   }
 
   // TODO add the timeseries and timeseries_index columns
@@ -68,10 +78,10 @@ std::vector<DynamicTable::DataSpecPtr> TimeIntervals::createDefaultDataSpecs(
   return specs;
 }
 
-Status TimeIntervals::validateDataSpecs(
-    const std::vector<DataSpecPtr>& dataSpecs) const
+Status TimeIntervals::validateColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
-  Status status = DynamicTable::validateDataSpecs(dataSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
   if (status != Status::Success) {
     return status;
   }
@@ -79,23 +89,23 @@ Status TimeIntervals::validateDataSpecs(
   // dtype `float` in the schema: allow float32 and float64
   const std::vector<IO::BaseDataType> timeDataTypes = {IO::BaseDataType::F32,
                                                        IO::BaseDataType::F64};
-  status = checkRequiredColumnSpec<VectorData::DataSpec>(
-      "start_time", dataSpecs, timeDataTypes);
+  status = checkRequiredColumnSpec<VectorData>(
+      "start_time", columnSpecs, timeDataTypes);
   if (status != Status::Success) {
     return status;
   }
 
-  return checkRequiredColumnSpec<VectorData::DataSpec>(
-      "stop_time", dataSpecs, timeDataTypes);
+  return checkRequiredColumnSpec<VectorData>(
+      "stop_time", columnSpecs, timeDataTypes);
 }
 
 // Initialize the object
 Status TimeIntervals::initialize(const std::string& description,
-                                 const std::vector<DataSpecPtr>& columnSpecs)
+                                 const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  std::vector<DataSpecPtr> specsToUse = columnSpecs;
+  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
   if (specsToUse.empty()) {
-    specsToUse = createDefaultDataSpecs(this->getPath());
+    specsToUse = createDefaultColumnSpecs(this->getPath());
   }
 
   // Retrieve the IO object
@@ -119,7 +129,7 @@ Status TimeIntervals::initialize(const std::string& description,
   }
 
   // create group. This configures the "start_time" and "stop_time" columns
-  // (among others) via the DataSpec mechanism, creating and registering the
+  // (among others) via the column specs, creating and registering the
   // corresponding VectorData recording objects exactly once.
   Status dtStatus = DynamicTable::initialize(description, specsToUse);
 

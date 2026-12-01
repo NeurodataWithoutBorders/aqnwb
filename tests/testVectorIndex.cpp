@@ -34,20 +34,24 @@ TEST_CASE("VectorIndex", "[table]")
 
       auto target = NWB::VectorData::create(targetPath, io);
       REQUIRE(target != nullptr);
-      REQUIRE(target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32,
-                                                        {targetValues.size()},
-                                                        {targetValues.size()}),
-                                 targetDescription)
+      REQUIRE(target->initialize(
+                  NWB::VectorData::Spec()
+                      .withData(IO::ArrayDataSetConfig(BaseDataType::I32,
+                                                       {targetValues.size()},
+                                                       {targetValues.size()}))
+                      .withDescription(targetDescription))
               == Status::Success);
 
       auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
       REQUIRE(vectorIndex != nullptr);
-      REQUIRE(vectorIndex->initialize(
-                  IO::ArrayDataSetConfig(
-                      BaseDataType::U32, {indices.size()}, {indices.size()}),
-                  indexDescription,
-                  targetPath)
-              == Status::Success);
+      REQUIRE(
+          vectorIndex->initialize(
+              NWB::VectorIndex::Spec()
+                  .withData(IO::ArrayDataSetConfig(
+                      BaseDataType::U32, {indices.size()}, {indices.size()}))
+                  .withDescription(indexDescription)
+                  .withTargetPath(targetPath))
+          == Status::Success);
 
       auto targetRecorder = target->recordData();
       auto indexRecorder = vectorIndex->recordData();
@@ -101,17 +105,22 @@ TEST_CASE("VectorIndex", "[table]")
     auto vectorIndex = NWB::VectorIndex::create("/index", io);
     REQUIRE(vectorIndex != nullptr);
 
-    REQUIRE_THROWS_AS(vectorIndex->initialize(
-                          IO::ArrayDataSetConfig(BaseDataType::I32, {3}, {3}),
-                          "Invalid index type",
-                          "/target"),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        vectorIndex->initialize(
-            IO::ArrayDataSetConfig(BaseDataType::U32, {2, 2}, {2, 2}),
-            "Invalid index dimensions",
-            "/target"),
-        std::invalid_argument);
+    // Invalid data types and shapes fail without writing anything
+    auto invalidType =
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {3}, {3}))
+            .withDescription("Invalid index type")
+            .withTargetPath("/target");
+    REQUIRE(invalidType.validate() == Status::Failure);
+    REQUIRE(vectorIndex->initialize(invalidType) == Status::Failure);
+    auto invalidShape =
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {2, 2}, {2, 2}))
+            .withDescription("Invalid index dimensions")
+            .withTargetPath("/target");
+    REQUIRE(invalidShape.validate() == Status::Failure);
+    REQUIRE(vectorIndex->initialize(invalidShape) == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/index"));
 
     io->close();
   }
@@ -126,14 +135,17 @@ TEST_CASE("VectorIndex", "[table]")
     const std::string indexPath = targetPath + "_index";
 
     auto target = NWB::VectorData::create(targetPath, io);
-    target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                       "Target");
+    target->initialize(
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+            .withDescription("Target"));
 
     auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
     vectorIndex->initialize(
-        IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-        "Index",
-        targetPath);
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+            .withDescription("Index")
+            .withTargetPath(targetPath));
 
     std::vector<int> vec1 = {1, 2};
     std::vector<int> vec2 = {3, 4, 5};
@@ -163,29 +175,32 @@ TEST_CASE("VectorIndex", "[table]")
     io->close();
   }
 
-  SECTION("DataSpec initialization")
+  SECTION("column spec initialization")
   {
     const std::string path = getTestFilePath("testVectorIndexDataSpec.h5");
     std::shared_ptr<BaseIO> io = createIO("HDF5", path);
     io->open();
 
     auto target = NWB::VectorData::create("/target", io);
-    target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                       "Target");
+    target->initialize(
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+            .withDescription("Target"));
 
     auto vectorIndex = NWB::VectorIndex::create("/index", io);
-    NWB::VectorIndex::DataSpec spec(
+    auto spec = NWB::ColumnSpec<NWB::VectorIndex>::create(
         "index",
-        IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-        "Index desc",
-        "/target");
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+            .withDescription("Index desc")
+            .withTargetPath("/target"));
 
-    REQUIRE(spec.initialize(*vectorIndex) == Status::Success);
+    REQUIRE(spec->initializeObject(*vectorIndex) == Status::Success);
     REQUIRE(vectorIndex->readDescription()->values().data[0] == "Index desc");
 
     // Test failure with wrong type
     auto wrongData = NWB::VectorData::create("/wrong", io);
-    REQUIRE(spec.initialize(*wrongData) == Status::Failure);
+    REQUIRE(spec->initializeObject(*wrongData) == Status::Failure);
 
     io->close();
   }
@@ -200,13 +215,16 @@ TEST_CASE("VectorIndex", "[table]")
       std::shared_ptr<BaseIO> io = createIO("HDF5", path);
       io->open();
       auto target = NWB::VectorData::create(targetPath, io);
-      target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                         "Target");
+      target->initialize(
+          NWB::VectorData::Spec()
+              .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+              .withDescription("Target"));
       auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
       Status status = vectorIndex->initialize(
-          IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-          "Index",
-          targetPath);
+          NWB::VectorIndex::Spec()
+              .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+              .withDescription("Index")
+              .withTargetPath(targetPath));
       REQUIRE(status == Status::Success);
       io->close();
     }
@@ -241,14 +259,17 @@ TEST_CASE("VectorIndex", "[table]")
     io->open();
 
     auto target = NWB::VectorData::create(targetPath, io);
-    target->initialize(IO::ArrayDataSetConfig(BaseDataType::F32, {0}, {10}),
-                       "Target");
+    target->initialize(
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::F32, {0}, {10}))
+            .withDescription("Target"));
 
     auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
     vectorIndex->initialize(
-        IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-        "Index",
-        targetPath);
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+            .withDescription("Index")
+            .withTargetPath(targetPath));
 
     std::vector<float> vec1 = {1.0f, 2.0f};
     std::vector<float> vec2 = {};  // Empty vector
@@ -294,17 +315,19 @@ TEST_CASE("VectorIndex", "[table]")
     io->open();
 
     auto target = NWB::VectorData::create(targetPath, io);
-    REQUIRE(
-        target->initialize(IO::ArrayDataSetConfig(
-                               BaseDataType(BaseDataType::V_STR), {0}, {10}),
-                           "Target")
-        == Status::Success);
+    REQUIRE(target->initialize(
+                NWB::VectorData::Spec()
+                    .withData(IO::ArrayDataSetConfig(
+                        BaseDataType(BaseDataType::V_STR), {0}, {10}))
+                    .withDescription("Target"))
+            == Status::Success);
 
     auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
-    REQUIRE(vectorIndex->initialize(
-                IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-                "Index",
-                targetPath)
+    REQUIRE(vectorIndex->initialize(NWB::VectorIndex::Spec()
+                                        .withData(IO::ArrayDataSetConfig(
+                                            BaseDataType::U32, {0}, {10}))
+                                        .withDescription("Index")
+                                        .withTargetPath(targetPath))
             == Status::Success);
 
     size_t elementsAppended = 0;
@@ -346,14 +369,17 @@ TEST_CASE("VectorIndex", "[table]")
         io->open();
 
         auto target = NWB::VectorData::create(targetPath, io);
-        target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                           "Target");
+        target->initialize(
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+                .withDescription("Target"));
 
         auto vectorIndex = NWB::VectorIndex::create(indexPath, io);
         vectorIndex->initialize(
-            IO::ArrayDataSetConfig(BaseDataType(type), {0}, {10}),
-            "Index",
-            targetPath);
+            NWB::VectorIndex::Spec()
+                .withData(IO::ArrayDataSetConfig(BaseDataType(type), {0}, {10}))
+                .withDescription("Index")
+                .withTargetPath(targetPath));
 
         size_t elementsAppended = 0;
         REQUIRE(vectorIndex->appendData(vec1, elementsAppended)
@@ -453,10 +479,11 @@ TEST_CASE("VectorIndex", "[table]")
     io->open(AQNWB::IO::FileMode::ReadOnly);
 
     auto vectorIndex = NWB::VectorIndex::create("/index", io);
-    REQUIRE(vectorIndex->initialize(
-                IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-                "Index",
-                "/target")
+    REQUIRE(vectorIndex->initialize(NWB::VectorIndex::Spec()
+                                        .withData(IO::ArrayDataSetConfig(
+                                            BaseDataType::U32, {0}, {10}))
+                                        .withDescription("Index")
+                                        .withTargetPath("/target"))
             == Status::Failure);
 
     io->close();
@@ -469,13 +496,16 @@ TEST_CASE("VectorIndex", "[table]")
     io->open();
 
     auto target = NWB::VectorData::create("/target", io);
-    target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                       "Target");
+    target->initialize(
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+            .withDescription("Target"));
     auto vectorIndex = NWB::VectorIndex::create("/index", io);
     vectorIndex->initialize(
-        IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-        "Index",
-        "/target");
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+            .withDescription("Index")
+            .withTargetPath("/target"));
 
     // Append 2 elements to target
     std::vector<int> vec = {1, 2};
@@ -503,14 +533,17 @@ TEST_CASE("VectorIndex", "[table]")
     io->open();
 
     auto target = NWB::VectorData::create("/target", io);
-    target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
-                       "Target");
+    target->initialize(
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+            .withDescription("Target"));
 
     auto vectorIndex = NWB::VectorIndex::create("/index", io);
     vectorIndex->initialize(
-        IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}),
-        "Index",
-        "/target");
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::U32, {0}, {10}))
+            .withDescription("Index")
+            .withTargetPath("/target"));
 
     // Manually write invalid index data (decreasing indices)
     {

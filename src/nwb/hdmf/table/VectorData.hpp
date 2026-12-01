@@ -10,6 +10,7 @@
 #include "Utils.hpp"
 #include "io/ReadIO.hpp"
 #include "nwb/hdmf/base/Data.hpp"
+#include "nwb/hdmf/table/ColumnSpec.hpp"
 #include "spec/hdmf_common.hpp"
 
 namespace AQNWB::NWB
@@ -24,21 +25,23 @@ class VectorData : public Data
 {
 public:
   /**
-   * @brief Runtime configuration for creating and initializing a VectorData
-   * column.
+   * @brief Specification for initializing a VectorData.
+   *
+   * To use a VectorData as a DynamicTable column, see ColumnSpec, e.g.,
+   * `ColumnSpec<VectorData>::create("name", VectorData::Spec()...)`.
    */
-  struct DataSpec : public Data::DataSpec<VectorData>
+  struct Spec : public Data::Spec
   {
-    DataSpec(const std::string& datasetName,
-             const IO::ArrayDataSetConfig& dataConfig,
-             const std::string& columnDescription);
+    /// @brief Description of what these vectors represent. Required.
+    DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")
 
-    virtual ~DataSpec() override = default;
-
-    std::string description;
-
-    Status initialize(Data& data) const override;
+    // Setters inherited from Data::Spec
+    INHERIT_SPEC_SETTER(Spec, Data::Spec, data, withData)
   };
+
+  /// @brief Deprecated name of the spec of a VectorData column.
+  using DataSpec [[deprecated("use ColumnSpec<VectorData>")]] =
+      ColumnSpec<VectorData>;
 
   REGISTER_SUBCLASS(VectorData, Data, AQNWB::SPEC::HDMF_COMMON::namespaceName)
 
@@ -74,28 +77,42 @@ public:
       const std::vector<std::string>& references);
 
   /**
-   * @brief Create a ColumnSpec for configuring this type as a DynamicTable
-   * column.
+   * @brief Create the spec of a VectorData column.
+   *
+   * @deprecated Use ColumnSpec<VectorData>::create instead.
    *
    * @param name The column name.
    * @param dataConfig Dataset configuration for the column.
    * @param description The column description attribute.
-   * @return Shared pointer to the ColumnSpec for this column type.
+   * @return The spec of the column.
    */
-  static std::shared_ptr<DataSpec> createDataSpec(
+  [[deprecated("use ColumnSpec<VectorData>::create")]]
+  static std::shared_ptr<ColumnSpec<VectorData>> createDataSpec(
       const std::string& name,
       const IO::ArrayDataSetConfig& dataConfig,
       const std::string& description);
 
   /**
+   * @brief Initialize the VectorData from a spec.
+   *
+   * Creates the dataset (or link) and the description attribute. Nothing is
+   * written if the spec is invalid.
+   *
+   * @param spec The specification of the VectorData.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    *  @brief Initialize the dataset for the VectorData object
    *
-   *  This function creates a dataset using the provided configuration
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param dataConfig The configuration for the dataset
    * @param description The description of the VectorData
    * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("use initialize(const VectorData::Spec&)")]]
   Status initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                     const std::string& description);
 

@@ -36,7 +36,9 @@ TEST_CASE("RegisterType Templated Example", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(dataConfig, description);
+    columnVectorData->initialize(NWB::VectorData::Spec()
+                                     .withData(dataConfig)
+                                     .withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
