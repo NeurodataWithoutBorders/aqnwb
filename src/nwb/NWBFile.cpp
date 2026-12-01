@@ -108,15 +108,26 @@ Status NWBFile::initialize(
   // Empty strings meant "not set" in the positional arguments
   const auto optionalText = [](const std::string& value)
   { return value.empty() ? std::nullopt : std::optional<std::string>(value); };
+  // The data collection is part of the general metadata, unless the general
+  // metadata already sets it
+  std::optional<GeneralMetadataSpec> generalMetadata = generalMetadataSpec;
+  if (!dataCollection.empty()
+      && !(generalMetadata.has_value()
+           && generalMetadata->dataCollection.has_value()))
+  {
+    if (!generalMetadata.has_value()) {
+      generalMetadata.emplace();
+    }
+    generalMetadata->withDataCollection(dataCollection);
+  }
   return initialize(
       Spec()
           .withIdentifier(identifierText)
           .withSessionDescription(description)
-          .withDataCollection(optionalText(dataCollection))
           .withSessionStartTime(optionalText(sessionStartTime))
           .withTimestampsReferenceTime(optionalText(timestampsReferenceTime))
           .withSubject(subjectSpec)
-          .withGeneralMetadata(generalMetadataSpec));
+          .withGeneralMetadata(generalMetadata));
 }
 
 Status NWBFile::initialize(const Spec& spec)
@@ -146,7 +157,6 @@ Status NWBFile::initialize(const Spec& spec)
   if (!isInitialized()) {
     initStatus = createFileStructure(spec.identifier,
                                      spec.sessionDescription,
-                                     spec.dataCollection.value_or(""),
                                      sessionStartTime,
                                      timestampsReferenceTime);
   }
@@ -200,6 +210,9 @@ Status NWBFile::createGeneralMetadata(const GeneralMetadataSpec& spec)
   // Status && evaluates both operands, so all fields are written even if one
   // of them fails
   Status status = Status::Success;
+  status = status
+      && createOptionalTextDataSet(generalPath("data_collection"),
+                                   spec.dataCollection);
   status = status
       && createOptionalTextDataSet(generalPath("experiment_description"),
                                    spec.experimentDescription);
@@ -408,7 +421,6 @@ bool NWBFile::isInitialized() const
 
 Status NWBFile::createFileStructure(const std::string& identifierText,
                                     const std::string& description,
-                                    const std::string& dataCollection,
                                     const std::string& sessionStartTime,
                                     const std::string& timestampsReferenceTime)
 {
@@ -444,10 +456,6 @@ Status NWBFile::createFileStructure(const std::string& identifierText,
   // Status && evaluates both operands, so all datasets are created even if one
   // of them fails
   Status datasetsStatus = Status::Success;
-  if (dataCollection != "") {
-    datasetsStatus = ioPtr->createStringDataSet(
-        mergePaths(NWBFile::GENERAL_PATH, "/data_collection"), dataCollection);
-  }
 
   // Setup the specifications cache in the file
   ioPtr->createGroup(NWBFile::SPECIFICATIONS_PATH);
