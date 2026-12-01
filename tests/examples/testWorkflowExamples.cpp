@@ -56,12 +56,14 @@ TEST_CASE("workflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus = nwbfile->initialize(generateUuid(),
-                                            "a recording session",
-                                            "data collection info",
-                                            currentTime,
-                                            currentTime,
-                                            subjectSpec);
+    Status initStatus =
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("a recording session")
+                                .withDataCollection("data collection info")
+                                .withSessionStartTime(currentTime)
+                                .withTimestampsReferenceTime(currentTime)
+                                .withSubject(subjectSpec));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_workflow_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
