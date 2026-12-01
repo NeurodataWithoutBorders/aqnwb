@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Fixed `TimeSeries::writeData` crashing if timestamps or control values are passed for a series without a timestamps or control dataset. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 * Fixed `AnnotationSeries::writeAnnotation` crashing for a series without timestamps and ignoring a failure to write the control data. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 * Fixed `Subject::initialize` creating the subject group before it fails for a `dateOfBirth` that is not an ISO 8601 date. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed the write position of `BaseRecordingData` (`getPosition()`, used by `writeDataBlock(dataShape, type, data)`), which `HDF5RecordingData` advanced in every dimension instead of only the first, and also after writes at an explicit offset regardless of the offset. It now moves to the end of the last block along the first dimension. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 
 ## [0.5.1] - 2026-11-21
 
