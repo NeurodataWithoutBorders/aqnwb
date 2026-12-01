@@ -291,6 +291,14 @@ public:
    * offset and the shape of a sample are taken from the current extent of the
    * data in the file, such that appending also works after reopening a file.
    *
+   * **When to use:** use the writer of the type if it has one, e.g.,
+   * ElectricalSeries::writeChannel / ElectricalSeries::writeAllChannels,
+   * SpikeEventSeries::writeSpike, or AnnotationSeries::writeAnnotation. Use
+   * appendSamples for TimeSeries and types without their own writer, and in
+   * code that writes to series of any type (e.g., IO::appendTimeSeriesData,
+   * which appends by recording index). Subclasses keep appendSamples
+   * consistent with their own writers, so the two can be mixed.
+   *
    * @param numSamples The number of samples (along the first dimension) to
    * write.
    * @param dataInput Pointer to the samples, i.e., a contiguous array of shape
@@ -307,8 +315,9 @@ public:
    * is a link to the data of another series.
    *
    * Subclasses override this method to add checks (e.g., ImageSeries fails
-   * for series with external files), such that IO::appendTimeSeriesData can
-   * write to any TimeSeries.
+   * for series with external files) or to keep the state of their own
+   * writers in sync (e.g., the sample counters of ElectricalSeries), such
+   * that IO::appendTimeSeriesData can write to any TimeSeries.
    */
   virtual Status appendSamples(const SizeType& numSamples,
                                const void* dataInput,

@@ -226,6 +226,10 @@ public:
    * Fails if the channels are at different sample offsets (see
    * channelsAtSameSampleOffset).
    *
+   * Prefer writeChannel or writeAllChannels to write an ElectricalSeries.
+   * This override exists so that generic code (e.g.,
+   * IO::appendTimeSeriesData) can also append to an ElectricalSeries.
+   *
    * @param numSamples The number of samples to append.
    * @param dataInput Pointer to the samples, of shape [numSamples,
    * numChannels].
