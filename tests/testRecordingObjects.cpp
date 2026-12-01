@@ -74,7 +74,8 @@ TEST_CASE("RecordingObjects recording workflow tests", "[recording]")
     // ---- create a minimal NWB file ------------------------------------
     auto nwbFile = AQNWB::NWB::NWBFile::create(io);
     REQUIRE(nwbFile != nullptr);
-    Status s = nwbFile->initialize(generateUuid());
+    Status s = nwbFile->initialize(
+        AQNWB::NWB::NWBFile::Spec().withIdentifier(generateUuid()));
     REQUIRE(s == Status::Success);
     REQUIRE(recordingObjects->size() == 1);  // the NWBFile itself
 
@@ -247,7 +248,8 @@ TEST_CASE("RecordingObjects recording workflow tests", "[recording]")
 
     // normal workflow – one good ElectricalSeries
     auto nwbFile = NWB::NWBFile::create(io);
-    nwbFile->initialize(generateUuid());
+    nwbFile->initialize(
+        AQNWB::NWB::NWBFile::Spec().withIdentifier(generateUuid()));
 
     auto mockArrays = getMockChannelArrays();
     auto mockNames = getMockChannelArrayNames("esdata");
