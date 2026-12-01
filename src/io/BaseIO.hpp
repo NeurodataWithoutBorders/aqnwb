@@ -768,17 +768,10 @@ public:
    * @brief Checks whether the location in the file is a link (e.g., a soft
    * link created via createLink) rather than an object.
    *
-   * The default implementation returns false. Backends that support links
-   * should override it.
-   *
    * @param path The location in the file.
    * @return Whether the location is a link.
    */
-  virtual bool isLink(const std::string& path) const
-  {
-    (void)path;
-    return false;
-  }
+  virtual bool isLink(const std::string& path) const = 0;
 
   /**
    * @brief Checks whether an Attribute exists at the
