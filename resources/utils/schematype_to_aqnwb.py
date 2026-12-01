@@ -351,7 +351,7 @@ def get_initialize_method_parameters(neurodata_type: Spec, type_to_namespace_map
         #    path prefix (e.g., 'spike_times/resolution').
         path_for_children = path_prefix
         if (isinstance(obj, GroupSpec) and obj.data_type is None and obj.name) or \
-           (isinstance(obj, DatasetSpec) and obj.name):
+           (isinstance(obj, DatasetSpec) and obj.name and obj is not neurodata_type):
              path_for_children = f"{path_prefix}/{obj.name}" if path_prefix else obj.name
 
         # If the object has a data_type, it's a self-contained parameter. We should not traverse
@@ -1093,7 +1093,6 @@ GENERATOR_CONTEXT = {
 AQNWB_TODO_REFERENCES = {
     "child": "src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD create methods)",
     "chunking": "src/nwb/NWBFile.cpp (NWBFile::createSpikeEventSeries)",
-    "dataspec": "src/nwb/event/TimestampVectorData.hpp",
     "dtype": "src/nwb/hdmf/table/VectorIndex.cpp (createReferenceAttribute)",
     "link": "src/nwb/NWBFile.hpp (DEFINE_UNNAMED_REGISTERED_FIELD)",
     "nwbfile-helper": "src/nwb/NWBFile.cpp (NWBFile::createElectricalSeries)",
@@ -1167,6 +1166,7 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
         re.compile(r"(?<![\w:])Spec&\s+()(with\w+)\s*\("),
     ]
     own_specs = {}
+    spec_aliases = set()
     for header in sorted(nwb_dir.rglob("*.hpp")):
         text = header.read_text()
         classes = list(class_pattern.finditer(text))
@@ -1193,15 +1193,21 @@ def scan_aqnwb_types(src_dir: Path) -> Dict[Tuple[str, str], Dict]:
             }
             has_own_spec = re.search(r"\bstruct\s+Spec\s*:", body) is not None
             own_specs[type_name] = setters if has_own_spec else None
+            # A Spec alias (e.g., `using Spec = Data::Spec;`) uses the setters of the aliased Spec
+            if re.search(r"\busing\s+Spec\s*=", body) is not None:
+                spec_aliases.add(type_name)
     # Resolve the Spec of each type through the chain of base classes
     for key, info in aqnwb_types.items():
         class_name = key[1]
         visited = set()
         while class_name is not None and class_name not in visited:
             visited.add(class_name)
+            if class_name in spec_aliases and info["spec_class"] is None:
+                info["spec_class"] = f"AQNWB::NWB::{class_name}"
             if own_specs.get(class_name) is not None:
                 info["has_spec"] = True
-                info["spec_class"] = f"AQNWB::NWB::{class_name}"
+                if info["spec_class"] is None:
+                    info["spec_class"] = f"AQNWB::NWB::{class_name}"
                 info["setters"] = dict(own_specs[class_name])
                 break
             base = next((v["base"] for k, v in aqnwb_types.items() if k[1] == class_name), None)
@@ -1286,7 +1292,7 @@ def get_spec_setters(type_name: str, all_types: Dict[str, Spec],
     if resolved["is_aqnwb_type"]:
         return dict(resolved["setters"]) if resolved["has_spec"] else {}
     neurodata_type = all_types.get(type_name, None)
-    if neurodata_type is None or isinstance(neurodata_type, DatasetSpec):
+    if neurodata_type is None:
         return {}
     setters = get_spec_setters(getattr(neurodata_type, "neurodata_type_inc", None), all_types, type_to_namespace_map)
     for field in get_spec_fields(neurodata_type, type_to_namespace_map, reserved_setters=list(setters)):
@@ -1316,8 +1322,8 @@ def uses_aqnwb_dynamic_table(type_name: str, all_types: Dict[str, Spec], type_to
     """
     Check whether a neurodata_type is a subtype of the DynamicTable class implemented in AqNWB.
 
-    Only subtypes of the AqNWB DynamicTable class support the DataSpec-based configuration of
-    the columns via createDefaultDataSpecs and validateDataSpecs.
+    Only subtypes of the AqNWB DynamicTable class support the configuration of the columns via
+    column specs (createDefaultColumnSpecs and validateColumnSpecs).
     """
     return (type_name != "DynamicTable"
             and is_dynamic_table_type(type_name, all_types)
@@ -1360,7 +1366,7 @@ def get_parent_class_info(neurodata_type: Spec, type_to_namespace_map: Dict[str,
                 "spec_class": resolved["spec_class"]}
     if isinstance(neurodata_type, DatasetSpec):
         return {"parent_type": None, "parent_class": "AQNWB::NWB::Data",
-                "include": "nwb/hdmf/base/Data.hpp", "is_aqnwb_type": True, "has_spec": False,
+                "include": "nwb/hdmf/base/Data.hpp", "is_aqnwb_type": True, "has_spec": True,
                 "spec_class": "AQNWB::NWB::Data"}
     return {"parent_type": None, "parent_class": "AQNWB::NWB::Container",
             "include": "nwb/hdmf/base/Container.hpp", "is_aqnwb_type": True, "has_spec": True,
@@ -1398,13 +1404,17 @@ def _attribute_cpp_value_type(spec: Spec) -> Tuple[str, str]:
 def get_spec_fields(neurodata_type: Spec, type_to_namespace_map: Dict[str, str],
                     reserved_setters: List[str] = None) -> List[Dict]:
     """
-    Get the fields of the nested Spec of a group neurodata_type and how to initialize them.
+    Get the fields of the nested Spec of a neurodata_type and how to initialize them.
+
+    For dataset types, the dataset itself is configured via the inherited Data::Spec::data, and
+    the fields are the attributes of the dataset.
 
     Only the fields that are defined (or overridden) by the type itself are included. Fields
     inherited from the parent type are handled by the Spec and initialize method of the parent.
 
     Each field is a dictionary with:
-    - ``kind``: One of "attribute", "dataset-config", "dataset-string", "link", "group", or "todo"
+    - ``kind``: One of "attribute", "dataset-config", "dataset-string", "link", "group", "data-check"
+      (a check of the data of a dataset type in validate), or "todo"
     - ``var``/``setter``/``cpp_type``/``default``: The member variable, setter, C++ type, and
       default value of the field in the Spec (``var`` is None if the field is not part of the Spec)
     - ``required``: Whether the field is required
@@ -1475,6 +1485,16 @@ def get_spec_fields(neurodata_type: Spec, type_to_namespace_map: Dict[str, str],
                            f"or doc). Check whether validate() needs additional checks")
             field["todo"] = aqnwb_todo("override", message)
             fields.append(field)
+            continue
+
+        # The dataset of a dataset type is configured via Data::Spec::data. Only check its dtype.
+        if (isinstance(neurodata_type, DatasetSpec) and param["parent_spec"] is None and path == "data"
+                and isinstance(spec, DatasetSpec) and spec.data_type is None):
+            if spec.dtype == "numeric" or isinstance(spec.dtype, (list, dict)):
+                field["kind"] = "data-check"
+                field["todo"] = aqnwb_todo(
+                    "dtype", f"Check that the data type of data is valid for the schema dtype {spec.dtype!r}")
+                fields.append(field)
             continue
 
         # Typed groups and datasets owned by this type
@@ -1659,17 +1679,17 @@ CPP_KEYWORDS = {
 
 def get_spec_context(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_namespace_map: Dict[str, str]) -> Dict:
     """
-    Collect the information needed to render the Spec and initialize method of a group type.
+    Collect the information needed to render the Spec and initialize method of a neurodata_type.
 
     Returns:
     Dict: Dictionary with the ``parent`` info (see get_parent_class_info), the ``base_spec`` and
         ``spec_class`` (the class that defines the parent Spec, e.g., DynamicTable for subtypes of
         TimeIntervals), the ``inherited_setters``, the ``fields`` (see get_spec_fields), and
-        ``is_table`` (True if createDefaultDataSpecs/validateDataSpecs stubs are generated).
+        ``is_table`` (True if createDefaultColumnSpecs/validateColumnSpecs stubs are generated).
     """
     class_name = neurodata_type.neurodata_type_def
     parent = get_parent_class_info(neurodata_type, type_to_namespace_map)
-    if class_name == "Container":
+    if class_name in ("Container", "Data"):
         spec_class = "AQNWB::NWB::RegisteredType"
         base_spec = "AQNWB::NWB::RegisteredTypeSpec"
     elif parent["has_spec"]:
@@ -1691,7 +1711,7 @@ def get_spec_context(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_n
 
 def render_spec_header(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_namespace_map: Dict[str, str]) -> str:
     """
-    Render the nested Spec struct and the declaration of the initialize method for a group type.
+    Render the nested Spec struct and the declaration of the initialize method for a neurodata_type.
 
     Parameters:
     neurodata_type (Spec): The neurodata type spec.
@@ -1756,17 +1776,17 @@ def render_spec_header(neurodata_type: Spec, all_types: Dict[str, Spec], type_to
         src += """
     /**
      * @brief Create the default column specs of the table.
-     * @return Ordered default data specs for the table.
+     * @return Ordered default column specs for the table.
      */
-    static std::vector<AQNWB::NWB::DynamicTable::DataSpecPtr> createDefaultDataSpecs();
+    static std::vector<AQNWB::NWB::ColumnSpecPtr> createDefaultColumnSpecs();
 
     /**
      * @brief Validate the column specs of the table.
-     * @param dataSpecs The data specifications to validate.
-     * @return Status::Success if the specifications are valid, otherwise Status::Failure.
+     * @param columnSpecs The column specs to validate.
+     * @return Status::Success if the specs are valid, otherwise Status::Failure.
      */
-    Status validateDataSpecs(
-        const std::vector<AQNWB::NWB::DynamicTable::DataSpecPtr>& dataSpecs) const override;
+    Status validateColumnSpecs(
+        const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs) const override;
 """
     if is_timeseries_type(class_name, all_types):
         src += "\n"
@@ -1835,7 +1855,7 @@ def _render_field_init(field: Dict, class_name: str) -> str:
 
 def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_namespace_map: Dict[str, str]) -> str:
     """
-    Render the implementation of Spec::validate and initialize(const Spec&) for a group type.
+    Render the implementation of Spec::validate and initialize(const Spec&) for a neurodata_type.
 
     Parameters:
     neurodata_type (Spec): The neurodata type spec.
@@ -1852,7 +1872,7 @@ def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_na
     fields = ctx["fields"]
     is_table = ctx["is_table"]
     if is_table:
-        # Columns of tables are handled via createDefaultDataSpecs instead
+        # Columns of tables are handled via createDefaultColumnSpecs instead
         for field in fields:
             if field["kind"] == "child" and isinstance(field["spec"], DatasetSpec):
                 field["todo"] = ""
@@ -1876,9 +1896,9 @@ def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_na
     }}
 """
     for field in fields:
-        if field["kind"] == "dataset-config" and "AQNWB-TODO(dtype)" in field["todo"]:
+        if field["kind"] in ("dataset-config", "data-check") and "AQNWB-TODO(dtype)" in field["todo"]:
             checks += field["todo"]
-    if class_name == "Container":
+    if class_name in ("Container", "Data"):
         base_validate = "Status status = Status::Success;"
     else:
         base_validate = f"Status status = {base_spec}::validate();"
@@ -1892,10 +1912,11 @@ Status {class_name}::Spec::validate() const
 """
 
     # initialize
-    if class_name == "Container":
+    if class_name in ("Container", "Data"):
+        what = "group" if class_name == "Container" else "dataset"
         parent_call = ("    if (spec.validate() != Status::Success) {\n        return Status::Failure;\n    }\n"
                        "    Status status = Status::Success;\n"
-                       + aqnwb_todo("parent-spec", "Create the group and the common attributes"))
+                       + aqnwb_todo("parent-spec", f"Create the {what} and the common attributes"))
     else:
         spec_var = "spec"
         parent_call = ""
@@ -1903,7 +1924,7 @@ Status {class_name}::Spec::validate() const
             parent_call += ("    // Use the default columns if no columns are specified\n"
                             "    Spec tableSpec = spec;\n"
                             "    if (tableSpec.columns.empty()) {\n"
-                            "        tableSpec.columns = createDefaultDataSpecs();\n"
+                            "        tableSpec.columns = createDefaultColumnSpecs();\n"
                             "    }\n")
             spec_var = "tableSpec"
         if parent["has_spec"] and ctx["spec_class"] == parent["parent_class"]:
@@ -1916,7 +1937,7 @@ Status {class_name}::Spec::validate() const
             if uses_aqnwb_dynamic_table(class_name, all_types, type_to_namespace_map):
                 parent_call += aqnwb_todo(
                     "table-columns",
-                    f"Set the columns of the spec, e.g., via {parent['parent_class']}::createDefaultDataSpecs")
+                    f"Set the columns of the spec, e.g., via {parent['parent_class']}::createDefaultColumnSpecs")
             parent_call += f"    Status status = {ctx['spec_class']}::initialize({spec_var});\n"
         else:
             parent_call += aqnwb_todo(
@@ -1931,7 +1952,7 @@ Status {class_name}::Spec::validate() const
             for f in fields if f["kind"] in ("link", "ref-attribute") and f["var"])
         if link_checks:
             parent_call = "    // Check the link targets before anything is written\n" + link_checks + parent_call
-    fields_src = "".join(_render_field_init(field, class_name) for field in fields)
+    fields_src = "".join(_render_field_init(field, class_name) for field in fields if field["kind"] != "data-check")
     src += f"""
 // Initialize the object
 Status {class_name}::initialize(const Spec& spec)
@@ -1956,16 +1977,16 @@ Status {class_name}::initialize(const Spec& spec)
         optional = ", ".join(f"{f['spec'].name} ({f['spec'].data_type})" for f in columns if not f["required"] and f["spec"].name) or "none"
         src += f"""
 // Create the default columns of the table
-std::vector<AQNWB::NWB::DynamicTable::DataSpecPtr> {class_name}::createDefaultDataSpecs()
+std::vector<AQNWB::NWB::ColumnSpecPtr> {class_name}::createDefaultColumnSpecs()
 {{
-{aqnwb_todo("table-columns", f"Add the specs of the required columns: {required}. Optional columns: {optional}")}    return {parent['parent_class']}::createDefaultDataSpecs();
+{aqnwb_todo("table-columns", f"Add the specs of the required columns via ColumnSpec<T>::create: {required}. Optional columns: {optional}")}    return {parent['parent_class']}::createDefaultColumnSpecs();
 }}
 
 // Validate the column specs of the table
-Status {class_name}::validateDataSpecs(
-    const std::vector<AQNWB::NWB::DynamicTable::DataSpecPtr>& dataSpecs) const
+Status {class_name}::validateColumnSpecs(
+    const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs) const
 {{
-{aqnwb_todo("table-columns", f"Check the required columns via checkRequiredColumnSpec: {required}")}    return {parent['parent_class']}::validateDataSpecs(dataSpecs);
+{aqnwb_todo("table-columns", f"Check the required columns via checkRequiredColumnSpec<T>: {required}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs);
 }}
 """
     return src
@@ -2151,20 +2172,12 @@ def generate_header_file(
     # Get parent neurodata_type spec
     parent_neurodata_type_spec = all_types.get(parent_type) if parent_type else None
 
-    # Get attributes, datasets, and groups
-    if is_group_type:
-        header_initialize_src = render_spec_header(
-            neurodata_type=neurodata_type,
-            all_types=all_types,
-            type_to_namespace_map=type_to_namespace_map,
-        )
-    else:
-        # Types that define a dataset are initialized via the initialize method of their
-        # parent (e.g., Data or VectorData) or a nested DataSpec, which requires a design
-        # decision. The generator therefore only emits a TODO.
-        header_initialize_src = aqnwb_todo(
-            "dataspec",
-            f"Define the initialize method and, for table columns, a nested DataSpec for {class_name}")
+    # The nested Spec and the initialize method (for group and dataset types)
+    header_initialize_src = render_spec_header(
+        neurodata_type=neurodata_type,
+        all_types=all_types,
+        type_to_namespace_map=type_to_namespace_map,
+    )
     header += f"""
 namespace {actual_cpp_namespace_name} {{
 
@@ -2377,15 +2390,11 @@ def generate_implementation_file(
     # Get parent neurodata_type spec
     parent_neurodata_type_spec = all_types.get(parent_type) if parent_type else None
 
-    if isinstance(neurodata_type, DatasetSpec):
-        # See generate_header_file: dataset types only get a TODO
-        cpp_initialize_src = ""
-    else:
-        cpp_initialize_src = render_spec_cpp(
-            neurodata_type=neurodata_type,
-            all_types=all_types,
-            type_to_namespace_map=type_to_namespace_map,
-        )
+    cpp_initialize_src = render_spec_cpp(
+        neurodata_type=neurodata_type,
+        all_types=all_types,
+        type_to_namespace_map=type_to_namespace_map,
+    )
 
     referenced_type_includes = ""
     referenced_types = get_referenced_types(neurodata_type, type_to_namespace_map)
@@ -2564,10 +2573,8 @@ int main(int argc, char* argv[])
         main_content += f"        // Testing {cpp_namespace} namespace types\n"
         for type_name in types:
             var = type_name.lower()
-            spec_src = ""
-            if not isinstance(neurodata_types[type_name], DatasetSpec):
-                # initialize must not write anything for a spec that does not validate
-                spec_src = f"""            {cpp_namespace}::{type_name}::Spec {var}_spec;
+            # initialize must not write anything for a spec that does not validate
+            spec_src = f"""            {cpp_namespace}::{type_name}::Spec {var}_spec;
             if ({var}_spec.validate() != AQNWB::Types::Status::Success) {{
                 if ({var}_obj->initialize({var}_spec) != AQNWB::Types::Status::Failure
                     || io->objectExists({var}_path)) {{

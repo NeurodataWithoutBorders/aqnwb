@@ -679,9 +679,12 @@
  *
  * - The class with the `REGISTER_SUBCLASS` macro and the read methods for attributes, datasets,
  *   neurodata_type objects, and links (e.g., \ref DEFINE_ATTRIBUTE_FIELD and \ref DEFINE_REGISTERED_FIELD).
- * - For group types, the nested `Spec` struct (see \ref implement_registered_type_spec) with a field and setter
+ * - The nested `Spec` struct (see \ref implement_registered_type_spec) with a field and setter
  *   for each attribute, dataset, and link defined by the type, the re-exposed setters of the parent
- *   Spec, and `Spec::validate` with the checks for required fields.
+ *   Spec, and `Spec::validate` with the checks for required fields. For dataset types (e.g., subtypes of
+ *   \ref AQNWB::NWB::VectorData "VectorData"), the dataset itself is configured via the inherited
+ *   \ref AQNWB::NWB::Data::Spec "Data::Spec" and the fields are the attributes of the dataset. Dataset
+ *   types can be used as table columns via \ref AQNWB::NWB::ColumnSpec "ColumnSpec" without further code.
  * - The `initialize(const Spec&)` method, which calls the `initialize` method of the parent
  *   type and creates the attributes, string datasets, array datasets (from the dataset configuration
  *   in the spec), untyped groups, and links defined by the type.
@@ -700,10 +703,9 @@
  *   Create them after initialize (e.g., via the create methods defined by \ref DEFINE_UNNAMED_REGISTERED_FIELD)
  *   or add nested specs.
  * - `table-columns`: Columns of \ref AQNWB::NWB::DynamicTable "DynamicTable" types. Add the specs of the
- *   required columns to the generated `createDefaultDataSpecs` and check them in `validateDataSpecs`
+ *   required columns (via \ref AQNWB::NWB::ColumnSpec "ColumnSpec") to the generated
+ *   `createDefaultColumnSpecs` and check them in `validateColumnSpecs`
  *   (see \ref AQNWB::NWB::EventsTable "EventsTable").
- * - `dataspec`: Types that define a dataset (e.g., subtypes of \ref AQNWB::NWB::VectorData "VectorData")
- *   should define a nested `DataSpec` (see \ref AQNWB::NWB::TimestampVectorData "TimestampVectorData").
  * - `dtype`: Compound, undefined, and `numeric` dtypes, and arrays of references, which need to be handled
  *   manually. Scalar object references in attributes are generated as `std::shared_ptr` fields written via
  *   `createReferenceAttribute`.
