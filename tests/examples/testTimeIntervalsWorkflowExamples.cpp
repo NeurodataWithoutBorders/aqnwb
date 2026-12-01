@@ -39,16 +39,17 @@ TEST_CASE("timeIntervalsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus = nwbfile->initialize(
-        NWB::NWBFile::Spec()
-            .withIdentifier(generateUuid())
-            .withSessionDescription("a recording session")
-            .withSessionStartTime(currentTime)
-            .withTimestampsReferenceTime(currentTime)
-            .withSubject(subjectSpec)
-            .withGeneralMetadata(
-                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
-                    "data collection info")));
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "data collection info");
+    Status initStatus =
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("a recording session")
+                                .withSessionStartTime(currentTime)
+                                .withTimestampsReferenceTime(currentTime)
+                                .withSubject(subjectSpec)
+                                .withGeneralMetadata(generalMetadataSpec));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_timeintervals_rowbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
@@ -149,16 +150,17 @@ TEST_CASE("timeIntervalsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus = nwbfile->initialize(
-        NWB::NWBFile::Spec()
-            .withIdentifier(generateUuid())
-            .withSessionDescription("a recording session")
-            .withSessionStartTime(currentTime)
-            .withTimestampsReferenceTime(currentTime)
-            .withSubject(subjectSpec)
-            .withGeneralMetadata(
-                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
-                    "data collection info")));
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "data collection info");
+    Status initStatus =
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("a recording session")
+                                .withSessionStartTime(currentTime)
+                                .withTimestampsReferenceTime(currentTime)
+                                .withSubject(subjectSpec)
+                                .withGeneralMetadata(generalMetadataSpec));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_timeintervals_colbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
