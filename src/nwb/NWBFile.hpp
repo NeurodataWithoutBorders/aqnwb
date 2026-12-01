@@ -69,11 +69,10 @@ public:
   /**
    * @brief Optional metadata of the experiment in `/general`.
    *
-   * All fields are optional; only the fields that are set are written. Pass an
-   * instance of this struct to NWBFile::initialize(). Field names follow
-   * PyNWB's `NWBFile` arguments (e.g., `stimulusNotes` for
-   * `/general/stimulus`). `data_collection` is set with the `dataCollection`
-   * argument of NWBFile::initialize().
+   * All fields are optional; only the fields that are set are written. Set it
+   * via NWBFile::Spec::withGeneralMetadata. Field names follow PyNWB's
+   * `NWBFile` arguments (e.g., `stimulusNotes` for `/general/stimulus`).
+   * `data_collection` is set via NWBFile::Spec::withDataCollection.
    */
   struct GeneralMetadataSpec
   {
@@ -327,6 +326,96 @@ public:
       wasGeneratedBy = std::move(value);
       return *this;
     }
+
+    /**
+     * @brief Validate the metadata.
+     * @return Status::Success if `sourceScript` and `sourceScriptFileName` are
+     * either both set or both unset, otherwise Status::Failure.
+     */
+    Status validate() const;
+  };
+
+  /**
+   * @brief Specification for initializing an NWBFile.
+   *
+   * Field names follow PyNWB's `NWBFile` arguments (e.g., `sessionDescription`
+   * for `session_description`).
+   *
+   * @code
+   * nwbfile->initialize(NWBFile::Spec()
+   *                         .withIdentifier(generateUuid())
+   *                         .withSessionDescription("a recording session")
+   *                         .withSubject(Subject::Spec().withSubjectId("m1")));
+   * @endcode
+   */
+  struct Spec : public NWBContainer::Spec
+  {
+    /// @brief Unique identifier of the file (`identifier`). Required.
+    DEFINE_SPEC_FIELD(Spec, std::string, identifier, withIdentifier, "")
+    /// @brief Description of the session (`session_description`).
+    DEFINE_SPEC_FIELD(Spec,
+                      std::string,
+                      sessionDescription,
+                      withSessionDescription,
+                      "a recording session")
+    /**
+     * @brief Information about the data collection methods
+     * (`/general/data_collection`). Optional.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      dataCollection,
+                      withDataCollection,
+                      std::nullopt)
+    /**
+     * @brief ISO 8601 start time of the session (`session_start_time`).
+     * Optional; the current time is used if it is not set.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      sessionStartTime,
+                      withSessionStartTime,
+                      std::nullopt)
+    /**
+     * @brief ISO 8601 time zero of the timestamps in the file
+     * (`timestamps_reference_time`). Optional; the current time is used if it
+     * is not set.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      timestampsReferenceTime,
+                      withTimestampsReferenceTime,
+                      std::nullopt)
+    /**
+     * @brief Metadata of the subject (`/general/subject`). Optional; no
+     * Subject group is created if it is not set. For DANDI validation, the
+     * Subject::Spec must include subjectId, species, sex, and either age or
+     * dateOfBirth.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<AQNWB::NWB::Subject::Spec>,
+                      subject,
+                      withSubject,
+                      std::nullopt)
+    /**
+     * @brief Metadata of the experiment in `/general` (e.g., experimenter,
+     * institution, keywords). Optional.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<GeneralMetadataSpec>,
+                      generalMetadata,
+                      withGeneralMetadata,
+                      std::nullopt)
+
+    /**
+     * @brief Validate the spec.
+     *
+     * Checks that the identifier is set, that the times are ISO 8601 if they
+     * are set, and validates the subject and the general metadata.
+     *
+     * @return Status::Success if the spec is valid, otherwise Status::Failure.
+     */
+    Status validate() const override;
   };
 
   /** \brief Convenience factor method since the path is fixed to '/'
@@ -368,7 +457,25 @@ public:
   ~NWBFile() override;
 
   /**
+   * @brief Initializes the NWB file from a spec.
+   *
+   * Validates the spec and checks that the file can be modified, then creates
+   * the file structure, the subject, and the general metadata. Nothing is
+   * written if a check fails.
+   *
+   * If the file is already initialized, the file structure is not changed and
+   * only the subject (if `/general/subject` does not exist) and the general
+   * metadata fields whose datasets do not exist are written.
+   *
+   * @param spec The specification of the file.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    * @brief Initializes the NWB file by setting up the file structure.
+   *
+   * @deprecated Use initialize(const NWBFile::Spec&) instead.
    *
    * If the file is already initialized then no action will be performed.
    *
@@ -387,7 +494,9 @@ public:
    * `/general` (e.g., experimenter, institution, keywords). Defaults to @c
    * std::nullopt. Fields whose dataset already exists in the file are not
    * changed. Fails if `sourceScript` is set without `sourceScriptFileName`.
+   * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("use initialize(const NWBFile::Spec&)")]]
   Status initialize(
       const std::string& identifierText,
       const std::string& description = "a recording session",
