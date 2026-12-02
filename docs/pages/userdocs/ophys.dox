@@ -31,8 +31,10 @@
  * \note
  * Write the data with the write methods of the types (e.g., `ImageSeries::writeFrames`), or, in a
  * recording loop, with `IO::appendTimeSeriesData`, which writes to a series by its recording index. Both
- * append after the data in the file (via
- * \ref AQNWB::NWB::TimeSeries::appendSamples "TimeSeries::appendSamples"). Pass timestamps if the series
+ * write at the position of the data (via
+ * \ref AQNWB::NWB::TimeSeries::appendSamples "TimeSeries::appendSamples"), which starts at 0, also after
+ * reopening a file. To continue after the data in the file, set the position first, e.g.,
+ * `series->recordData()->setPosition(series->getNumFramesRecorded())`. Pass timestamps if the series
  * uses timestamps, and `nullptr` if it uses a starting time and rate.
  *
  * \note
