@@ -500,6 +500,16 @@ void BaseRecordingData::initializePosition()
   m_position = SizeArray(m_shape.size(), 0);
 }
 
+Status BaseRecordingData::setPosition(SizeType position)
+{
+  // Scalar datasets have no position
+  if (m_position.empty()) {
+    return Status::Failure;
+  }
+  m_position[0] = position;
+  return Status::Success;
+}
+
 void BaseRecordingData::updatePosition(const SizeArray& dataShape,
                                        const SizeArray& positionOffset)
 {
