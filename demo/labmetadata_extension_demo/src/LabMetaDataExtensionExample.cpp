@@ -20,15 +20,30 @@ LabMetaDataExtensionExample::LabMetaDataExtensionExample(
     }
 }
 
+/** Validate the spec */
+Status LabMetaDataExtensionExample::Spec::validate() const
+{
+  Status status = Container::Spec::validate();
+  if (tissuePreparation.empty()) {
+    std::cerr << "LabMetaDataExtensionExample::Spec::validate: "
+              << "tissuePreparation must not be empty." << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 /** Initialize */
-Status LabMetaDataExtensionExample::initialize(const std::string& tissuePreparation)
+Status LabMetaDataExtensionExample::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
     return Status::Failure;
- }
-  Status containerStatus = Container::initialize();
+  }
+  // Container::initialize validates the spec and creates the group
+  Status containerStatus = Container::initialize(spec);
+  if (containerStatus != Status::Success) {
+    return Status::Failure;
+  }
   auto tissuePrepPath = AQNWB::mergePaths(m_path, "tissue_preparation");
-  Status tissueDataStatus = ioPtr->createStringDataSet(tissuePrepPath, tissuePreparation);
-  return containerStatus && tissueDataStatus;
+  return ioPtr->createStringDataSet(tissuePrepPath, spec.tissuePreparation);
 }

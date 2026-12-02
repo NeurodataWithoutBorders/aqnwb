@@ -32,7 +32,8 @@ int main(int argc, char* argv[])
     std::string labMetaDataPath = AQNWB::mergePaths("/general", "custom_lab_metadata");
     auto labMetaData = LabMetaDataExtensionExample::create(labMetaDataPath, io);
     std::cout << "Writing "<< labMetaData->getPath() << " extension data" << std::endl;
-    labMetaData->initialize("Tissue preparation details");
+    labMetaData->initialize(LabMetaDataExtensionExample::Spec().withTissuePreparation(
+        "Tissue preparation details"));
 
     // Close the file
     io->getRecordingObjects()->finalize();
