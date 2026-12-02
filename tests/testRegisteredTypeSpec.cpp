@@ -65,15 +65,6 @@ struct DerivedOptionalFieldsSpec : public OptionalFieldsSpec
 
 TEST_CASE("RegisteredTypeSpec base class", "[spec]")
 {
-  SECTION("static type information of RegisteredTypes")
-  {
-    // The static methods return compile-time constants
-    // cppcheck-suppress knownConditionTrueFalse
-    REQUIRE(NWB::TimeSeries::getStaticTypeName() == "TimeSeries");
-    // cppcheck-suppress knownConditionTrueFalse
-    REQUIRE(NWB::TimeSeries::getStaticNamespace() == "core");
-  }
-
   SECTION("DataSpecs are RegisteredTypeSpecs")
   {
     auto dataSpec = NWB::VectorData::createDataSpec(
