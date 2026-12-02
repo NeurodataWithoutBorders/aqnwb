@@ -166,7 +166,7 @@ TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
                                   .withEmissionLambda(510.0f)));
   REQUIRE(imagingPlane != nullptr);
 
-  // [example_ophys_roi_plane_segmentation_snippet]
+  // [example_ophys_roi_plane]
   // Create the PlaneSegmentation with an image_mask column for masks of
   // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
   const SizeArray maskShape = {8, 6};
@@ -180,7 +180,7 @@ TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
           .withDescription("ROIs detected during the acquisition")
           .withColumns(columns)
           .withImagingPlane(imagingPlane));
-  // [example_ophys_roi_plane_segmentation_snippet]
+  // [example_ophys_roi_plane]
   REQUIRE(planeSegmentation != nullptr);
 
   // [example_ophys_roi_add_snippet]
