@@ -121,14 +121,7 @@ public:
    * @brief Create a compound data type.
    *
    * Example for a C++ struct:
-   * @code
-   * struct PixelMask { uint32_t x; uint32_t y; float weight; };
-   * auto type = BaseDataType::Compound(
-   *     {{"x", BaseDataType::T_U32, offsetof(PixelMask, x)},
-   *      {"y", BaseDataType::T_U32, offsetof(PixelMask, y)},
-   *      {"weight", BaseDataType::T_F32, offsetof(PixelMask, weight)}},
-   *     sizeof(PixelMask));
-   * @endcode
+   * \snippet examples/testCompoundExamples.cpp example_compound_type
    *
    * @param members The members of the compound type. Must be scalar numeric
    * types.
