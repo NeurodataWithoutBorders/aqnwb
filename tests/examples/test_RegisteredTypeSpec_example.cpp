@@ -246,9 +246,9 @@ TEST_CASE("Specs of dataset types, columns, and tables examples", "[spec]")
 
   SECTION("initialize a table with its default columns")
   {
-    std::string path = "/epochs";
+    std::string tablePath = "/epochs";
     // [example_table_spec]
-    auto table = TimeIntervals::create(path, io);
+    auto table = TimeIntervals::create(tablePath, io);
     Status status = table->initialize(
         TimeIntervals::Spec().withDescription("experimental epochs"));
     // [example_table_spec]
