@@ -112,5 +112,10 @@ Rules for the Spec and `initialize` (see the developer docs for details):
 - Update `CHANGELOG.md` (section `[Unreleased]`) and the user docs, if the type is used during acquisition.
   Take the snippets of the user docs from a workflow example in `tests/examples` (not from unit tests),
   in steps that end with reading the data back (see `docs/pages/userdocs/events.dox`).
+- Code in the docs (user docs, developer docs, and Doxygen comments in the headers) is never written as
+  an untested `@code` block. Put the code in a test in `tests/examples`, mark it with `// [marker]` lines,
+  and include it via `\snippet examples/<file>.cpp <marker>`. Keep the `\snippet` line within 80 columns
+  in headers, since clang-format wraps longer lines and breaks the marker. Build the docs to check that
+  each snippet is found (Doxygen reports missing markers as errors).
 - Check that `grep -rn "AQNWB-TODO" src/` returns nothing.
 - Pull requests are created as drafts and need review by a maintainer.
