@@ -441,8 +441,7 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
               << " has no data dataset." << std::endl;
     return Status::Failure;
   }
-  // The current extent of the data determines the offset and the shape of a
-  // sample, such that appending also works after reopening a file
+  // The extent of the data determines the shape of a sample
   const SizeArray currentShape = dataRecorder->getShape();
   if (currentShape.empty()) {
     std::cerr << "TimeSeries::appendSamples: The data of " << m_path
@@ -482,7 +481,7 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
   SizeArray dataShape = currentShape;
   dataShape[0] = numSamples;
   SizeArray positionOffset(currentShape.size(), 0);
-  positionOffset[0] = currentShape[0];
+  positionOffset[0] = dataRecorder->getPosition()[0];
   return this->writeData(
       dataShape, positionOffset, dataInput, timestampsInput, controlInput);
 }
