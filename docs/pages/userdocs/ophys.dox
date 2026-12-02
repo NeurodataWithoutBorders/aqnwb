@@ -238,10 +238,4 @@
  *
  * Each workflow above ends with reading its data via the read methods of the types. See \ref read_page
  * for more on reading NWB files with AqNWB.
- *
- * \note
- * When linking AqNWB statically, the linker only includes the classes that the application uses
- * directly. Applications that read files with types they do not use directly should call
- * \ref AQNWB::NWB::registerAllTypes "registerAllTypes()" before reading such that
- * \ref AQNWB::NWB::RegisteredType::create "RegisteredType::create" can create objects of all types.
  */
