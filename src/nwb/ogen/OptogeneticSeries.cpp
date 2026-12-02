@@ -81,11 +81,3 @@ Status OptogeneticSeries::initialize(const Spec& spec)
                            AQNWB::mergePaths("/", spec.site->getPath()));
   return status;
 }
-
-Status OptogeneticSeries::writeSamples(const SizeType& numSamples,
-                                       const void* dataInput,
-                                       const void* timestampsInput,
-                                       const void* controlInput)
-{
-  return appendSamples(numSamples, dataInput, timestampsInput, controlInput);
-}
