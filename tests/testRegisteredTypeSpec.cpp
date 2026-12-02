@@ -1102,14 +1102,19 @@ TEST_CASE("TimeSeries::appendSamples", "[spec]")
     io->close();
   }
 
-  // Append after reopening the file
+  // Append after reopening the file. The position of the data starts at 0,
+  // i.e., set it to the end of the data to continue after it
   std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
   io->open(IO::FileMode::ReadWrite);
   auto rate = NWB::RegisteredType::create<NWB::TimeSeries>("/rate", io);
+  REQUIRE(rate->recordData()->getPosition()[0] == 0);
+  REQUIRE(rate->recordData()->setPosition(rate->recordData()->getShape()[0])
+          == Status::Success);
   std::vector<float> values = {5.0f, 6.0f};
   REQUIRE(rate->appendSamples(1, values.data()) == Status::Success);
   // The timing mode is determined from the file after reopening
   auto stamped = NWB::RegisteredType::create<NWB::TimeSeries>("/stamped", io);
+  REQUIRE(stamped->recordData()->setPosition(2) == Status::Success);
   std::vector<double> timestamps = {0.2};
   REQUIRE(stamped->appendSamples(1, values.data()) == Status::Failure);
   REQUIRE(stamped->appendSamples(1, values.data(), timestamps.data())
@@ -1135,6 +1140,43 @@ TEST_CASE("TimeSeries::appendSamples", "[spec]")
   REQUIRE(readStamped->readData<float>()->values().shape == SizeArray {3});
   REQUIRE(readStamped->readTimestamps()->values().data
           == std::vector<double> {0.0, 0.1, 0.2});
+  readIO->close();
+}
+
+TEST_CASE("appendSamples writes at the position of the data", "[spec]")
+{
+  std::string path = getTestFilePath("testAppendSamplesPosition.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  // The data is created with an initial extent of 4 samples
+  auto ts = NWB::TimeSeries::create("/ts", io);
+  REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                             .withData(IO::ArrayDataSetConfig(
+                                 IO::BaseDataType::F32, {4}, {10}))
+                             .withUnit("volts"))
+          == Status::Success);
+  std::vector<float> values = {1.0f, 2.0f, 3.0f};
+  std::vector<double> timestamps = {0.0, 0.1, 0.2};
+
+  // Writing starts at the first sample, not after the initial extent
+  REQUIRE(ts->appendSamples(2, values.data(), timestamps.data())
+          == Status::Success);
+  REQUIRE(ts->recordData()->getPosition()[0] == 2);
+  // The position can be set, e.g., to skip a sample
+  REQUIRE(ts->recordData()->setPosition(3) == Status::Success);
+  REQUIRE(ts->appendSamples(1, values.data() + 2, timestamps.data() + 2)
+          == Status::Success);
+  REQUIRE(ts->recordData()->getPosition()[0] == 4);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+  // The skipped sample keeps the fill value
+  REQUIRE(readTs->readData<float>()->values().data
+          == std::vector<float> {1.0f, 2.0f, 0.0f, 3.0f});
+  REQUIRE(readTs->readTimestamps()->values().data
+          == std::vector<double> {0.0, 0.1, 0.0, 0.2});
   readIO->close();
 }
 
