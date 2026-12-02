@@ -1,6 +1,5 @@
 #pragma once
 
-#include <optional>
 #include <string>
 
 #include "Utils.hpp"
@@ -110,9 +109,11 @@ public:
   /**
    * @brief Writes annotations to an AnnotationSeries dataset.
    *
-   * The annotations are written after the annotations already written. For a
-   * series that was not initialized in this session (e.g., after reopening a
-   * file), they are written after the annotations in the file.
+   * The annotations are written at the position of the data
+   * (IO::BaseRecordingData::getPosition), i.e., after the annotations already
+   * written by this recording object. The position starts at 0, also after
+   * reopening a file; to continue after the annotations in the file, set it
+   * first via `recordData()->setPosition(...)`.
    *
    * @param numSamples The number of samples to write (length in time).
    * @param dataInput A vector of strings.
@@ -133,13 +134,5 @@ public:
                        std::string,
                        "data",
                        Annotations made during an experiment.)
-
-private:
-  /**
-   * @brief The number of annotations already written. Unset if the series was
-   * not initialized in this session, in which case writeAnnotation reads it
-   * from the data in the file once.
-   */
-  std::optional<SizeType> m_samplesRecorded;
 };
 }  // namespace AQNWB::NWB

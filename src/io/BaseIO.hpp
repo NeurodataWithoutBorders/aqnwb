@@ -1208,13 +1208,29 @@ public:
    * The position is 0 in all dimensions except the first. The first
    * dimension starts at 0 when the recording object is created, also for a
    * dataset that already contains data (e.g., after reopening a file); use
-   * getShape() to append after existing data. After each write, it moves to
-   * the end of the written block if that is further along the first
+   * setPosition to continue after existing data. After each write, it moves
+   * to the end of the written block if that is further along the first
    * dimension, also for writes at an explicit offset.
+   *
+   * The writers of the neurodata types that append along the first dimension
+   * (e.g., TimeSeries::appendSamples) write at this position.
    *
    * @return Vector containing the position in each dimension.
    */
   inline const SizeArray& getPosition() const { return m_position; }
+
+  /**
+   * @brief Set the position along the first dimension where the next append
+   * starts.
+   *
+   * E.g., to continue writing after the data of a dataset that already
+   * contains data (e.g., after reopening a file), set the position to the
+   * extent of the dataset: `setPosition(getShape()[0])`.
+   *
+   * @param position The index along the first dimension.
+   * @return Status::Failure for a scalar dataset, otherwise Status::Success.
+   */
+  Status setPosition(SizeType position);
 
 protected:
   /**

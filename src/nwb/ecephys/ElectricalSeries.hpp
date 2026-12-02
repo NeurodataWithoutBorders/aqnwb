@@ -153,8 +153,10 @@ public:
    * 0.
    *
    * The samples are written after the samples already written by this
-   * object. For a series that was not initialized in this session (e.g., after
-   * reopening a file), the writers continue after the data in the file.
+   * object, starting at the position of the data on the first write (see
+   * initializeSamplesRecorded). The position starts at 0, also after
+   * reopening a file; to continue after the data in the file, set it before
+   * the first write via `recordData()->setPosition(...)`.
    *
    * @param channelInd The channel index within the ElectricalSeries
    * @param numSamples The number of samples to write (length in time).
@@ -174,8 +176,10 @@ public:
    * dataset in a single operation.
    *
    * The samples are written after the samples already written by this
-   * object. For a series that was not initialized in this session (e.g., after
-   * reopening a file), the writers continue after the data in the file.
+   * object, starting at the position of the data on the first write (see
+   * initializeSamplesRecorded). The position starts at 0, also after
+   * reopening a file; to continue after the data in the file, set it before
+   * the first write via `recordData()->setPosition(...)`.
    *
    * This method accepts interleaved multichannel data laid out in row-major
    * (C) order: `[t0_ch0, t0_ch1, ..., t0_chK, t1_ch0, ..., tJ_chK]`,
@@ -219,12 +223,14 @@ public:
   bool channelsAtSameSampleOffset() const;
 
   /**
-   * @brief Set the number of samples recorded per channel from the data in
-   * the file, if the series was not initialized in this session (e.g., after
-   * reopening a file).
+   * @brief Set the number of samples recorded per channel to the position of
+   * the data (IO::BaseRecordingData::getPosition), if the counters are not
+   * set yet.
    *
-   * Reads the shape of the data once, such that the writers append after the
-   * data in the file instead of overwriting it.
+   * The writers call this method on the first write. The position is 0
+   * unless it was set via IO::BaseRecordingData::setPosition, e.g., to
+   * continue after the data in the file after reopening a file. Set the
+   * position before the first write.
    *
    * @return Status::Success if the counters are set, otherwise
    * Status::Failure.
@@ -234,8 +240,9 @@ public:
   /**
    * @brief Append samples of all channels to the series.
    *
-   * Same as TimeSeries::appendSamples, and also advances the sample counters
-   * of writeChannel and writeAllChannels, such that the writers can be mixed.
+   * Same as TimeSeries::appendSamples, and also sets the sample counters of
+   * writeChannel and writeAllChannels to the new position of the data, such
+   * that the writers can be mixed.
    * Fails if the channels are at different sample offsets (see
    * channelsAtSameSampleOffset).
    *
@@ -297,9 +304,8 @@ public:
 
 private:
   /**
-   * @brief The number of samples already written per channel. Empty if the
-   * series was not initialized in this session (see
-   * initializeSamplesRecorded).
+   * @brief The number of samples already written per channel. Empty until
+   * the first write (see initializeSamplesRecorded).
    */
   SizeArray m_samplesRecorded;
 };
