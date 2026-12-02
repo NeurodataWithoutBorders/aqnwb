@@ -1,6 +1,5 @@
 #pragma once
 
-#include <optional>
 #include <string>
 
 #include "Channel.hpp"
@@ -137,9 +136,11 @@ public:
   /**
    * @brief Write a single spike series event
    *
-   * The event is written after the events already written. For a series that
-   * was not initialized in this session (e.g., after reopening a file), it is
-   * written after the events in the file.
+   * The event is written at the position of the data
+   * (IO::BaseRecordingData::getPosition), i.e., after the events already
+   * written by this recording object. The position starts at 0, also after
+   * reopening a file; to continue after the events in the file, set it first
+   * via `recordData()->setPosition(...)`.
    *
    * Timestamp and controlInput values are only written if the channel index is
    * 0.
@@ -156,27 +157,6 @@ public:
                     const void* timestampsInput,
                     const void* controlInput = nullptr);
 
-  /**
-   * @brief Append events to the series.
-   *
-   * Same as TimeSeries::appendSamples, and also advances the event counter of
-   * writeSpike, such that both writers can be mixed.
-   *
-   * Prefer writeSpike to write a SpikeEventSeries. This override exists so
-   * that generic code (e.g., IO::appendTimeSeriesData) can also append to a
-   * SpikeEventSeries.
-   *
-   * @param numSamples The number of events to append.
-   * @param dataInput Pointer to the waveforms of the events.
-   * @param timestampsInput Pointer to the timestamps of the events.
-   * @param controlInput Pointer to the control values (optional).
-   * @return Status::Success if successful, otherwise Status::Failure.
-   */
-  Status appendSamples(const SizeType& numSamples,
-                       const void* dataInput,
-                       const void* timestampsInput = nullptr,
-                       const void* controlInput = nullptr) override;
-
   DEFINE_DATASET_FIELD(readData, recordData, std::any, "data", Spike waveforms)
 
   DEFINE_ATTRIBUTE_FIELD(readDataUnit,
@@ -184,13 +164,5 @@ public:
                         "data/unit",
                         Unit of measurement for waveforms.
                         This is fixed to volts)
-
-private:
-  /**
-   * @brief The number of events already written. Unset if the series was not
-   * initialized in this session, in which case writeSpike reads it from the
-   * data in the file once.
-   */
-  std::optional<SizeType> m_eventsRecorded;
 };
 }  // namespace AQNWB::NWB
