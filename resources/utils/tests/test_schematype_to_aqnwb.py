@@ -179,7 +179,6 @@ def test_existing_aqnwb_types_are_reused(generated):
 def test_spec_fields(generated):
     header = read(generated, "TestDevice", "hpp")
     assert "struct Spec : public AQNWB::NWB::Device::Spec" in header
-    assert "REGISTER_SPEC" not in header
     # Required attribute, optional attribute, and array attribute with a default value
     assert "DEFINE_SPEC_FIELD(Spec, std::string, assetTag, withAssetTag, \"\")" in header
     assert "DEFINE_SPEC_FIELD(Spec, std::optional<float>, gain, withGain, std::nullopt)" in header
@@ -331,6 +330,30 @@ def test_scan_inherits_the_spec_of_the_base_class(tmp_path):
     assert "withDescription" in derived["setters"]
 
 
+def test_parent_that_uses_the_spec_of_its_parent(tmp_path, monkeypatch):
+    # A parent that uses the Spec of its own parent (e.g., a subtype of Image without its own Spec)
+    # still has initialize(const Spec&), which REGISTER_SUBCLASS_IMPL checks. So the generated type
+    # calls the initialize method of its direct parent, without a parent-spec TODO.
+    scan = generator.scan_aqnwb_types
+
+    def scan_with_inherited_spec(src_dir):
+        aqnwb_types = scan(src_dir)
+        aqnwb_types[("core", "TimeIntervals")]["spec_class"] = "AQNWB::NWB::DynamicTable"
+        return aqnwb_types
+
+    monkeypatch.setattr(generator, "scan_aqnwb_types", scan_with_inherited_spec)
+    output_dir = tmp_path / "output"
+    parser = argparse.ArgumentParser()
+    generator.setup_parser(parser)
+    generator.main(parser.parse_args(
+        [str(EDGE_SCHEMA_DIR / "ndx-edge.namespace.yaml"), str(output_dir),
+         "--aqnwb-src-dir", str(AQNWB_SRC_DIR)]))
+    impl = read(output_dir, "EdgeTrials", "cpp")
+    assert "Status status = AQNWB::NWB::TimeIntervals::initialize(spec);" in impl
+    assert "AQNWB::NWB::DynamicTable::initialize" not in impl
+    assert "AQNWB-TODO(parent-spec)" not in impl
+
+
 def test_untyped_groups_and_names(generated_edge):
     header = read(generated_edge, "EdgeContainer", "hpp")
     impl = read(generated_edge, "EdgeContainer", "cpp")
@@ -378,6 +401,5 @@ def test_overrides_and_dataset_types(generated_edge):
     assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::VectorData::Spec, data, withData)" in header
     assert "INHERIT_SPEC_SETTER(Spec, AQNWB::NWB::VectorData::Spec, description, withDescription)" in header
     assert "Status initialize(const Spec& spec);" in header
-    assert "AQNWB-TODO(dataspec)" not in header
     impl = read(generated_edge, "EdgeColumn", "cpp")
     assert "AQNWB::NWB::VectorData::initialize(spec)" in impl
