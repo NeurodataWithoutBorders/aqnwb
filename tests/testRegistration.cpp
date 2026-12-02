@@ -48,6 +48,11 @@ int main(int argc, char* argv[])
       io->createGroup("/imaging");
       io->createCommonNWBAttributes("/imaging", "core", "TwoPhotonSeries");
 #endif
+#ifdef AQNWB_HAS_OGEN
+      io->createGroup("/stimulation");
+      io->createCommonNWBAttributes(
+          "/stimulation", "core", "OptogeneticSeries");
+#endif
       io->close();
     }
 
@@ -56,6 +61,10 @@ int main(int argc, char* argv[])
     bool success = checkCreate(io, "/series", "core::ElectricalSeries");
 #ifdef AQNWB_HAS_OPHYS
     success = checkCreate(io, "/imaging", "core::TwoPhotonSeries") && success;
+#endif
+#ifdef AQNWB_HAS_OGEN
+    success =
+        checkCreate(io, "/stimulation", "core::OptogeneticSeries") && success;
 #endif
     io->close();
     std::cout << "Registered types: "
