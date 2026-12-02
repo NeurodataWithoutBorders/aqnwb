@@ -307,8 +307,12 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     std::shared_ptr<BaseIO> io = createIO("HDF5", path);
     io->open(FileMode::ReadWrite);
     auto es = NWB::RegisteredType::create<NWB::ElectricalSeries>(dataPath, io);
-    // The series was not initialized in this session, i.e., the writers
-    // continue after the samples in the file
+    // The position of the data starts at 0 after reopening the file. Set it
+    // to the end of the data before the first write to continue after it.
+    auto dataRecorder = es->recordData();
+    REQUIRE(dataRecorder->getPosition()[0] == 0);
+    REQUIRE(dataRecorder->setPosition(dataRecorder->getShape()[0])
+            == Status::Success);
     std::vector<float> block(5 * numChannels, 2.0f);
     REQUIRE(es->writeAllChannels(5, block.data(), mockTimestamps.data())
             == Status::Success);
@@ -672,8 +676,9 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     std::shared_ptr<BaseIO> io = createIO("HDF5", path);
     io->open(FileMode::ReadWrite);
     auto ses = NWB::RegisteredType::create<NWB::SpikeEventSeries>(dataPath, io);
-    // The series was not initialized in this session, i.e., writeSpike
-    // continues after the events in the file
+    // Set the position of the data to the end of the events in the file to
+    // continue after them
+    REQUIRE(ses->recordData()->setPosition(3) == Status::Success);
     REQUIRE(ses->writeSpike(numSamples, 1, spike.data(), &timestamp)
             == Status::Success);
     io->flush();
