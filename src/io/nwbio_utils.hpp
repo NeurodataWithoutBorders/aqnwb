@@ -185,7 +185,8 @@ static inline AQNWB::Types::Status writeSpikeEventData(
  *
  * Works for any TimeSeries (e.g., ImageSeries, RoiResponseSeries, or
  * OptogeneticSeries) via TimeSeries::appendSamples, i.e., the samples are
- * appended after the samples in the file.
+ * written at the position of the data (IO::BaseRecordingData::getPosition),
+ * after the samples already written by this recording object.
  *
  * @param recording_objects A shared pointer to the RecordingObjects instance.
  * @param containerInd The index of the TimeSeries in the recording objects.
