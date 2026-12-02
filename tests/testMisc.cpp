@@ -75,4 +75,47 @@ TEST_CASE("AnnotationSeries", "[misc]")
     REQUIRE_THAT(readTimestampsDataTyped.data,
                  Catch::Matchers::Approx(expectedTimestamps));
   }
+
+  SECTION("the timing mode is read once after reopening a file")
+  {
+    std::string path = getTestFilePath("AnnotationSeriesReopen.h5");
+    {
+      std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+      io->open();
+      IO::ArrayDataSetConfig config(
+          IO::BaseDataType::V_STR, SizeArray {0}, SizeArray {10});
+      auto stamped = NWB::AnnotationSeries::create("/stamped", io);
+      REQUIRE(
+          stamped->initialize(NWB::AnnotationSeries::Spec().withData(config))
+          == Status::Success);
+      auto regular = NWB::AnnotationSeries::create("/regular", io);
+      REQUIRE(regular->initialize(NWB::AnnotationSeries::Spec()
+                                      .withData(config)
+                                      .withStartingTime(0.0)
+                                      .withStartingTimeRate(1.0f))
+              == Status::Success);
+      io->close();
+    }
+
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open(FileMode::ReadWrite);
+    auto stamped =
+        NWB::RegisteredType::create<NWB::AnnotationSeries>("/stamped", io);
+    auto regular =
+        NWB::RegisteredType::create<NWB::AnnotationSeries>("/regular", io);
+    // A series with timestamps requires them, a series with a rate rejects
+    // them, also when the series was not initialized in this session
+    REQUIRE(stamped->writeAnnotation(numSamples, mockAnnotations, nullptr)
+            == Status::Failure);
+    REQUIRE(stamped->writeAnnotation(
+                numSamples, mockAnnotations, mockTimestamps.data())
+            == Status::Success);
+    REQUIRE(regular->writeAnnotation(
+                numSamples, mockAnnotations, mockTimestamps.data())
+            == Status::Failure);
+    REQUIRE(regular->writeAnnotation(numSamples, mockAnnotations, nullptr)
+            == Status::Success);
+    REQUIRE(regular->readData()->values().data == mockAnnotations);
+    io->close();
+  }
 }
