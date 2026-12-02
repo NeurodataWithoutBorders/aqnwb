@@ -464,7 +464,7 @@
  *
  * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_column_spec
  *
- * \ref AQNWB::NWB::ColumnSpecBase "ColumnSpecBase" is the common interface that lets a table hold
+ * \ref AQNWB::NWB::ColumnSpecBase "ColumnSpecBase" is the common interface that allows a table to hold
  * columns of different types (\ref AQNWB::NWB::ColumnSpecPtr "ColumnSpecPtr"). Table types define their
  * columns via:
  *
