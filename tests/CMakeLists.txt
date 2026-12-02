@@ -60,6 +60,12 @@ add_executable(aqnwb_test
 )
 
 # Tests of the optional modules
+if(AQNWB_ENABLE_IMAGE)
+  target_sources(aqnwb_test PRIVATE
+      examples/testImageExamples.cpp
+  )
+endif()
+
 if(AQNWB_ENABLE_OPHYS)
   target_sources(aqnwb_test PRIVATE
       testOphys.cpp
