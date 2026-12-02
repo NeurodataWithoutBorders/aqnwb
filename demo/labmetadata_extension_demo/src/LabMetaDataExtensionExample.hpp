@@ -20,8 +20,18 @@ protected:
         std::shared_ptr<AQNWB::IO::BaseIO> io);
 
 public:
+    // Specification of the values needed to initialize the object
+    struct Spec : public AQNWB::NWB::Container::Spec
+    {
+        /// @brief Lab-specific description of the preparation of the tissue. Required.
+        DEFINE_SPEC_FIELD(Spec, std::string, tissuePreparation, withTissuePreparation, "")
+
+        // Check the values of the spec before anything is written
+        Status validate() const override;
+    };
+
     // Method for initializing and writing the data in the NWB file
-    Status initialize(const std::string& tissuePreparation);
+    Status initialize(const Spec& spec);
  
     // Define methods for reading custom extension fields
     DEFINE_DATASET_FIELD(
