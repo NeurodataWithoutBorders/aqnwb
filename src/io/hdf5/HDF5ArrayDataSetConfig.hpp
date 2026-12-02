@@ -78,7 +78,7 @@ public:
    */
   std::shared_ptr<BaseArrayDataSetConfig> clone() const override
   {
-    return std::make_shared<HDF5ArrayDataSetConfig>(*this);
+    return cloneAs<HDF5ArrayDataSetConfig>();
   }
 
   /**
