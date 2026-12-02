@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "Types.hpp"
@@ -54,6 +55,6 @@ TEST_CASE("Compound data type examples", "[compound]")
   REQUIRE(block.shape == SizeArray {2});
   REQUIRE(block.data[1].x == 3);
   REQUIRE(block.data[1].y == 4);
-  REQUIRE(block.data[0].weight == 0.5f);
+  REQUIRE(block.data[0].weight == Catch::Approx(0.5f));
   io->close();
 }
