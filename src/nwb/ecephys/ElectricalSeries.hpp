@@ -29,15 +29,7 @@ public:
    * The unit is fixed to "volts" by the schema and set by default.
    *
    * Example:
-   * @code
-   * IO::ArrayDataSetConfig config(
-   *     IO::BaseDataType::I16, {0, channels.size()}, {1024, channels.size()});
-   * auto spec = ElectricalSeries::Spec()
-   *                 .withData(config)
-   *                 .withChannelVector(channels)
-   *                 .withDescription("Raw extracellular recording");
-   * Status status = electricalSeries->initialize(spec);
-   * @endcode
+   * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_es
    */
   struct Spec : public TimeSeries::Spec
   {
