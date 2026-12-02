@@ -32,6 +32,13 @@ using namespace AQNWB;
 
 namespace
 {
+/// Configuration that does not override clone
+class IncompleteDataSetConfig : public IO::ArrayDataSetConfig
+{
+public:
+  using IO::ArrayDataSetConfig::ArrayDataSetConfig;
+};
+
 /// Spec with optional list fields to test the setters of DEFINE_SPEC_FIELD
 struct OptionalFieldsSpec : public NWB::RegisteredTypeSpec
 {
@@ -130,6 +137,27 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     REQUIRE(dynamic_cast<const IO::HDF5::HDF5ArrayDataSetConfig*>(
                 &columnSpec->getDataConfig())
             != nullptr);
+  }
+
+  SECTION("a configuration that does not override clone is not copied")
+  {
+    // A copy as ArrayDataSetConfig would lose the settings of the subclass
+    IncompleteDataSetConfig incomplete(IO::BaseDataType::F32, {0}, {10});
+    REQUIRE(incomplete.clone() == nullptr);
+    auto spec = NWB::TimeSeries::Spec().withData(incomplete).withUnit("volts");
+    REQUIRE(spec.data == nullptr);
+    REQUIRE(spec.validate() == Status::Failure);
+  }
+
+  SECTION("links to other objects are shared, not copied")
+  {
+    std::string path = getTestFilePath("testSpecSharedLink.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto device = NWB::Device::create("/device", io);
+    auto spec = NWB::ElectrodeGroup::Spec().withDevice(device);
+    REQUIRE(spec.device == device);
+    io->close();
   }
 
   SECTION("chaining inherited setters returns the derived spec")

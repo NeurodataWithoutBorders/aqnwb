@@ -10,10 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 * **Added a Spec-based API to initialize neurodata types:**
-   * Added `RegisteredTypeSpec` and the macros `DEFINE_SPEC_FIELD` and `INHERIT_SPEC_SETTER` to define a nested `Spec` with chainable setters (e.g., `withDescription`) for each `RegisteredType`. Setters of optional fields take the value (also as a braced list), a `std::optional`, or `std::nullopt`. `initialize(const Spec&)` checks the spec and the link targets before it writes anything to the file. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `RegisteredTypeSpec` and the macros `DEFINE_SPEC_FIELD` and `INHERIT_SPEC_SETTER` to define a nested `Spec` with chainable setters (e.g., `withDescription`) for each `RegisteredType`. Setters of optional fields take the value (also as a braced list), a `std::optional`, or `std::nullopt`. Setters of dataset configurations (e.g., `withData`) also take a configuration by reference and store a copy. `initialize(const Spec&)` checks the spec and the link targets before it writes anything to the file. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `Spec` structs and `initialize(const Spec&)` methods for `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, `ProcessingModule`, and their base types. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` to append samples (with timestamps or for a sampling rate) to a `TimeSeries`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
-   * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). A subclass that does not override it is not copied instead of losing its settings. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `BaseIO::isLink` to check whether a location in the file is a link. `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 
 ### Changed
@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * **Migration Note:** Call `Device::initialize` with a `Device::Spec`.
 * **[BREAKING]** `BaseIO::isLink` is a new pure virtual method. `TimeSeries::appendSamples` uses it to refuse to append to linked data, also after the file was reopened. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * **Migration Note:** Custom IO backends must implement `isLink`.
+* **[BREAKING]** `BaseArrayDataSetConfig::clone` is a new pure virtual method. Specs use it to store a copy of a dataset configuration. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * **Migration Note:** Custom dataset configurations (subclasses of `BaseArrayDataSetConfig` or its subclasses) must override `clone`, e.g., via `return cloneAs<MyConfig>();`.
 
 ### Deprecated
 * Deprecated the positional `initialize` methods of `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, and `ProcessingModule`, and renamed `Subject::SubjectSpec` to `Subject::Spec`. The deprecated methods will be removed in a future release. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
