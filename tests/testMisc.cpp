@@ -115,6 +115,9 @@ TEST_CASE("AnnotationSeries", "[misc]")
     REQUIRE(regular->writeAnnotation(
                 numSamples, mockAnnotations, mockTimestamps.data())
             == Status::Failure);
+    // Set the position of the data to the end of the annotations in the file
+    // to continue after them
+    REQUIRE(regular->recordData()->setPosition(numSamples) == Status::Success);
     REQUIRE(regular->writeAnnotation(numSamples, mockAnnotations, nullptr)
             == Status::Success);
     // The annotations are appended after the annotations in the file

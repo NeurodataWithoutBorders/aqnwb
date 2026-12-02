@@ -260,9 +260,18 @@ public:
    * @brief Append samples to the data (and timestamps and control) of the
    * series.
    *
-   * The samples are appended along the first dimension of the data. The
-   * offset and the shape of a sample are taken from the current extent of the
-   * data in the file, such that appending also works after reopening a file.
+   * The samples are written along the first dimension of the data, at the
+   * position of the recording object of the data
+   * (IO::BaseRecordingData::getPosition), which moves to the end of the
+   * written samples. The data is extended if needed. The shape of a sample is
+   * taken from the extent of the data in the file.
+   *
+   * The position starts at 0 when the recording object is created, also if
+   * the data was created with an initial extent (the first dimension of the
+   * shape of the configuration of the data), whose samples that are not
+   * written keep the fill value. To continue after the data in the file
+   * (e.g., after reopening a file), set the position first:
+   * `recordData()->setPosition(recordData()->getShape()[0])`.
    *
    * **When to use:** use the writer of the type if it has one, e.g.,
    * ElectricalSeries::writeChannel / ElectricalSeries::writeAllChannels,
@@ -289,8 +298,9 @@ public:
    *
    * Subclasses override this method to add checks (e.g., ImageSeries fails
    * for series with external files) or to keep the state of their own
-   * writers in sync (e.g., the sample counters of ElectricalSeries), such
-   * that IO::appendTimeSeriesData can write to any TimeSeries.
+   * writers in sync (e.g., the per-channel sample counters of
+   * ElectricalSeries), such that IO::appendTimeSeriesData can write to any
+   * TimeSeries.
    */
   virtual Status appendSamples(const SizeType& numSamples,
                                const void* dataInput,
