@@ -62,14 +62,7 @@ public:
    * @brief Specification for initializing a TimeSeries.
    *
    * Example:
-   * @code
-   * IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0, 4}, {1024, 4});
-   * auto spec = TimeSeries::Spec()
-   *                 .withData(config)
-   *                 .withUnit("volts")
-   *                 .withDescription("Filtered LFP signal");
-   * Status status = timeSeries->initialize(spec);
-   * @endcode
+   * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_ts
    */
   struct Spec : public NWBDataInterface::Spec
   {
