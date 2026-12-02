@@ -76,7 +76,7 @@ TEST_CASE("AnnotationSeries", "[misc]")
                  Catch::Matchers::Approx(expectedTimestamps));
   }
 
-  SECTION("the timing mode is read once after reopening a file")
+  SECTION("continue writing after reopening a file")
   {
     std::string path = getTestFilePath("AnnotationSeriesReopen.h5");
     {
@@ -93,6 +93,8 @@ TEST_CASE("AnnotationSeries", "[misc]")
                                       .withData(config)
                                       .withStartingTime(0.0)
                                       .withStartingTimeRate(1.0f))
+              == Status::Success);
+      REQUIRE(regular->writeAnnotation(numSamples, mockAnnotations, nullptr)
               == Status::Success);
       io->close();
     }
@@ -115,7 +117,11 @@ TEST_CASE("AnnotationSeries", "[misc]")
             == Status::Failure);
     REQUIRE(regular->writeAnnotation(numSamples, mockAnnotations, nullptr)
             == Status::Success);
-    REQUIRE(regular->readData()->values().data == mockAnnotations);
+    // The annotations are appended after the annotations in the file
+    std::vector<std::string> expected = mockAnnotations;
+    expected.insert(
+        expected.end(), mockAnnotations.begin(), mockAnnotations.end());
+    REQUIRE(regular->readData()->values().data == expected);
     io->close();
   }
 }
