@@ -323,18 +323,40 @@ protected:
   std::optional<bool> m_dataIsLink;
 
   /**
-   * @brief True if m_dataType has been set (by initialize or appendSamples).
+   * @brief True if m_dataType has been set (by initialize or getDataType).
    */
   bool m_dataTypeInitialized = false;
 
   /**
    * @brief The timing mode of the series, i.e., true if the series uses
    * timestamps and false if it uses starting_time and rate. Set by initialize,
-   * or determined from the file on the first call of appendSamples (e.g.,
-   * after reopening a file), such that appendSamples does not query the file
-   * on every call.
+   * or determined from the file by usesTimestamps (e.g., after reopening a
+   * file).
    */
   std::optional<bool> m_usesTimestamps;
+
+  /**
+   * @brief The data type of the data.
+   *
+   * Returns the data type set by initialize. If it is not set (e.g., after
+   * reopening a file), it is read from the file once and cached, such that
+   * writers do not query the file on every call.
+   *
+   * @return The data type of the data dataset.
+   */
+  IO::BaseDataType getDataType();
+
+  /**
+   * @brief Whether the series uses timestamps (true) or starting_time and
+   * rate (false).
+   *
+   * Returns the timing mode set by initialize. If it is not set (e.g., after
+   * reopening a file), it is determined from the file once and cached, such
+   * that writers do not query the file on every call.
+   *
+   * @return True if the series has a timestamps dataset.
+   */
+  bool usesTimestamps();
 
 public:
   // Define the data fields to expose for lazy read access
