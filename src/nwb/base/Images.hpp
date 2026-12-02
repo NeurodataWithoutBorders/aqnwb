@@ -86,16 +86,7 @@ protected:
  * The schema requires at least one image, i.e., the images are part of the
  * spec, e.g.:
  *
- * @code
- * auto spec = Images::Spec()
- *                 .withDescription("Stimulus images")
- *                 .withImage<GrayscaleImage>(
- *                     "frame0",
- *                     Image::Spec().withData(IO::ArrayDataSetConfig(
- *                         IO::BaseDataType::U8, {4, 3}, {4, 3})),
- *                     pixels.data())
- *                 .withOrderOfImages({"frame0"});
- * @endcode
+ * \snippet examples/testOphysWorkflowExamples.cpp example_images_create_snippet
  *
  * Further images can be added via addImage.
  */
