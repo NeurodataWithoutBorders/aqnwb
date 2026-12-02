@@ -648,7 +648,9 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
                                         .withDevice(device))
               == Status::Success);
       auto elecTable = NWB::ElectrodesTable::create(io);
-      REQUIRE(elecTable->initialize("description") == Status::Success);
+      REQUIRE(elecTable->initialize(
+                  NWB::ElectrodesTable::Spec().withDescription("description"))
+              == Status::Success);
       elecTable->addElectrodes(mockArrays[0]);
       REQUIRE(elecTable->finalize() == Status::Success);
       auto ses = NWB::SpikeEventSeries::create(dataPath, io);
