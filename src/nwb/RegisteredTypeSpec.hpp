@@ -26,10 +26,7 @@ namespace AQNWB::NWB
  * any data is written to the file. Objects are created and initialized in two
  * steps:
  *
- * @code
- * auto obj = MyType::create(path, io);
- * Status status = obj->initialize(MyType::Spec().withDescription("..."));
- * @endcode
+ * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_usage
  *
  * The `initialize(const Spec&)` methods follow this contract:
  * - All checks run before anything is written to the file, i.e., the
@@ -48,21 +45,7 @@ namespace AQNWB::NWB
  * Specs are defined using the macros `DEFINE_SPEC_FIELD` and
  * `INHERIT_SPEC_SETTER`, e.g.:
  *
- * @code
- * class MyType : public NWBContainer
- * {
- * public:
- *   REGISTER_SUBCLASS(MyType, NWBContainer, "my-namespace")
- *
- *   struct Spec : public NWBContainer::Spec
- *   {
- *     /// @brief Description of the object.
- *     DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")
- *   };
- *
- *   Status initialize(const Spec& spec);
- * };
- * @endcode
+ * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_class
  */
 struct RegisteredTypeSpec
 {
@@ -192,10 +175,7 @@ struct HasSpecInitialize<
  * The field is documented via a regular Doxygen comment block preceding the
  * macro, e.g.:
  *
- * @code
- * /// @brief Location of the electrode group. Required.
- * DEFINE_SPEC_FIELD(Spec, std::string, location, withLocation, "")
- * @endcode
+ * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_derived
  *
  * @note
  * The Doxyfile.in defines a simplified expansion of this macro for generating
@@ -236,9 +216,7 @@ struct HasSpecInitialize<
  * setters inherited from a base spec, the derived spec re-exposes the
  * inherited setters via this macro, e.g.:
  *
- * @code
- * INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, unit, withUnit)
- * @endcode
+ * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_derived
  *
  * The macro defines two overloads, which both call the setter of the base
  * spec:
