@@ -2,6 +2,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -147,6 +148,10 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     auto spec = NWB::TimeSeries::Spec().withData(incomplete).withUnit("volts");
     REQUIRE(spec.data == nullptr);
     REQUIRE(spec.validate() == Status::Failure);
+    // Column specs refuse it before anything is written
+    REQUIRE_THROWS_AS(
+        NWB::VectorData::createDataSpec("col", incomplete, "a column"),
+        std::invalid_argument);
   }
 
   SECTION("links to other objects are shared, not copied")

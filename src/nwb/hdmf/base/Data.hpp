@@ -2,6 +2,7 @@
 
 #include <any>
 #include <memory>
+#include <stdexcept>
 
 #include "Types.hpp"
 #include "io/BaseIO.hpp"
@@ -91,7 +92,10 @@ public:
     /**
      * @brief Copy a dataset configuration without slicing it.
      * @param dataConfig The configuration to copy.
-     * @return The copy (as IO::ArrayDataSetConfig if clone is not supported).
+     * @return The copy.
+     * @throws std::invalid_argument if the configuration cannot be copied,
+     * i.e., its class does not override IO::BaseArrayDataSetConfig::clone. A
+     * copy as IO::ArrayDataSetConfig would lose the settings of the class.
      */
     static std::shared_ptr<const IO::ArrayDataSetConfig> cloneConfig(
         const IO::ArrayDataSetConfig& dataConfig)
@@ -100,7 +104,9 @@ public:
           std::shared_ptr<const IO::BaseArrayDataSetConfig>(
               dataConfig.clone()));
       if (copy == nullptr) {
-        copy = std::make_shared<IO::ArrayDataSetConfig>(dataConfig);
+        throw std::invalid_argument(
+            "Data::DataSpecBase: The dataset configuration cannot be copied, "
+            "since its class does not override clone().");
       }
       return copy;
     }
