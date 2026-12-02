@@ -4,6 +4,7 @@
 #include <string>
 
 #include "nwb/RegisteredType.hpp"
+#include "nwb/RegisteredTypeSpec.hpp"
 #include "spec/hdmf_common.hpp"
 
 namespace AQNWB::NWB
