@@ -386,11 +386,8 @@ public:
    *   independent of the order and padding of the members in the file.
    *
    * Example:
-   * @code
-   * struct PixelMask { uint32_t x; uint32_t y; float weight; };
-   * auto block = DataBlock<PixelMask>::fromCompound(
-   *     io->readDataset(path), pixelMaskType);
-   * @endcode
+   * \snippet examples/testCompoundExamples.cpp example_compound_type
+   * \snippet examples/testCompoundExamples.cpp example_compound_read
    *
    * @param genericData The DataBlockGeneric with compound data.
    * @param targetType Optional compound type describing the layout of DTYPE.

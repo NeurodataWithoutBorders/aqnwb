@@ -9,6 +9,7 @@
 #include "Types.hpp"
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
+#include "io/ReadIO.hpp"
 #include "testUtils.hpp"
 
 using namespace AQNWB;
@@ -41,5 +42,18 @@ TEST_CASE("Compound data type examples", "[compound]")
   std::vector<PixelMask> masks = {{1, 2, 0.5f}, {3, 4, 1.0f}};
   REQUIRE(recorder->writeDataBlock({2}, {0}, type, masks.data())
           == Status::Success);
+  io->close();
+
+  io->open(FileMode::ReadOnly);
+  // [example_compound_read]
+  // Read the compound data as an array of PixelMask. The type describes the
+  // layout of PixelMask, so the members are matched by name.
+  auto block =
+      DataBlock<PixelMask>::fromCompound(io->readDataset(datasetPath), type);
+  // [example_compound_read]
+  REQUIRE(block.shape == SizeArray {2});
+  REQUIRE(block.data[1].x == 3);
+  REQUIRE(block.data[1].y == 4);
+  REQUIRE(block.data[0].weight == 0.5f);
   io->close();
 }
