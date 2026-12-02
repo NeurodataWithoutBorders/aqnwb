@@ -39,15 +39,7 @@ public:
    * @brief Specification for initializing an ImageSeries.
    *
    * Example:
-   * @code
-   * IO::ArrayDataSetConfig config(
-   *     IO::BaseDataType::U16, {0, 512, 512}, {1, 512, 512});
-   * auto spec = ImageSeries::Spec()
-   *                 .withData(config)
-   *                 .withUnit("n.a.")
-   *                 .withDescription("Raw camera frames")
-   *                 .withDevice(camera);
-   * @endcode
+   * \snippet examples/testImageExamples.cpp example_image_series_spec
    */
   struct Spec : public TimeSeries::Spec
   {
