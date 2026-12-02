@@ -170,47 +170,6 @@ Field cloneSpecValue(const U& value, const char* setter)
   }
   return copy;
 }
-
-/**
- * @brief Whether `T` has a nested `T::Spec` that derives from
- * RegisteredTypeSpec.
- *
- * `T::Spec` may be the spec of the parent type (e.g.,
- * `using Spec = DynamicTable::Spec;`) if `T` adds no fields.
- */
-template<typename T, typename = void>
-struct HasRegisteredTypeSpec : std::false_type
-{
-};
-
-/// @brief Specialization for types with a nested `Spec`.
-template<typename T>
-struct HasRegisteredTypeSpec<T, std::void_t<typename T::Spec>>
-    : std::is_base_of<RegisteredTypeSpec, typename T::Spec>
-{
-};
-
-/**
- * @brief Whether `T` has a public `Status initialize(const T::Spec&)`.
- *
- * The parameter type must be exactly `const T::Spec&`. The `initialize` of a
- * parent type only counts if `T::Spec` is the spec of the parent type, so a
- * type that defines its own `Spec` must also define its own `initialize`.
- */
-template<typename T, typename = void>
-struct HasSpecInitialize : std::false_type
-{
-};
-
-/// @brief Specialization for types with a matching `initialize`.
-template<typename T>
-struct HasSpecInitialize<
-    T,
-    std::void_t<decltype(static_cast<Types::Status (T::*)(
-                             const typename T::Spec&)>(&T::initialize))>>
-    : std::true_type
-{
-};
 }  // namespace detail
 
 }  // namespace AQNWB::NWB
