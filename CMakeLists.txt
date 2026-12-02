@@ -28,7 +28,6 @@ add_library(
     src/io/RecordingObjects.cpp
     src/nwb/NWBFile.cpp
     src/nwb/RegisteredType.cpp
-    src/nwb/RegisterTypes.cpp
     src/nwb/base/NWBData.cpp
     src/nwb/base/NWBDataInterface.cpp
     src/nwb/base/NWBContainer.cpp
@@ -79,6 +78,33 @@ set_target_properties(
     EXPORT_NAME aqnwb
     OUTPUT_NAME aqnwb
 )
+
+# ---- Link the static library as a whole archive ----
+# Each neurodata_type class registers itself with the RegisteredType registry
+# via a static initializer. When linking a static library, the linker only
+# includes the object files of classes that the application references, so
+# the other types are not registered and cannot be created when reading a
+# file. Linking the whole archive includes all of them. Turn the option off to
+# link only the classes that the application uses (smaller applications);
+# other types are then read as generic Container or Data objects with
+# RegisteredType::create(path, io, true).
+option(AQNWB_LINK_WHOLE_ARCHIVE
+       "Link the static AqNWB library as a whole archive, such that all neurodata_types are registered"
+       ON)
+if(NOT BUILD_SHARED_LIBS AND AQNWB_LINK_WHOLE_ARCHIVE)
+  if(APPLE)
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "LINKER:-force_load,$<TARGET_FILE:aqnwb::aqnwb>")
+  elseif(MSVC)
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "/WHOLEARCHIVE:$<TARGET_FILE:aqnwb::aqnwb>")
+  else()
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "LINKER:--whole-archive" "$<TARGET_FILE:aqnwb::aqnwb>"
+        "LINKER:--no-whole-archive")
+  endif()
+endif()
+message(STATUS "AqNWB whole-archive linking (AQNWB_LINK_WHOLE_ARCHIVE): ${AQNWB_LINK_WHOLE_ARCHIVE}")
 
 target_include_directories(
     aqnwb_aqnwb ${warning_guard}
