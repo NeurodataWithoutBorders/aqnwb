@@ -43,9 +43,7 @@ Status SpikeEventSeries::initialize(
 
 Status SpikeEventSeries::initialize(const Spec& spec)
 {
-  auto esInitStatus = ElectricalSeries::initialize(spec);
-  this->m_eventsRecorded = 0;
-  return esInitStatus;
+  return ElectricalSeries::initialize(spec);
 }
 
 Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
@@ -54,49 +52,28 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
                                     const void* timestampsInput,
                                     const void* controlInput)
 {
-  // The series was not initialized in this session, i.e., continue after the
-  // events in the file
-  if (!m_eventsRecorded.has_value()) {
-    auto dataRecorder = this->recordData();
-    if (dataRecorder == nullptr || dataRecorder->getShape().empty()) {
-      std::cerr << "SpikeEventSeries::writeSpike: Cannot determine the events "
-                   "recorded for "
-                << m_path << "." << std::endl;
-      return Status::Failure;
-    }
-    m_eventsRecorded = dataRecorder->getShape()[0];
+  // Write the event at the position of the data (see
+  // IO::BaseRecordingData::getPosition)
+  auto dataRecorder = this->recordData();
+  if (dataRecorder == nullptr || dataRecorder->getPosition().empty()) {
+    std::cerr << "SpikeEventSeries::writeSpike: " << m_path
+              << " has no data dataset." << std::endl;
+    return Status::Failure;
   }
+  const SizeType eventIndex = dataRecorder->getPosition()[0];
 
   // get offsets and datashape
   SizeArray dataShape;
   SizeArray positionOffset;
   if (numChannels == 1) {
     dataShape = {1, numSamples};
-    positionOffset = {m_eventsRecorded.value(), 0};
+    positionOffset = {eventIndex, 0};
   } else {
     dataShape = {1, numChannels, numSamples};
-    positionOffset = {m_eventsRecorded.value(), 0, 0};
+    positionOffset = {eventIndex, 0, 0};
   }
 
   // write channel data
-  Status status = writeData(
+  return writeData(
       dataShape, positionOffset, dataInput, timestampsInput, controlInput);
-  if (status == Status::Success) {
-    m_eventsRecorded = m_eventsRecorded.value() + 1;
-  }
-  return status;
-}
-
-Status SpikeEventSeries::appendSamples(const SizeType& numSamples,
-                                       const void* dataInput,
-                                       const void* timestampsInput,
-                                       const void* controlInput)
-{
-  Status status = TimeSeries::appendSamples(
-      numSamples, dataInput, timestampsInput, controlInput);
-  // Keep the event counter of writeSpike in sync
-  if (status == Status::Success) {
-    m_eventsRecorded = this->recordData()->getShape()[0];
-  }
-  return status;
 }

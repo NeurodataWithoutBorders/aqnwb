@@ -59,9 +59,7 @@ Status AnnotationSeries::Spec::validate() const
 
 Status AnnotationSeries::initialize(const Spec& spec)
 {
-  Status status = TimeSeries::initialize(spec);
-  m_samplesRecorded = 0;
-  return status;
+  return TimeSeries::initialize(spec);
 }
 
 Status AnnotationSeries::writeAnnotation(
@@ -105,19 +103,14 @@ Status AnnotationSeries::writeAnnotation(
   }
 
   SizeArray dataShape = {numSamples};
-  // The series was not initialized in this session, i.e., continue after the
-  // annotations in the file
-  if (!m_samplesRecorded.has_value()) {
-    const SizeArray shape = dataRecorder->getShape();
-    if (shape.empty()) {
-      std::cerr << "AnnotationSeries::writeAnnotation: Cannot determine the "
-                   "annotations recorded for "
-                << m_path << "." << std::endl;
-      return Status::Failure;
-    }
-    m_samplesRecorded = shape[0];
+  // Write at the position of the data (see
+  // IO::BaseRecordingData::getPosition)
+  if (dataRecorder->getPosition().empty()) {
+    std::cerr << "AnnotationSeries::writeAnnotation: The data of " << m_path
+              << " must have one dimension." << std::endl;
+    return Status::Failure;
   }
-  SizeArray positionOffset = {m_samplesRecorded.value()};
+  SizeArray positionOffset = {dataRecorder->getPosition()[0]};
 
   // Write the timestamps
   Status tsStatus = Status::Success;
@@ -137,10 +130,5 @@ Status AnnotationSeries::writeAnnotation(
         dataShape, positionOffset, this->controlType, controlInput);
   }
 
-  // track samples recorded
-  Status status = dataStatus && tsStatus && controlStatus;
-  if (status == Status::Success) {
-    m_samplesRecorded = m_samplesRecorded.value() + numSamples;
-  }
-  return status;
+  return dataStatus && tsStatus && controlStatus;
 }

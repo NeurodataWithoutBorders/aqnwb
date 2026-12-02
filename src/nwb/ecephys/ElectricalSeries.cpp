@@ -118,7 +118,9 @@ Status ElectricalSeries::initialize(const Spec& spec)
     electrodeInds[i] = static_cast<int>(channelVector[i].getGlobalIndex());
     channelConversions[i] = channelVector[i].getConversion();
   }
-  m_samplesRecorded = SizeArray(channelVector.size(), 0);
+  // The writers set the sample counters from the position of the data on the
+  // first write (see initializeSamplesRecorded)
+  m_samplesRecorded.clear();
 
   // use default chunk size of 8192 or use the num_channels if less than 2
   // chunks would be created with the default chunk size
@@ -279,9 +281,10 @@ Status ElectricalSeries::appendSamples(const SizeType& numSamples,
   Status status = TimeSeries::appendSamples(
       numSamples, dataInput, timestampsInput, controlInput);
   // Keep the sample counters of writeChannel and writeAllChannels in sync
+  // with the position of the data, where appendSamples writes
   if (status == Status::Success && !m_samplesRecorded.empty()) {
-    const SizeType numRecorded = this->recordData()->getShape()[0];
-    std::fill(m_samplesRecorded.begin(), m_samplesRecorded.end(), numRecorded);
+    const SizeType position = this->recordData()->getPosition()[0];
+    std::fill(m_samplesRecorded.begin(), m_samplesRecorded.end(), position);
   }
   return status;
 }
@@ -300,17 +303,17 @@ Status ElectricalSeries::initializeSamplesRecorded()
   if (!m_samplesRecorded.empty()) {
     return Status::Success;
   }
-  // The series was not initialized in this session, i.e., continue after the
-  // data in the file
+  // Start all channels at the position of the data (see
+  // IO::BaseRecordingData::getPosition)
   auto dataRecorder = this->recordData();
   const SizeArray shape =
       dataRecorder != nullptr ? dataRecorder->getShape() : SizeArray {};
-  if (shape.empty()) {
+  if (shape.empty() || dataRecorder->getPosition().empty()) {
     std::cerr << "ElectricalSeries: Cannot determine the samples recorded for "
               << m_path << "." << std::endl;
     return Status::Failure;
   }
   const SizeType numChannels = shape.size() > 1 ? shape[1] : 1;
-  m_samplesRecorded = SizeArray(numChannels, shape[0]);
+  m_samplesRecorded = SizeArray(numChannels, dataRecorder->getPosition()[0]);
   return Status::Success;
 }
