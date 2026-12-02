@@ -55,6 +55,7 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
   whether the module gets its own CMake option, what it is called, and which modules it requires. Then follow
   `docs/pages/devdocs/modules.dox`.
 - Keep the `REGISTER_SUBCLASS` / `REGISTER_SUBCLASS_IMPL` names equal to the schema type and namespace.
+  `REGISTER_SUBCLASS_IMPL` also checks the Spec convention at compile time (see the rules in step 4).
 
 ## 4. Resolve all AQNWB-TODO markers
 
@@ -66,13 +67,20 @@ List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at 
 | `table-columns` | Add the required columns to `createDefaultColumnSpecs` via `ColumnSpec<T>::create`, and check them with `checkRequiredColumnSpec<T>` in `validateColumnSpecs`. For subtypes of AqNWB tables whose default columns need arguments (e.g., `TimeIntervals`), no stubs are generated: the parent's `initialize` creates its default columns only if `spec.columns` is empty, so add the parent's default columns plus the new ones to the spec, and override `validateColumnSpecs`. | `src/nwb/event/EventsTable.cpp` |
 | `dtype` | Compound, undefined, or `numeric` dtypes, reference arrays, and multi-dimensional datasets with a value. Restrict the allowed `BaseDataType`s in `validate()`. | `src/nwb/hdmf/table/VectorIndex.cpp` |
 | `override` | Inherited fields redefined by the type: set fixed or default values in the Spec constructor (check fixed values in `validate()`), and restrict dtypes or shapes in `validate()`. Renamed fields that collide with inherited setters. | `src/nwb/ecephys/ElectricalSeries.hpp` |
-| `parent-spec` | The parent class has no `Spec` of its own, so only the nearest class with a Spec is initialized. Call the parent's initialize or add a Spec to the parent. | `src/nwb/RegisteredTypeSpec.hpp` |
+| `parent-spec` | The parent class uses the `Spec` of its own parent, so the generated code initializes that class instead. Every registered type has `initialize(const Spec&)`, so call `Parent::initialize(spec)` of the direct parent. | `src/nwb/epoch/TimeIntervals.hpp` |
 | `link` | Unnamed links need custom handling. | `src/nwb/NWBFile.hpp` (`DEFINE_UNNAMED_REGISTERED_FIELD`) |
 | `nwbfile-helper` | For acquisition types, add a function to create and initialize the objects. Prefer free functions in the module over new `NWBFile` members (see issue #213). | `src/nwb/ophys/OphysUtils.cpp` |
 | `write-helper` | Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` (by recording index), so do not add type-specific helpers to `nwbio_utils.hpp`. Override `appendSamples` to add type-specific checks (e.g., `ImageSeries` for external files) or to keep the state of the type's own writers in sync. Add a writer method only if the type writes differently than `appendSamples` (e.g., `ElectricalSeries::writeChannel` writes one channel at a time). | `src/nwb/base/TimeSeries.hpp`, `src/io/nwbio_utils.hpp`, `src/nwb/image/ImageSeries.cpp` |
 | `chunking` | Choose default chunking for acquisition datasets (e.g., one frame per chunk for images). | `src/nwb/ophys/OphysUtils.cpp` (`getDefaultImageSeriesDataConfig`) |
 
 Rules for the Spec and `initialize` (see the developer docs for details):
+- Every registered type `T` has a nested `T::Spec` derived from `RegisteredTypeSpec` and a public
+  `Status initialize(const T::Spec&)`. `REGISTER_SUBCLASS_IMPL` checks this at compile time.
+  - A type that adds no fields uses the spec of its parent: `using Spec = Parent::Spec;` (e.g., `TimeIntervals`).
+    Rules for the content of a field, such as required table columns, go into the type (e.g., `validateColumnSpecs`).
+  - A type that defines its own `Spec` also defines its own `initialize(const Spec&)`.
+  - Any other `initialize` method hides the inherited ones. Add `initialize(const Spec&)`, or
+    `using Parent::initialize;` if the type adds no fields.
 - Group and dataset types follow the same convention. For dataset types (e.g., VectorData subtypes), the
   dataset itself is configured via the inherited `Data::Spec::data`, and the `Spec` fields are the attributes
   of the dataset. Dataset types need no extra code to be used as table columns (`ColumnSpec<T>`).
