@@ -141,9 +141,12 @@ public:
   /**
    * @brief Append frames to the data (and timestamps) of the ImageSeries.
    *
-   * The frames are appended after the frames in the file (see
-   * TimeSeries::appendSamples), i.e., also after reopening a file. Fails for
-   * series with external files.
+   * The frames are written at the position of the data (see
+   * TimeSeries::appendSamples), i.e., after the frames already written by
+   * this recording object. The position starts at 0, also after reopening a
+   * file; to continue after the frames in the file, set it first via
+   * `recordData()->setPosition(getNumFramesRecorded())`. Fails for series
+   * with external files.
    *
    * @param numFrames The number of frames to write.
    * @param dataInput Pointer to the frames, i.e., a contiguous array of shape
@@ -186,6 +189,10 @@ public:
 
   /**
    * @brief Get the number of frames in the data.
+   *
+   * This is the extent of the data, which includes frames that have not been
+   * written if the data was created with an initial extent.
+   *
    * @return The current length of the first dimension of the data.
    */
   SizeType getNumFramesRecorded() const;
