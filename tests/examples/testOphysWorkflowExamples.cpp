@@ -48,7 +48,7 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
     // [example_ophys_device_snippet]
     REQUIRE(microscope != nullptr);
 
-    // [example_ophys_imaging_plane_snippet]
+    // [example_ophys_plane_snippet]
     // Create the imaging plane with one optical channel
     auto imagingPlane = NWB::Ophys::createImagingPlane(
         *nwbfile,
@@ -65,7 +65,7 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
                                 NWB::OpticalChannel::Spec()
                                     .withDescription("Green channel")
                                     .withEmissionLambda(510.0f)));
-    // [example_ophys_imaging_plane_snippet]
+    // [example_ophys_plane_snippet]
     REQUIRE(imagingPlane != nullptr);
 
     // [example_ophys_two_photon_series_snippet]
