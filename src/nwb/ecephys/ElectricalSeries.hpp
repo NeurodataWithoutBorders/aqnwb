@@ -152,6 +152,10 @@ public:
    * Timestamp and controlInput values are only written if the channel index is
    * 0.
    *
+   * The samples are written after the samples already written by this
+   * object. For a series that was not initialized in this session (e.g., after
+   * reopening a file), the writers continue after the data in the file.
+   *
    * @param channelInd The channel index within the ElectricalSeries
    * @param numSamples The number of samples to write (length in time).
    * @param dataInput A pointer to the data block.
@@ -168,6 +172,10 @@ public:
   /**
    * @brief Writes a block of multichannel samples to an ElectricalSeries
    * dataset in a single operation.
+   *
+   * The samples are written after the samples already written by this
+   * object. For a series that was not initialized in this session (e.g., after
+   * reopening a file), the writers continue after the data in the file.
    *
    * This method accepts interleaved multichannel data laid out in row-major
    * (C) order: `[t0_ch0, t0_ch1, ..., t0_chK, t1_ch0, ..., tJ_chK]`,
@@ -209,6 +217,19 @@ public:
    * otherwise.
    */
   bool channelsAtSameSampleOffset() const;
+
+  /**
+   * @brief Set the number of samples recorded per channel from the data in
+   * the file, if the series was not initialized in this session (e.g., after
+   * reopening a file).
+   *
+   * Reads the shape of the data once, such that the writers append after the
+   * data in the file instead of overwriting it.
+   *
+   * @return Status::Success if the counters are set, otherwise
+   * Status::Failure.
+   */
+  Status initializeSamplesRecorded();
 
   /**
    * @brief Append samples of all channels to the series.
@@ -276,7 +297,9 @@ public:
 
 private:
   /**
-   * @brief The number of samples already written per channel.
+   * @brief The number of samples already written per channel. Empty if the
+   * series was not initialized in this session (see
+   * initializeSamplesRecorded).
    */
   SizeArray m_samplesRecorded;
 };
