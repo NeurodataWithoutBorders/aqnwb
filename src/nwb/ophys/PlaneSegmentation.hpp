@@ -74,12 +74,7 @@ public:
    * @brief Specification for initializing a PlaneSegmentation.
    *
    * Example:
-   * @code
-   * auto columns = PlaneSegmentation::createDefaultColumnSpecs();
-   * columns.push_back(PlaneSegmentation::createImageMaskColumnSpec({512,
-   * 512})); auto spec = PlaneSegmentation::Spec() .withDescription("ROIs
-   * detected online") .withColumns(columns) .withImagingPlane(imagingPlane);
-   * @endcode
+   * \snippet examples/testOphysWorkflowExamples.cpp example_ophys_roi_plane
    */
   struct Spec : public DynamicTable::Spec
   {

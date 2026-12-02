@@ -61,7 +61,7 @@
  * \ref AQNWB::NWB::ImagingPlane::Spec::withOpticalChannel "withOpticalChannel" and are created
  * together with the imaging plane.
  *
- * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_imaging_plane_snippet
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_plane_snippet
  *
  * \subsection ophys_workflow_series 4. Create the TwoPhotonSeries
  *
@@ -116,7 +116,7 @@
  * The columns of the table define how the ROIs are stored. Here, each ROI is an `image_mask` with a weight
  * per pixel of the imaging plane.
  *
- * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_plane_segmentation_snippet
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_roi_plane
  *
  * \subsection ophys_rois_add 3. Add the ROIs
  *
