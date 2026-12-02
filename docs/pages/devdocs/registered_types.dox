@@ -460,14 +460,7 @@
  * its values. The table creates the column via ``DataT::create`` and initializes it via
  * ``DataT::initialize(spec)``, so a dataset type needs no extra code to be used as a column:
  *
- * @code
- * auto column = ColumnSpec<TimestampVectorData>::create(
- *     "timestamp",
- *     TimestampVectorData::Spec()
- *         .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, SizeArray {0}, SizeArray {100}))
- *         .withDescription("time of each event")
- *         .withResolution(0.001f));
- * @endcode
+ * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_column_spec
  *
  * \ref AQNWB::NWB::ColumnSpecBase "ColumnSpecBase" is the common interface that lets a table hold
  * columns of different types (\ref AQNWB::NWB::ColumnSpecPtr "ColumnSpecPtr"). Table types define their
@@ -486,10 +479,7 @@
  * Its ``initialize(const Spec&)`` uses the default columns (``createDefaultColumnSpecs``) if ``spec.columns``
  * is empty, checks the spec and the columns, and then calls the ``initialize`` method of its parent:
  *
- * @code
- * auto table = TimeIntervals::create(path, io);
- * Status status = table->initialize(TimeIntervals::Spec().withDescription("experimental epochs"));
- * @endcode
+ * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_table_spec
  *
  *
  * \section using_registered_subclass_with_typename How to implement a RegisteredType with a custom type name 
