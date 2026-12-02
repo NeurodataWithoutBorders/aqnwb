@@ -75,19 +75,17 @@ Status AnnotationSeries::writeAnnotation(
     return Status::Failure;
   }
   // The timing mode of the series determines whether timestamps are written
-  auto ioPtr = getIO();
-  const bool usesTimestamps = ioPtr != nullptr
-      && ioPtr->objectExists(AQNWB::mergePaths(m_path, "timestamps"));
+  const bool hasTimestamps = this->usesTimestamps();
   std::shared_ptr<IO::BaseRecordingData> timestampsRecorder =
-      usesTimestamps ? this->recordTimestamps() : nullptr;
-  if (usesTimestamps && timestampsInput == nullptr) {
+      hasTimestamps ? this->recordTimestamps() : nullptr;
+  if (hasTimestamps && timestampsInput == nullptr) {
     std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
               << " uses timestamps, i.e., the timestamps of the annotations "
                  "are required."
               << std::endl;
     return Status::Failure;
   }
-  if (!usesTimestamps && timestampsInput != nullptr) {
+  if (!hasTimestamps && timestampsInput != nullptr) {
     std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
               << " uses starting_time and rate, i.e., timestamps must be "
                  "nullptr."
@@ -116,7 +114,7 @@ Status AnnotationSeries::writeAnnotation(
 
   // Write the data
   Status dataStatus = dataRecorder->writeDataBlock(
-      dataShape, positionOffset, this->m_dataType, dataInput);
+      dataShape, positionOffset, this->getDataType(), dataInput);
 
   // Write the control data if it exists
   Status controlStatus = Status::Success;
