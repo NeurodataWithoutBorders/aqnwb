@@ -11,7 +11,6 @@
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
 #include "io/ReadIO.hpp"
-#include "nwb/RegisteredTypeSpec.hpp"
 
 namespace AQNWB
 {
