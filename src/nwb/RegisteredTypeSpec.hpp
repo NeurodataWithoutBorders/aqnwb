@@ -119,16 +119,16 @@ struct IsOptionalSpecArg<std::optional<T>, U>
  * `std::shared_ptr<const T>` (e.g., IO::BaseArrayDataSetConfig).
  */
 template<typename T, typename = void>
-struct IsCloneable : std::false_type
+struct IsClonable : std::false_type
 {
 };
 
 /// @brief Specialization for types with a matching `clone()` method.
 template<typename T>
-struct IsCloneable<T,
-                   std::enable_if_t<std::is_convertible_v<
-                       decltype(std::declval<const T&>().clone()),
-                       std::shared_ptr<const T>>>> : std::true_type
+struct IsClonable<T,
+                  std::enable_if_t<std::is_convertible_v<
+                      decltype(std::declval<const T&>().clone()),
+                      std::shared_ptr<const T>>>> : std::true_type
 {
 };
 
@@ -136,8 +136,8 @@ struct IsCloneable<T,
  * @brief Whether an argument of type `U` sets a field of type `Field` via a
  * copy of the argument.
  *
- * True if the field is a `std::shared_ptr<const T>` of a cloneable type `T`
- * (see IsCloneable) and `U` is `T` or a subclass of `T`, e.g., to pass an
+ * True if the field is a `std::shared_ptr<const T>` of a clonable type `T`
+ * (see IsClonable) and `U` is `T` or a subclass of `T`, e.g., to pass an
  * IO::ArrayDataSetConfig for a field of type
  * `std::shared_ptr<const IO::BaseArrayDataSetConfig>`.
  */
@@ -149,7 +149,7 @@ struct IsCloneSpecArg : std::false_type
 /// @brief Specialization for shared pointers to const values.
 template<typename T, typename U>
 struct IsCloneSpecArg<std::shared_ptr<const T>, U>
-    : std::bool_constant<IsCloneable<T>::value
+    : std::bool_constant<IsClonable<T>::value
                          && std::is_base_of_v<T, std::decay_t<U>>>
 {
 };
