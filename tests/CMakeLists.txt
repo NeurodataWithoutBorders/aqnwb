@@ -111,6 +111,23 @@ set_target_properties(reader_executable PROPERTIES
     CXX_STANDARD_REQUIRED ON
 )
 
+# ---- Registration of all types in a statically linked application ----
+# An application that uses no type classes only registers all neurodata_types
+# if the static library is linked as a whole archive. The test binary above
+# references all classes, so it cannot check this.
+
+if(NOT BUILD_SHARED_LIBS AND AQNWB_LINK_WHOLE_ARCHIVE)
+  add_executable(registration_test testRegistration.cpp)
+  target_link_libraries(registration_test PRIVATE aqnwb::aqnwb)
+  set_target_properties(registration_test PROPERTIES
+      CXX_STANDARD ${AQNWB_CXX_STANDARD}
+      CXX_STANDARD_REQUIRED ON
+  )
+  add_test(NAME registration_test
+           COMMAND registration_test
+                   ${CMAKE_CURRENT_BINARY_DIR}/testRegistration.h5)
+endif()
+
 # ---- End-of-file commands ----
 
 add_folders(aqnwbTests)
