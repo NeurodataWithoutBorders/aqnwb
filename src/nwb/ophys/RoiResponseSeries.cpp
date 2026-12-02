@@ -105,11 +105,3 @@ Status RoiResponseSeries::initialize(const Spec& spec)
           SizeArray {numRois}, IO::BaseDataType::I32, spec.roiIndices.data());
   return status;
 }
-
-Status RoiResponseSeries::writeSamples(const SizeType& numSamples,
-                                       const void* dataInput,
-                                       const void* timestampsInput,
-                                       const void* controlInput)
-{
-  return appendSamples(numSamples, dataInput, timestampsInput, controlInput);
-}

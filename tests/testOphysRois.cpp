@@ -113,7 +113,7 @@ TEST_CASE("ophys ROI types", "[ophys]")
   REQUIRE(planeSegmentation != nullptr);
   REQUIRE(fluorescence != nullptr);
   REQUIRE(status == Status::Success);
-  REQUIRE(fluorescence->writeSamples(100, samples.data()) == Status::Success);
+  REQUIRE(fluorescence->appendSamples(100, samples.data()) == Status::Success);
 
   // A dF/F series for the first ROI only (1D data)
   auto dfOverF = NWB::Ophys::createRoiResponseSeries(
@@ -129,7 +129,7 @@ TEST_CASE("ophys ROI types", "[ophys]")
           .withPlaneSegmentation(planeSegmentation)
           .withRoiIndices({0}));
   REQUIRE(dfOverF != nullptr);
-  REQUIRE(dfOverF->writeSamples(200, samples.data()) == Status::Success);
+  REQUIRE(dfOverF->appendSamples(200, samples.data()) == Status::Success);
 
   // Invalid specs
   REQUIRE(NWB::PlaneSegmentation::Spec().withDescription("d").validate()
