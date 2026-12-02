@@ -1,5 +1,6 @@
 #pragma once
 
+#include <iostream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -114,6 +115,63 @@ struct IsOptionalSpecArg<std::optional<T>, U>
 };
 
 /**
+ * @brief Whether `T` has a `clone()` method that returns a copy as
+ * `std::shared_ptr<const T>` (e.g., IO::BaseArrayDataSetConfig).
+ */
+template<typename T, typename = void>
+struct IsCloneable : std::false_type
+{
+};
+
+/// @brief Specialization for types with a matching `clone()` method.
+template<typename T>
+struct IsCloneable<T,
+                   std::enable_if_t<std::is_convertible_v<
+                       decltype(std::declval<const T&>().clone()),
+                       std::shared_ptr<const T>>>> : std::true_type
+{
+};
+
+/**
+ * @brief Whether an argument of type `U` sets a field of type `Field` via a
+ * copy of the argument.
+ *
+ * True if the field is a `std::shared_ptr<const T>` of a cloneable type `T`
+ * (see IsCloneable) and `U` is `T` or a subclass of `T`, e.g., to pass an
+ * IO::ArrayDataSetConfig for a field of type
+ * `std::shared_ptr<const IO::BaseArrayDataSetConfig>`.
+ */
+template<typename Field, typename U>
+struct IsCloneSpecArg : std::false_type
+{
+};
+
+/// @brief Specialization for shared pointers to const values.
+template<typename T, typename U>
+struct IsCloneSpecArg<std::shared_ptr<const T>, U>
+    : std::bool_constant<IsCloneable<T>::value
+                         && std::is_base_of_v<T, std::decay_t<U>>>
+{
+};
+
+/**
+ * @brief Copy a value via its `clone()` method for a spec field.
+ * @tparam Field The type of the field, i.e., `std::shared_ptr<const T>`.
+ * @param value The value to copy, of type `T` or a subclass of `T`.
+ * @param setter The name of the setter, used in the error message.
+ * @return The copy, or nullptr if the value could not be copied.
+ */
+template<typename Field, typename U>
+Field cloneSpecValue(const U& value, const char* setter)
+{
+  Field copy = value.clone();
+  if (copy == nullptr) {
+    std::cerr << setter << ": The value could not be copied." << std::endl;
+  }
+  return copy;
+}
+
+/**
  * @brief Whether `T` has a nested `T::Spec` that derives from
  * RegisteredTypeSpec.
  *
@@ -172,6 +230,14 @@ struct HasSpecInitialize<
  * takes a `std::optional<T>` or `std::nullopt` (to unset the field). For other
  * fields, the setter takes the type of the field.
  *
+ * The setter of a field of type `std::shared_ptr<const T>`, where `T` has a
+ * `clone()` method (e.g., IO::BaseArrayDataSetConfig), also takes a `T` or a
+ * subclass of `T` by reference and stores a copy via `clone()`, so that the
+ * settings of the subclass are kept (e.g., `withData(IO::ArrayDataSetConfig(
+ * ...))`). If the copy fails, the field is set to nullptr, which `validate()`
+ * reports for required fields. Links to other objects (e.g.,
+ * `std::shared_ptr<Device>`) have no `clone()` method and are shared.
+ *
  * The field is documented via a regular Doxygen comment block preceding the
  * macro, e.g.:
  *
@@ -205,6 +271,16 @@ struct HasSpecInitialize<
   { \
     MEMBER = std::forward<U>(value); \
     return *this; \
+  } \
+  template< \
+      typename U, \
+      std::enable_if_t<::AQNWB::NWB::detail::IsCloneSpecArg<TYPE, U>::value, \
+                       int> = 0> \
+  SPEC& SETTER(const U& value) \
+  { \
+    MEMBER = \
+        ::AQNWB::NWB::detail::cloneSpecValue<TYPE>(value, #SPEC "::" #SETTER); \
+    return *this; \
   }
 
 /**
@@ -225,7 +301,7 @@ struct HasSpecInitialize<
  *   `DEFINE_SPEC_FIELD`. It accepts braced initializer lists (e.g.,
  *   `withChannelVector({ch0, ch1})`) and documents the type of the field.
  * - A template that forwards any other arguments to the overloads of the base
- *   setter (e.g., `TimeSeries::Spec::withData(const BaseArrayDataSetConfig&)`).
+ *   setter (e.g., the overload of `withData` that copies a configuration).
  *   A declaration in the derived spec hides all base overloads with the same
  *   name, so the template keeps them available.
  *
