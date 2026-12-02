@@ -371,7 +371,9 @@
  *     \ref AQNWB::NWB::TimestampVectorData::Spec "TimestampVectorData::Spec::resolution").
  *   - Datasets are defined via a dataset configuration (e.g., \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig").
  *     If the dataset may also be a link, use a ``std::shared_ptr<const IO::BaseArrayDataSetConfig>`` (see
- *     \ref AQNWB::NWB::TimeSeries::Spec::data "TimeSeries::Spec::data").
+ *     \ref AQNWB::NWB::TimeSeries::Spec::data "TimeSeries::Spec::data"). The setter of such a field also takes a
+ *     configuration by reference and stores a copy via \ref AQNWB::IO::BaseArrayDataSetConfig::clone "clone",
+ *     so no hand-written overload is needed (e.g., ``withData(IO::ArrayDataSetConfig(...))``).
  *   - Links to other objects are defined as ``std::shared_ptr`` to the target type (see
  *     \ref AQNWB::NWB::ElectrodeGroup::Spec::device "ElectrodeGroup::Spec::device").
  *   - Values of inherited fields that are fixed by the schema are set in the constructor of the spec (e.g.,
