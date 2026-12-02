@@ -87,13 +87,7 @@ using ColumnSpecPtr = std::shared_ptr<ColumnSpecBase>;
  * `DataT::initialize(const DataT::Spec&)`, i.e., the column is checked and
  * written by its type.
  *
- * @code
- * auto column = ColumnSpec<VectorData>::create(
- *     "location",
- *     VectorData::Spec()
- *         .withData(IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0},
- * {100})) .withDescription("the location of the electrode"));
- * @endcode
+ * \snippet examples/test_RegisteredTypeSpec_example.cpp example_column_vd
  *
  * @tparam DataT The class of the column (e.g., VectorData), not the type of
  * its values.
