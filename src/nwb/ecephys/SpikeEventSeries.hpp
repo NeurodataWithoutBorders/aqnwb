@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "Channel.hpp"
@@ -136,6 +137,10 @@ public:
   /**
    * @brief Write a single spike series event
    *
+   * The event is written after the events already written. For a series that
+   * was not initialized in this session (e.g., after reopening a file), it is
+   * written after the events in the file.
+   *
    * Timestamp and controlInput values are only written if the channel index is
    * 0.
    *
@@ -182,8 +187,10 @@ public:
 
 private:
   /**
-   * @brief The number of events already written.
+   * @brief The number of events already written. Unset if the series was not
+   * initialized in this session, in which case writeSpike reads it from the
+   * data in the file once.
    */
-  SizeType m_eventsRecorded = 0;
+  std::optional<SizeType> m_eventsRecorded;
 };
 }  // namespace AQNWB::NWB

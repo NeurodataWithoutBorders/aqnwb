@@ -59,7 +59,9 @@ Status AnnotationSeries::Spec::validate() const
 
 Status AnnotationSeries::initialize(const Spec& spec)
 {
-  return TimeSeries::initialize(spec);
+  Status status = TimeSeries::initialize(spec);
+  m_samplesRecorded = 0;
+  return status;
 }
 
 Status AnnotationSeries::writeAnnotation(
@@ -103,7 +105,19 @@ Status AnnotationSeries::writeAnnotation(
   }
 
   SizeArray dataShape = {numSamples};
-  SizeArray positionOffset = {this->m_samplesRecorded};
+  // The series was not initialized in this session, i.e., continue after the
+  // annotations in the file
+  if (!m_samplesRecorded.has_value()) {
+    const SizeArray shape = dataRecorder->getShape();
+    if (shape.empty()) {
+      std::cerr << "AnnotationSeries::writeAnnotation: Cannot determine the "
+                   "annotations recorded for "
+                << m_path << "." << std::endl;
+      return Status::Failure;
+    }
+    m_samplesRecorded = shape[0];
+  }
+  SizeArray positionOffset = {m_samplesRecorded.value()};
 
   // Write the timestamps
   Status tsStatus = Status::Success;
@@ -124,7 +138,9 @@ Status AnnotationSeries::writeAnnotation(
   }
 
   // track samples recorded
-  m_samplesRecorded += numSamples;
-
-  return dataStatus && tsStatus && controlStatus;
+  Status status = dataStatus && tsStatus && controlStatus;
+  if (status == Status::Success) {
+    m_samplesRecorded = m_samplesRecorded.value() + numSamples;
+  }
+  return status;
 }
