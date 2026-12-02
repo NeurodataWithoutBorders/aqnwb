@@ -46,7 +46,7 @@ std::shared_ptr<OptogeneticStimulusSite> createOptogeneticStimulusSite(
  * @brief Create and initialize an OptogeneticSeries in the acquisition group.
  *
  * Use getRecordingObjectIndex() of the returned series to write samples via
- * IO::appendTimeSeriesData, or call OptogeneticSeries::writeSamples directly.
+ * IO::appendTimeSeriesData, or call OptogeneticSeries::appendSamples directly.
  *
  * @param nwbfile The NWBFile to add the series to.
  * @param name The name of the series.
