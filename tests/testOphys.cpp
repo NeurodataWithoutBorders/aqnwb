@@ -495,6 +495,10 @@ TEST_CASE("ImagingPlane and ImageSeries checks", "[ophys]")
     auto reopened = NWB::RegisteredType::create<NWB::TwoPhotonSeries>(
         "/acquisition/TwoPhotonSeries", rwIO);
     REQUIRE(reopened->getFrameShape() == SizeArray {2, 2});
+    // Continue after the frames in the file
+    REQUIRE(
+        reopened->recordData()->setPosition(reopened->getNumFramesRecorded())
+        == Status::Success);
     std::vector<double> moreTimestamps = {0.3, 0.4};
     REQUIRE(reopened->writeFrames(2, frames.data(), moreTimestamps.data())
             == Status::Success);
