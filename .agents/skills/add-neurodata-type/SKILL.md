@@ -54,9 +54,6 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
 - If the type belongs to a module that AqNWB does not have yet (e.g., `icephys`), stop and ask a maintainer
   whether the module gets its own CMake option, what it is called, and which modules it requires. Then follow
   `docs/pages/devdocs/modules.dox`.
-- Register the type in `registerAllTypes()` (`src/nwb/RegisterTypes.cpp`): include the header and call
-  `T::registerSubclass()`, inside `#ifdef AQNWB_HAS_<MODULE>` for optional modules. Otherwise statically
-  linked applications cannot read the type.
 - Keep the `REGISTER_SUBCLASS` / `REGISTER_SUBCLASS_IMPL` names equal to the schema type and namespace.
 
 ## 4. Resolve all AQNWB-TODO markers
