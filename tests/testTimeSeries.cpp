@@ -348,6 +348,35 @@ TEST_CASE("TimeSeries", "[base]")
   }
 }
 
+TEST_CASE("TimeSeries writes with the data type of the file after reopening",
+          "[base]")
+{
+  std::string path = getTestFilePath("TimeSeriesReopenWrite.h5");
+  {
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0}, {10}))
+                               .withUnit("volts")
+                               .withStartingTime(0.0)
+                               .withStartingTimeRate(10.0f))
+            == Status::Success);
+    io->close();
+  }
+
+  std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+  io->open(FileMode::ReadWrite);
+  auto ts = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", io);
+  // The series was not initialized in this session, i.e., the data type is
+  // read from the file instead of interpreting the values as int32
+  std::vector<float> values = {0.5f, 1.5f, 2.5f};
+  REQUIRE(ts->writeData({3}, {0}, values.data()) == Status::Success);
+  REQUIRE(ts->readData<float>()->values().data == values);
+  io->close();
+}
+
 TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
 {
   // Prepare common test data
