@@ -376,7 +376,7 @@ Status TimeSeries::writeData(const SizeArray& dataShape,
         timeShape, timePositionOffset, this->timestampsType, timestampsInput);
   }
   Status dataStatus = dataRecorder->writeDataBlock(
-      dataShape, positionOffset, this->m_dataType, dataInput);
+      dataShape, positionOffset, this->getDataType(), dataInput);
   Status controlStatus = Status::Success;
   if (controlRecorder != nullptr) {
     controlStatus = controlRecorder->writeDataBlock(
@@ -384,6 +384,33 @@ Status TimeSeries::writeData(const SizeArray& dataShape,
   }
 
   return dataStatus && tsStatus && controlStatus;
+}
+
+AQNWB::IO::BaseDataType TimeSeries::getDataType()
+{
+  if (!m_dataTypeInitialized) {
+    auto ioPtr = getIO();
+    if (ioPtr == nullptr) {
+      return m_dataType;
+    }
+    m_dataType =
+        ioPtr->getStorageObjectDataType(AQNWB::mergePaths(m_path, "data"));
+    m_dataTypeInitialized = true;
+  }
+  return m_dataType;
+}
+
+bool TimeSeries::usesTimestamps()
+{
+  if (!m_usesTimestamps.has_value()) {
+    auto ioPtr = getIO();
+    if (ioPtr == nullptr) {
+      return false;
+    }
+    m_usesTimestamps =
+        ioPtr->objectExists(AQNWB::mergePaths(m_path, "timestamps"));
+  }
+  return m_usesTimestamps.value();
 }
 
 Status TimeSeries::appendSamples(const SizeType& numSamples,
@@ -423,36 +450,26 @@ Status TimeSeries::appendSamples(const SizeType& numSamples,
     return Status::Failure;
   }
   // The timing mode of the series determines whether timestamps are required
-  if (!m_usesTimestamps.has_value()) {
-    m_usesTimestamps =
-        ioPtr->objectExists(AQNWB::mergePaths(m_path, "timestamps"));
-  }
-  const bool usesTimestamps = m_usesTimestamps.value();
-  if (usesTimestamps && timestampsInput == nullptr) {
+  const bool hasTimestamps = this->usesTimestamps();
+  if (hasTimestamps && timestampsInput == nullptr) {
     std::cerr << "TimeSeries::appendSamples: " << m_path
               << " uses timestamps, i.e., the timestamps of the samples are "
                  "required."
               << std::endl;
     return Status::Failure;
   }
-  if (!usesTimestamps && timestampsInput != nullptr) {
+  if (!hasTimestamps && timestampsInput != nullptr) {
     std::cerr << "TimeSeries::appendSamples: " << m_path
               << " uses starting_time and rate, i.e., timestamps must be "
                  "nullptr."
               << std::endl;
     return Status::Failure;
   }
-  if (!m_dataTypeInitialized) {
-    // Use the data type of the dataset if the series was not initialized in
-    // this session (e.g., after reopening the file)
-    m_dataType =
-        ioPtr->getStorageObjectDataType(AQNWB::mergePaths(m_path, "data"));
-    m_dataTypeInitialized = true;
-  }
+  const IO::BaseDataType dataType = this->getDataType();
   // Strings cannot be written via the void* data (e.g., of an
   // AnnotationSeries); reject them before the timestamps are written
-  if (m_dataType.type == IO::BaseDataType::Type::T_STR
-      || m_dataType.type == IO::BaseDataType::Type::V_STR)
+  if (dataType.type == IO::BaseDataType::Type::T_STR
+      || dataType.type == IO::BaseDataType::Type::V_STR)
   {
     std::cerr << "TimeSeries::appendSamples: The data of " << m_path
               << " are strings, which appendSamples does not support. Use "
