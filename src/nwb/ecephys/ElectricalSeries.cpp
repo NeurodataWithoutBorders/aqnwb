@@ -190,21 +190,32 @@ Status ElectricalSeries::writeChannel(SizeType channelInd,
                                       const void* timestampsInput,
                                       const void* controlInput)
 {
+  if (initializeSamplesRecorded() != Status::Success) {
+    return Status::Failure;
+  }
+  if (channelInd >= m_samplesRecorded.size()) {
+    std::cerr << "ElectricalSeries::writeChannel: channel index " << channelInd
+              << " is out of range for " << m_samplesRecorded.size()
+              << " channels." << std::endl;
+    return Status::Failure;
+  }
+
   // get offsets and datashape
   SizeArray dataShape = {
       numSamples, 1};  // Note: schema has 1D and 3D but planning to deprecate
   SizeArray positionOffset = {m_samplesRecorded[channelInd], channelInd};
 
-  // track samples recorded per channel
-  m_samplesRecorded[channelInd] += numSamples;
-
   // write channel data
-  if (channelInd == 0) {
-    return TimeSeries::writeData(
-        dataShape, positionOffset, dataInput, timestampsInput, controlInput);
-  } else {
-    return TimeSeries::writeData(dataShape, positionOffset, dataInput);
+  Status status = (channelInd == 0)
+      ? TimeSeries::writeData(
+            dataShape, positionOffset, dataInput, timestampsInput, controlInput)
+      : TimeSeries::writeData(dataShape, positionOffset, dataInput);
+
+  // track samples recorded per channel
+  if (status == Status::Success) {
+    m_samplesRecorded[channelInd] += numSamples;
   }
+  return status;
 }
 
 Status ElectricalSeries::writeAllChannels(const SizeType& numSamples,
@@ -217,6 +228,9 @@ Status ElectricalSeries::writeAllChannels(const SizeType& numSamples,
   // This is always satisfied when writeAllChannels is called exclusively for
   // every write, but would be violated if writeChannel had previously been
   // called for only a subset of channels.
+  if (initializeSamplesRecorded() != Status::Success) {
+    return Status::Failure;
+  }
   if (!channelsAtSameSampleOffset()) {
     std::cerr << "ElectricalSeries::writeAllChannels: channels are at "
                  "different sample offsets. All channels must have the same "
@@ -228,7 +242,7 @@ Status ElectricalSeries::writeAllChannels(const SizeType& numSamples,
   // Write all channels at once using a [numSamples, numChannels] block.
   // The caller provides data in interleaved (row-major) order:
   //   [t0_ch0, t0_ch1, ..., t0_chK, t1_ch0, ..., tJ_chK]
-  SizeType numChannels = m_channelVector.size();
+  SizeType numChannels = m_samplesRecorded.size();
   SizeArray dataShape = {numSamples, numChannels};
   SizeArray positionOffset = {m_samplesRecorded[0], 0};
 
@@ -276,4 +290,24 @@ bool ElectricalSeries::channelsAtSameSampleOffset() const
                             m_samplesRecorded.end(),
                             std::not_equal_to<SizeType>())
       == m_samplesRecorded.end();
+}
+
+Status ElectricalSeries::initializeSamplesRecorded()
+{
+  if (!m_samplesRecorded.empty()) {
+    return Status::Success;
+  }
+  // The series was not initialized in this session, i.e., continue after the
+  // data in the file
+  auto dataRecorder = this->recordData();
+  const SizeArray shape =
+      dataRecorder != nullptr ? dataRecorder->getShape() : SizeArray {};
+  if (shape.empty()) {
+    std::cerr << "ElectricalSeries: Cannot determine the samples recorded for "
+              << m_path << "." << std::endl;
+    return Status::Failure;
+  }
+  const SizeType numChannels = shape.size() > 1 ? shape[1] : 1;
+  m_samplesRecorded = SizeArray(numChannels, shape[0]);
+  return Status::Success;
 }
