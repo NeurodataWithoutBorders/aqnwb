@@ -2,6 +2,7 @@
 #include <array>
 
 #include <H5Cpp.h>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_all.hpp>
 
@@ -289,6 +290,45 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     delete[] readBuffer;
     REQUIRE_THAT(dataOut[0], Catch::Matchers::Approx(mockData[0]).margin(1));
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
+  }
+
+  SECTION("continue writing after reopening the file")
+  {
+    std::string path = getTestFilePath("ElectricalSeriesReopen.h5");
+    {
+      auto [io, es, elecTable] = createTestElectricalSeries(path);
+      // Write the first 10 samples of all channels
+      std::vector<float> block(10 * numChannels, 1.0f);
+      REQUIRE(es->writeAllChannels(10, block.data(), mockTimestamps.data())
+              == Status::Success);
+      io->close();
+    }
+
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open(FileMode::ReadWrite);
+    auto es = NWB::RegisteredType::create<NWB::ElectricalSeries>(dataPath, io);
+    // The series was not initialized in this session, i.e., the writers
+    // continue after the samples in the file
+    std::vector<float> block(5 * numChannels, 2.0f);
+    REQUIRE(es->writeAllChannels(5, block.data(), mockTimestamps.data())
+            == Status::Success);
+    std::vector<float> channel(5, 3.0f);
+    for (SizeType ch = 0; ch < numChannels; ++ch) {
+      REQUIRE(es->writeChannel(ch, 5, channel.data(), mockTimestamps.data())
+              == Status::Success);
+    }
+    // A channel index out of range fails instead of writing out of bounds
+    REQUIRE(
+        es->writeChannel(numChannels, 5, channel.data(), mockTimestamps.data())
+        == Status::Failure);
+    io->flush();
+
+    auto data = es->readData<float>()->values();
+    REQUIRE(data.shape == SizeArray {20, numChannels});
+    REQUIRE(data.data[0] == Catch::Approx(1.0f));
+    REQUIRE(data.data[10 * numChannels] == Catch::Approx(2.0f));
+    REQUIRE(data.data[15 * numChannels] == Catch::Approx(3.0f));
+    io->close();
   }
 
   SECTION("test channelsAtSameSampleOffset")
@@ -581,6 +621,63 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     delete[] buffer;
     REQUIRE_THAT(dataOut[0], Catch::Matchers::Approx(mockData[0]).margin(1));
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
+  }
+
+  SECTION("continue writing events after reopening the file")
+  {
+    SizeType numChannels = 1;
+    std::vector<Types::ChannelVector> mockArrays =
+        getMockChannelArrays(numChannels);
+    std::string electrodePath =
+        "/general/extracellular_ephys/" + mockArrays[0][0].getGroupName();
+    std::string path = getTestFilePath("SpikeEventSeriesReopen.h5");
+    std::vector<float> spike(numSamples, 1.0f);
+    double timestamp = 1.0;
+    {
+      std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+      io->open();
+      io->createGroup("/general");
+      io->createGroup("/general/extracellular_ephys");
+      auto device = NWB::Device::create(devicePath, io);
+      REQUIRE(device->initialize(NWB::Device::Spec().withDescription("d"))
+              == Status::Success);
+      auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
+      REQUIRE(elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                                        .withDescription("d")
+                                        .withLocation("unknown")
+                                        .withDevice(device))
+              == Status::Success);
+      auto elecTable = NWB::ElectrodesTable::create(io);
+      REQUIRE(elecTable->initialize("description") == Status::Success);
+      elecTable->addElectrodes(mockArrays[0]);
+      REQUIRE(elecTable->finalize() == Status::Success);
+      auto ses = NWB::SpikeEventSeries::create(dataPath, io);
+      REQUIRE(ses->initialize(NWB::SpikeEventSeries::Spec()
+                                  .withData(IO::ArrayDataSetConfig(
+                                      dataType,
+                                      SizeArray {0, numSamples},
+                                      SizeArray {8, numSamples}))
+                                  .withChannelVector(mockArrays[0])
+                                  .withDescription("no description"))
+              == Status::Success);
+      for (int e = 0; e < 3; ++e) {
+        REQUIRE(ses->writeSpike(numSamples, 1, spike.data(), &timestamp)
+                == Status::Success);
+      }
+      io->close();
+    }
+
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open(FileMode::ReadWrite);
+    auto ses = NWB::RegisteredType::create<NWB::SpikeEventSeries>(dataPath, io);
+    // The series was not initialized in this session, i.e., writeSpike
+    // continues after the events in the file
+    REQUIRE(ses->writeSpike(numSamples, 1, spike.data(), &timestamp)
+            == Status::Success);
+    io->flush();
+    REQUIRE(ses->readData<float>()->values().shape
+            == SizeArray {4, numSamples});
+    io->close();
   }
 
   SECTION("test writing events - events x samples")
