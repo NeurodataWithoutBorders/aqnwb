@@ -89,23 +89,6 @@ public:
    */
   Status initialize(const Spec& spec);
 
-  /**
-   * @brief Append samples to the data (and timestamps) of the series.
-   *
-   * @param numSamples The number of samples (time points) to write.
-   * @param dataInput Pointer to the samples, i.e., a contiguous array of
-   * shape [numSamples] or [numSamples, sites] with the data type of the data.
-   * @param timestampsInput Pointer to the numSamples timestamps (float64). May
-   * be nullptr if the series uses startingTime and startingTimeRate.
-   * @param controlInput Pointer to the numSamples control values (uint8).
-   * Optional.
-   * @return The status of the write operation.
-   */
-  Status writeSamples(const SizeType& numSamples,
-                      const void* dataInput,
-                      const void* timestampsInput = nullptr,
-                      const void* controlInput = nullptr);
-
   DEFINE_REGISTERED_FIELD(readSite,
                           OptogeneticStimulusSite,
                           "site",
