@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <any>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -442,7 +443,9 @@ protected:
   template<typename T>
   std::shared_ptr<BaseArrayDataSetConfig> cloneAs() const
   {
-    if (typeid(*this) != typeid(T)) {
+    // Compare the names, since the type_info objects of the same type can
+    // differ across the boundary of the library (e.g., in optimized builds)
+    if (std::strcmp(typeid(*this).name(), typeid(T).name()) != 0) {
       std::cerr << "BaseArrayDataSetConfig::clone: " << typeid(*this).name()
                 << " does not override clone()." << std::endl;
       return nullptr;
