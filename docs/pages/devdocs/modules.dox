@@ -38,8 +38,6 @@
  *   `AQNWB_HAS_<MODULE>`. Print the state of the option with `message(STATUS ...)`.
  * - **`cmake/install-rules.cmake`:** exclude `src/nwb/<module>` from the installed headers if the option
  *   is off.
- * - **`src/nwb/RegisterTypes.cpp`:** include the headers and register the types in `registerAllTypes()`,
- *   inside `#ifdef AQNWB_HAS_<MODULE>`.
  * - **`tests/CMakeLists.txt`:** add the tests of the module under the option.
  * - **`tests/testModules.cpp`:** check that a file with a type of the module is read as the module's class
  *   if the module is enabled, and as a generic `Container` otherwise.
