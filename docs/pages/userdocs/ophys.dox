@@ -61,7 +61,7 @@
  * \ref AQNWB::NWB::ImagingPlane::Spec::withOpticalChannel "withOpticalChannel" and are created
  * together with the imaging plane.
  *
- * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_imaging_plane_snippet
+ * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_plane_snippet
  *
  * \subsection ophys_workflow_series 4. Create the TwoPhotonSeries
  *

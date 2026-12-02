@@ -38,19 +38,7 @@ public:
    * @brief Specification for initializing an ImagingPlane.
    *
    * Example:
-   * @code
-   * auto spec = ImagingPlane::Spec()
-   *                 .withDescription("Imaging plane in V1")
-   *                 .withExcitationLambda(920.0f)
-   *                 .withIndicator("GCaMP6s")
-   *                 .withLocation("V1")
-   *                 .withImagingRate(30.0f)
-   *                 .withDevice(microscope)
-   *                 .withOpticalChannel("green",
-   *                                     OpticalChannel::Spec()
-   *                                         .withDescription("Green channel")
-   *                                         .withEmissionLambda(510.0f));
-   * @endcode
+   * \snippet examples/testOphysWorkflowExamples.cpp example_ophys_plane_snippet
    */
   struct Spec : public NWBContainer::Spec
   {
