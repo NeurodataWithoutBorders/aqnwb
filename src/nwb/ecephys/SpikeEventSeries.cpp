@@ -54,21 +54,37 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
                                     const void* timestampsInput,
                                     const void* controlInput)
 {
+  // The series was not initialized in this session, i.e., continue after the
+  // events in the file
+  if (!m_eventsRecorded.has_value()) {
+    auto dataRecorder = this->recordData();
+    if (dataRecorder == nullptr || dataRecorder->getShape().empty()) {
+      std::cerr << "SpikeEventSeries::writeSpike: Cannot determine the events "
+                   "recorded for "
+                << m_path << "." << std::endl;
+      return Status::Failure;
+    }
+    m_eventsRecorded = dataRecorder->getShape()[0];
+  }
+
   // get offsets and datashape
   SizeArray dataShape;
   SizeArray positionOffset;
   if (numChannels == 1) {
     dataShape = {1, numSamples};
-    positionOffset = {this->m_eventsRecorded, 0};
+    positionOffset = {m_eventsRecorded.value(), 0};
   } else {
     dataShape = {1, numChannels, numSamples};
-    positionOffset = {this->m_eventsRecorded, 0, 0};
+    positionOffset = {m_eventsRecorded.value(), 0, 0};
   }
-  this->m_eventsRecorded += 1;
 
   // write channel data
-  return writeData(
+  Status status = writeData(
       dataShape, positionOffset, dataInput, timestampsInput, controlInput);
+  if (status == Status::Success) {
+    m_eventsRecorded = m_eventsRecorded.value() + 1;
+  }
+  return status;
 }
 
 Status SpikeEventSeries::appendSamples(const SizeType& numSamples,
