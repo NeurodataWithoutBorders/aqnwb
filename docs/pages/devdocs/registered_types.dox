@@ -400,65 +400,19 @@
  *   Creating an object registers it with the I/O object (see \ref AQNWB::IO::RecordingObjects "RecordingObjects"),
  *   which tracks the created objects independent of whether they have been initialized.
  *
- * *MyContainer.hpp*
- * @code
- * class MyContainer : public AQNWB::NWB::NWBContainer
- * {
- * public:
- *   REGISTER_SUBCLASS(MyContainer, NWBContainer, AQNWB::SPEC::MYNAMESPACE::namespaceName)
+ * The following example defines a type with a required attribute, an optional attribute, and a link
+ * (from `tests/examples/test_RegisteredTypeSpec_example.cpp`):
  *
- *   struct Spec : public NWBContainer::Spec
- *   {
- *     /// @brief Location of the object. Required.
- *     DEFINE_SPEC_FIELD(Spec, std::string, location, withLocation, "")
- *
- *     /// @brief Optional comment.
- *     DEFINE_SPEC_FIELD(Spec, std::optional<std::string>, comment, withComment, std::nullopt)
- *
- *     /// @brief Link to the device used. Required.
- *     DEFINE_SPEC_FIELD(Spec, std::shared_ptr<Device>, device, withDevice, nullptr)
- *
- *     Status validate() const override
- *     {
- *       Status status = NWBContainer::Spec::validate();
- *       if (location.empty() || device == nullptr) {
- *         status = Status::Failure;
- *       }
- *       return status;
- *     }
- *   };
- *
- *   Status initialize(const Spec& spec)
- *   {
- *     auto ioPtr = getIO();
- *     if (!ioPtr) {
- *       return Status::Failure;
- *     }
- *     // Checks that need the file come before anything is written
- *     if (checkLinkTarget(spec.device, "device") != Status::Success) {
- *       return Status::Failure;
- *     }
- *     Status status = NWBContainer::initialize(spec);  // validates the spec
- *     if (status != Status::Success) {
- *       return Status::Failure;
- *     }
- *     status = status && ioPtr->createAttribute(spec.location, m_path, "location");
- *     if (spec.comment.has_value()) {
- *       status = status && ioPtr->createAttribute(spec.comment.value(), m_path, "comment");
- *     }
- *     status = status && ioPtr->createLink(AQNWB::mergePaths("/" + m_path, "device"),
- *                                          AQNWB::mergePaths("/", spec.device->getPath()));
- *     return status;
- *   }
- * };
- * @endcode
+ * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_spec_class
  *
  * Users then create and initialize the object via:
  *
- * @code
- * auto obj = MyContainer::create(path, io);
- * Status status = obj->initialize(MyContainer::Spec().withLocation("CA1").withDevice(device));
- * @endcode
+ * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_spec_usage
+ *
+ * A type that derives from another type with a spec, e.g., a \ref AQNWB::NWB::TimeSeries "TimeSeries",
+ * re-exposes the inherited setters via \ref INHERIT_SPEC_SETTER, so that all setters can be chained:
+ *
+ * \snippet tests/examples/test_RegisteredTypeSpec_example.cpp example_spec_derived
  *
  * \subsection implement_registered_type_column_spec Specs of dataset types and table columns
  *
