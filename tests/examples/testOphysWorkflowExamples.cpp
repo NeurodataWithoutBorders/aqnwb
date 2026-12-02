@@ -54,7 +54,7 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
     // [example_ophys_device_snippet]
     REQUIRE(microscope != nullptr);
 
-    // [example_ophys_imaging_plane_snippet]
+    // [example_ophys_plane_snippet]
     // Create the imaging plane with one optical channel
     auto imagingPlane = NWB::Ophys::createImagingPlane(
         *nwbfile,
@@ -71,7 +71,7 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
                                 NWB::OpticalChannel::Spec()
                                     .withDescription("Green channel")
                                     .withEmissionLambda(510.0f)));
-    // [example_ophys_imaging_plane_snippet]
+    // [example_ophys_plane_snippet]
     REQUIRE(imagingPlane != nullptr);
 
     // [example_ophys_two_photon_series_snippet]
@@ -172,7 +172,7 @@ TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
                                   .withEmissionLambda(510.0f)));
   REQUIRE(imagingPlane != nullptr);
 
-  // [example_ophys_roi_plane_segmentation_snippet]
+  // [example_ophys_roi_plane]
   // Create the PlaneSegmentation with an image_mask column for masks of
   // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
   const SizeArray maskShape = {8, 6};
@@ -186,7 +186,7 @@ TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
           .withDescription("ROIs detected during the acquisition")
           .withColumns(columns)
           .withImagingPlane(imagingPlane));
-  // [example_ophys_roi_plane_segmentation_snippet]
+  // [example_ophys_roi_plane]
   REQUIRE(planeSegmentation != nullptr);
 
   // [example_ophys_roi_add_snippet]

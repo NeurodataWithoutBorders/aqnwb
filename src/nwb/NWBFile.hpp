@@ -215,12 +215,7 @@ public:
    * Field names follow PyNWB's `NWBFile` arguments (e.g., `sessionDescription`
    * for `session_description`).
    *
-   * @code
-   * nwbfile->initialize(NWBFile::Spec()
-   *                         .withIdentifier(generateUuid())
-   *                         .withSessionDescription("a recording session")
-   *                         .withSubject(Subject::Spec().withSubjectId("m1")));
-   * @endcode
+   * \snippet examples/testWorkflowExamples.cpp example_workflow_nwbfile_snippet
    */
   struct Spec : public NWBContainer::Spec
   {
