@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "Utils.hpp"
@@ -107,7 +108,12 @@ public:
   Status initialize(const Spec& spec);
 
   /**
-   * @brief Writes a channel to an AnnotationSeries dataset.
+   * @brief Writes annotations to an AnnotationSeries dataset.
+   *
+   * The annotations are written after the annotations already written. For a
+   * series that was not initialized in this session (e.g., after reopening a
+   * file), they are written after the annotations in the file.
+   *
    * @param numSamples The number of samples to write (length in time).
    * @param dataInput A vector of strings.
    * @param timestampsInput A pointer to the timestamps block. Required if the
@@ -130,8 +136,10 @@ public:
 
 private:
   /**
-   * @brief The number of samples already written per channel.
+   * @brief The number of annotations already written. Unset if the series was
+   * not initialized in this session, in which case writeAnnotation reads it
+   * from the data in the file once.
    */
-  SizeType m_samplesRecorded = 0;
+  std::optional<SizeType> m_samplesRecorded;
 };
 }  // namespace AQNWB::NWB
