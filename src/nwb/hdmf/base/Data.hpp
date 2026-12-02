@@ -7,6 +7,7 @@
 #include "Types.hpp"
 #include "io/BaseIO.hpp"
 #include "nwb/RegisteredType.hpp"
+#include "nwb/RegisteredTypeSpec.hpp"
 #include "spec/hdmf_common.hpp"
 
 namespace AQNWB::NWB
