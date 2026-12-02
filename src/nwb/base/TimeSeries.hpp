@@ -72,32 +72,12 @@ public:
     /**
      * @brief Configuration for the data dataset including data type and shape
      * and chunking. May also be a LinkArrayDataSetConfig to link to the data of
-     * another TimeSeries. Required.
+     * another TimeSeries. Required. `withData` also takes a configuration by
+     * reference and stores a copy (see DEFINE_SPEC_FIELD), which keeps
+     * backend-specific settings (e.g., the filters of an
+     * HDF5ArrayDataSetConfig).
      */
     DEFINE_SPEC_FIELD(Spec, DataConfigPtr, data, withData, nullptr)
-
-    /**
-     * @brief Set the configuration of the data dataset.
-     *
-     * Stores a copy of the given configuration via
-     * IO::BaseArrayDataSetConfig::clone, i.e., backend-specific settings (e.g.,
-     * the filters of an HDF5ArrayDataSetConfig) are preserved also if the
-     * configuration is passed via a base class reference.
-     *
-     * @param config The configuration of the data dataset, e.g., an
-     * IO::ArrayDataSetConfig or IO::LinkArrayDataSetConfig.
-     * @return Reference to this spec to allow chaining.
-     */
-    Spec& withData(const IO::BaseArrayDataSetConfig& config)
-    {
-      data = config.clone();
-      if (data == nullptr) {
-        std::cerr << "TimeSeries::Spec::withData: The configuration does not "
-                     "support clone()."
-                  << std::endl;
-      }
-      return *this;
-    }
 
     /**
      * @brief Base unit of measurement for working with the data. Required.

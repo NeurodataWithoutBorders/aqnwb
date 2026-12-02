@@ -42,32 +42,10 @@ public:
     /**
      * @brief Configuration of the dataset including data type, shape, and
      * chunking. May also be a LinkArrayDataSetConfig to link to an existing
-     * dataset. Required.
+     * dataset. Required. `withData` also takes a configuration by reference and
+     * stores a copy (see DEFINE_SPEC_FIELD).
      */
     DEFINE_SPEC_FIELD(Spec, DataConfigPtr, data, withData, nullptr)
-
-    /**
-     * @brief Set the configuration of the dataset.
-     *
-     * Stores a copy of the given configuration via
-     * IO::BaseArrayDataSetConfig::clone, i.e., backend-specific settings (e.g.,
-     * the filters of an HDF5ArrayDataSetConfig) are preserved also if the
-     * configuration is passed via a base class reference.
-     *
-     * @param config The configuration of the dataset, e.g., an
-     * IO::ArrayDataSetConfig or IO::LinkArrayDataSetConfig.
-     * @return Reference to this spec to allow chaining.
-     */
-    Spec& withData(const IO::BaseArrayDataSetConfig& config)
-    {
-      data = config.clone();
-      if (data == nullptr) {
-        std::cerr << "Data::Spec::withData: The configuration does not "
-                     "support clone()."
-                  << std::endl;
-      }
-      return *this;
-    }
 
     /**
      * @brief Validate the spec.

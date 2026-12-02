@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <typeindex>
+#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 #include <variant>
@@ -396,16 +397,15 @@ public:
   /**
    * @brief Create a copy of the configuration with the same dynamic type.
    *
-   * Used, e.g., by TimeSeries::Spec::withData to store a copy of a
-   * configuration without slicing backend-specific settings (e.g., the filters
-   * of an HDF5ArrayDataSetConfig). Subclasses should override this method.
+   * Used, e.g., by the setters of the specs (see DEFINE_SPEC_FIELD) to store
+   * a copy of a configuration without slicing backend-specific settings
+   * (e.g., the filters of an HDF5ArrayDataSetConfig). Every subclass must
+   * override this method via `return cloneAs<MyConfig>();`, also if it
+   * derives from another configuration class.
    *
-   * @return The copy, or nullptr if the configuration cannot be copied.
+   * @return The copy, or nullptr if a subclass does not override clone.
    */
-  virtual std::shared_ptr<BaseArrayDataSetConfig> clone() const
-  {
-    return nullptr;
-  }
+  virtual std::shared_ptr<BaseArrayDataSetConfig> clone() const = 0;
 
   /**
    * @brief Gets the shape, chunking, and data type from the configuration.
@@ -427,6 +427,28 @@ public:
                                SizeArray& shape,
                                SizeArray& chunking,
                                BaseDataType& dataType) const = 0;
+
+protected:
+  /**
+   * @brief Copy the configuration as type T.
+   *
+   * Used by the overrides of clone. Returns nullptr if the object is of a
+   * subclass of T, since a copy as T would lose the settings of the subclass,
+   * i.e., the subclass does not override clone.
+   *
+   * @tparam T The class whose clone method calls this method.
+   * @return The copy, or nullptr if the object is not exactly of type T.
+   */
+  template<typename T>
+  std::shared_ptr<BaseArrayDataSetConfig> cloneAs() const
+  {
+    if (typeid(*this) != typeid(T)) {
+      std::cerr << "BaseArrayDataSetConfig::clone: " << typeid(*this).name()
+                << " does not override clone()." << std::endl;
+      return nullptr;
+    }
+    return std::make_shared<T>(static_cast<const T&>(*this));
+  }
 };
 
 /**
@@ -446,7 +468,7 @@ public:
    */
   std::shared_ptr<BaseArrayDataSetConfig> clone() const override
   {
-    return std::make_shared<ArrayDataSetConfig>(*this);
+    return cloneAs<ArrayDataSetConfig>();
   }
 
   /**
@@ -534,7 +556,7 @@ public:
    */
   std::shared_ptr<BaseArrayDataSetConfig> clone() const override
   {
-    return std::make_shared<LinkArrayDataSetConfig>(*this);
+    return cloneAs<LinkArrayDataSetConfig>();
   }
 
   /**
