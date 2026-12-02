@@ -78,8 +78,6 @@
  *    // Initialize the static member to trigger registration
  *    REGISTER_SUBCLASS_IMPL(MySubClass)
  *    @endcode
- *    \ref REGISTER_SUBCLASS_IMPL also checks at compile time that the class follows the Spec convention
- *    (see step 7).
  *
  * 5. To define getter methods for lazy read access to datasets and attributes that belong to our type,
  *    we can use the \ref DEFINE_ATTRIBUTE_FIELD or \ref DEFINE_DATASET_FIELD macros. These 
@@ -111,8 +109,7 @@
  *    in the file for data write. Remember to also call the ``initialize`` method of the parent class.
  *    This applies to both group-based types (subtypes of \ref AQNWB::NWB::Container "Container")
  *    and dataset-based types (subtypes of \ref AQNWB::NWB::Data "Data"). A type that adds no fields
- *    uses the ``Spec`` and ``initialize`` of its parent. \ref REGISTER_SUBCLASS_IMPL checks this at compile
- *    time. See \ref implement_registered_type_spec for details.
+ *    uses the ``Spec`` and ``initialize`` of its parent. See \ref implement_registered_type_spec for details.
  *
  *
  * \note
@@ -353,30 +350,6 @@
  * and links to other objects) and an ``initialize(const T::Spec& spec)`` method that writes the
  * object to the file. This allows us to create, inspect, modify, and validate the configuration of an
  * object before writing any data and avoids long lists of positional arguments.
- *
- * \subsection implement_registered_type_spec_required Required for every registered type
- *
- * Like the protected constructor, ``T::Spec`` and ``initialize(const T::Spec&)`` are part of the required
- * interface of every registered type ``T``. \ref REGISTER_SUBCLASS_IMPL checks at compile time that:
- *
- * - ``T::Spec`` exists and derives from \ref AQNWB::NWB::RegisteredTypeSpec "RegisteredTypeSpec".
- * - ``T`` has a public ``Status initialize(const T::Spec&)``, with exactly that parameter type.
- *
- * Otherwise the build fails with a message that names the type. What this means in practice:
- *
- * - **A type that adds no fields** uses the spec of its parent, either via an alias that documents it (e.g.,
- *   ``using Spec = DynamicTable::Spec;`` in \ref AQNWB::NWB::TimeIntervals "TimeIntervals") or by inheriting
- *   ``Spec`` and ``initialize`` without declaring either. Rules that only
- *   apply to the content of a field, such as the required columns of a table, are checked by the type
- *   (e.g., ``validateColumnSpecs``), not by a spec of its own.
- * - **A type that defines its own ``Spec``** must also define its own ``initialize(const Spec&)``.
- *   Otherwise ``initialize`` of the parent would accept the derived spec and silently ignore the new fields.
- * - **Any other ``initialize`` method hides the inherited ones** (C++ name hiding). A type with a positional
- *   ``initialize`` must also define ``initialize(const Spec&)``, or bring the inherited method into scope
- *   (``using Parent::initialize;``) if it adds no fields.
- *
- * The check cannot tell whether a spec is complete, i.e., whether a type that uses the spec of its parent
- * should have fields of its own. That is up to the implementation and review, guided by the schema.
  *
  * \subsection implement_registered_type_spec_conventions Conventions for specs
  *

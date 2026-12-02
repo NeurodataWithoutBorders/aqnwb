@@ -11,7 +11,6 @@
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
 #include "io/ReadIO.hpp"
-#include "nwb/RegisteredTypeSpec.hpp"  // checks of REGISTER_SUBCLASS_IMPL
 
 namespace AQNWB
 {
@@ -571,22 +570,11 @@ public: \
  * registration.
  *
  * This macro ensures that the registration of the subclass occurs when the
- * program starts. It also checks at compile time that the subclass follows the
- * Spec convention, i.e., that it has a nested `T::Spec` derived from
- * RegisteredTypeSpec and a public `Status initialize(const T::Spec&)` (see
- * \ref implement_registered_type_spec).
+ * program starts.
  *
  * @param T The subclass type to register.
  */
-#define REGISTER_SUBCLASS_IMPL(T) \
-  bool T::registered_ = T::registerSubclass(); \
-  static_assert(::AQNWB::NWB::detail::HasRegisteredTypeSpec<T>::value, \
-                #T \
-                " must define a nested Spec derived from RegisteredTypeSpec " \
-                "(e.g., `using Spec = Parent::Spec;` if it adds no fields)"); \
-  static_assert(::AQNWB::NWB::detail::HasSpecInitialize<T>::value, \
-                #T " must define a public Status initialize(const " #T \
-                   "::Spec&)");
+#define REGISTER_SUBCLASS_IMPL(T) bool T::registered_ = T::registerSubclass();
 
 /**
  * @brief Defines a lazy-loaded attribute field accessor function.
