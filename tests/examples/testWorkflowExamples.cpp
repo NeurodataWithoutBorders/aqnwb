@@ -199,5 +199,33 @@ TEST_CASE("workflowExamples")
     io->stopRecording();
     io->close();
     // [example_workflow_stop_snippet]
+
+    // [example_workflow_continue_snippet]
+    // Reopen the file and get the ElectricalSeries from the file
+    std::shared_ptr<BaseIO> reopenedIO = createIO("HDF5", path);
+    reopenedIO->open(FileMode::ReadWrite);
+    auto reopenedSeries = NWB::RegisteredType::create<NWB::ElectricalSeries>(
+        "/acquisition/esdata0", reopenedIO);
+    // Writing starts at position 0 of the data. Set the position to the end
+    // of the data in the file to append the new samples after it.
+    auto reopenedData = reopenedSeries->recordData();
+    SizeType samplesInFile = reopenedData->getShape()[0];
+    reopenedData->setPosition(samplesInFile);
+    Status appendStatus = reopenedSeries->writeAllChannels(
+        bufferSize, allChBuf.get(), allChTimestamps.data());
+    AQNWB::checkStatus(appendStatus, "Append data");
+    reopenedIO->close();
+    // [example_workflow_continue_snippet]
+    REQUIRE(appendStatus == Status::Success);
+
+    // The new samples are appended after the data in the file
+    std::shared_ptr<BaseIO> readIO = createIO("HDF5", path);
+    readIO->open(FileMode::ReadOnly);
+    auto readSeries = NWB::RegisteredType::create<NWB::ElectricalSeries>(
+        "/acquisition/esdata0", readIO);
+    auto appendedData = readSeries->readData<int16_t>()->values();
+    REQUIRE(appendedData.shape[0] == samplesInFile + bufferSize);
+    REQUIRE(appendedData.data[samplesInFile * numChInArray0] == allChBuf[0]);
+    readIO->close();
   }
 }
