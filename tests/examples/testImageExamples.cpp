@@ -23,7 +23,8 @@ TEST_CASE("ImageSeries examples", "[image]")
   auto nwbfile = NWBFile::create(io);
   REQUIRE(nwbfile->initialize(NWBFile::Spec()
                                   .withIdentifier(generateUuid())
-                                  .withSessionDescription("behavior video"))
+                                  .withSessionDescription("behavior video")
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   auto camera = Device::create("/general/devices/camera", io);
   REQUIRE(camera->initialize(Device::Spec().withDescription("a camera"))
