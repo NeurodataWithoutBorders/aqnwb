@@ -92,9 +92,10 @@ TEST_CASE("initialize", "[nwb]")
   io->close();  // close the io
 }
 
-TEST_CASE("NWBFile::Spec", "[nwb]")
+TEST_CASE("NWBFile::Spec checks", "[nwb]")
 {
-  std::string filename = getTestFilePath("testNWBFileSpec.nwb");
+  // The checks write no NWB file, so the file is not a .nwb file
+  std::string filename = getTestFilePath("testNWBFileSpecChecks.h5");
   auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
@@ -130,6 +131,35 @@ TEST_CASE("NWBFile::Spec", "[nwb]")
     REQUIRE_FALSE(io->objectExists("/identifier"));
     REQUIRE_FALSE(io->objectExists("/general/subject"));
   }
+
+  // Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+  SECTION("the deprecated positional initialize requires an identifier")
+  {
+    REQUIRE(nwbfile->initialize("") == Status::Failure);
+    REQUIRE_FALSE(nwbfile->isInitialized());
+  }
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+
+  io->close();
+}
+
+TEST_CASE("NWBFile::Spec", "[nwb]")
+{
+  std::string filename = getTestFilePath("testNWBFileSpec.nwb");
+  auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
 
   SECTION("the fields are written")
   {
@@ -199,7 +229,7 @@ TEST_CASE("NWBFile::Spec", "[nwb]")
                 "Positional data collection",
                 "",
                 "",
-                std::nullopt,
+                getTestSubjectSpec(),
                 NWB::NWBFile::GeneralMetadataSpec().withLab("Test lab"))
             == Status::Success);
     REQUIRE(nwbfile->readDataCollection()->values().data
@@ -218,7 +248,7 @@ TEST_CASE("NWBFile::Spec", "[nwb]")
                 "Positional data collection",
                 "",
                 "",
-                std::nullopt,
+                getTestSubjectSpec(),
                 NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
                     "General data collection"))
             == Status::Success);
@@ -226,11 +256,6 @@ TEST_CASE("NWBFile::Spec", "[nwb]")
             == std::vector<std::string> {"General data collection"});
   }
 
-  SECTION("the deprecated positional initialize requires an identifier")
-  {
-    REQUIRE(nwbfile->initialize("") == Status::Failure);
-    REQUIRE_FALSE(nwbfile->isInitialized());
-  }
 #if defined(__clang__) || defined(__GNUC__)
 #  pragma GCC diagnostic pop
 #elif defined(_MSC_VER)
