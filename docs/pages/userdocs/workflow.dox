@@ -187,6 +187,12 @@
  * then we need to make sure to manually call \ref AQNWB::IO::RecordingObjects::finalize "RecordingObjects::finalize"
  * before we close the I/O to make sure file contents are finalized correctly.
  *
+ * <p></p>
+ *
+ * \note
+ * To append data to the file after reopening it, see
+ * \ref advanced_recording_workflow_continue "Continuing a recording in an existing file".
+ *
  * \section advanced_recording_workflow Advanced: Recording individual datasets
  *
  * In the above workflow we used utility methods, e.g., 
@@ -216,4 +222,21 @@
  * a single datasets, we can set `reset=true` when retrieving the 
  * \ref AQNWB::IO::BaseRecordingData "BaseRecordingData" object (e.g., via 
  * \ref AQNWB::NWB::TimeSeries::recordData "auto dataRecorder = electricalSeries0->recordData(true)")
+ *
+ * \subsection advanced_recording_workflow_continue Continuing a recording in an existing file
+ *
+ * The writers of the recording objects (e.g.,
+ * \ref AQNWB::NWB::ElectricalSeries::writeAllChannels "ElectricalSeries::writeAllChannels" or
+ * \ref AQNWB::NWB::TimeSeries::appendSamples "TimeSeries::appendSamples") write at the
+ * \ref AQNWB::IO::BaseRecordingData::getPosition "position" of the data, which starts at 0
+ * for a new \ref AQNWB::IO::BaseRecordingData "BaseRecordingData" object. This is also the
+ * case after reopening a file, so writing would overwrite the data in the file. To append
+ * new samples after the data instead, set the position to the end of the data via
+ * \ref AQNWB::IO::BaseRecordingData::setPosition "setPosition" before the first write:
+ *
+ * \snippet tests/examples/testWorkflowExamples.cpp example_workflow_continue_snippet
+ *
+ * \note
+ * The writers use the position of the data also for the timestamps and the other datasets
+ * of the series, so it is sufficient to set the position of the data.
  */
