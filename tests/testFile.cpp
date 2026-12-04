@@ -5,6 +5,8 @@
 #include "io/BaseIO.hpp"
 #include "io/hdf5/HDF5IO.hpp"
 #include "io/hdf5/HDF5RecordingData.hpp"
+#include "nwb/device/Device.hpp"
+#include "nwb/file/ElectrodeGroup.hpp"
 #include "nwb/file/ElectrodesTable.hpp"
 #include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "testUtils.hpp"
@@ -203,3 +205,88 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     // TODO
   }
 }
+
+TEST_CASE("ElectrodeGroup::Spec", "[file]")
+{
+  std::string path = getTestFilePath("testElectrodeGroupSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::ElectrodeGroup::Spec().withLocation("CA1").validate()
+            == Status::Failure);  // missing device
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    auto group = NWB::ElectrodeGroup::create("/group", io);
+    REQUIRE(group->initialize(NWB::ElectrodeGroup::Spec()) == Status::Failure);
+    REQUIRE(group->initialize(NWB::ElectrodeGroup::Spec().withLocation("CA1"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/group"));
+  }
+
+  SECTION("a link target of another file writes nothing")
+  {
+    // A device at the same path in this file must not be used as the target
+    auto device = NWB::Device::create("/device", io);
+    REQUIRE(device->initialize(NWB::Device::Spec()) == Status::Success);
+    std::shared_ptr<IO::BaseIO> otherIO =
+        createIO("HDF5", getTestFilePath("testElectrodeGroupOtherFile.h5"));
+    otherIO->open();
+    auto otherDevice = NWB::Device::create("/device", otherIO);
+    REQUIRE(otherDevice->initialize(NWB::Device::Spec()) == Status::Success);
+    auto group = NWB::ElectrodeGroup::create("/group", io);
+    REQUIRE(group->initialize(NWB::ElectrodeGroup::Spec()
+                                  .withDescription("a group")
+                                  .withLocation("CA1")
+                                  .withDevice(otherDevice))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/group"));
+    otherIO->close();
+  }
+
+  SECTION("a link target that is not in the file writes nothing")
+  {
+    // The device object exists but has not been initialized in the file
+    auto device = NWB::Device::create("/device", io);
+    auto group = NWB::ElectrodeGroup::create("/group", io);
+    REQUIRE(group->initialize(NWB::ElectrodeGroup::Spec()
+                                  .withDescription("a group")
+                                  .withLocation("CA1")
+                                  .withDevice(device))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/group"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("ElectrodeGroup deprecated positional initialize", "[file]")
+{
+  std::string path =
+      getTestFilePath("testElectrodeGroupDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto device = NWB::Device::create("/device", io);
+  REQUIRE(device->initialize(NWB::Device::Spec()) == Status::Success);
+  auto elecGroup = NWB::ElectrodeGroup::create("/group", io);
+  REQUIRE(elecGroup->initialize("description", "unknown", device)
+          == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
