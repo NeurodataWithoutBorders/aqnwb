@@ -9,7 +9,13 @@
 #include "io/BaseIO.hpp"
 #include "io/nwbio_utils.hpp"
 #include "nwb/NWBFile.hpp"
+#include "nwb/RegisteredType.hpp"
+#include "nwb/base/Images.hpp"
 #include "nwb/device/Device.hpp"
+#include "nwb/image/GrayscaleImage.hpp"
+#include "nwb/image/IndexSeries.hpp"
+#include "nwb/image/RGBImage.hpp"
+#include "nwb/ophys/CorrectedImageStack.hpp"
 #include "nwb/ophys/OphysUtils.hpp"
 #include "nwb/ophys/PlaneSegmentation.hpp"
 #include "nwb/ophys/RoiResponseSeries.hpp"
@@ -321,4 +327,181 @@ TEST_CASE("ophysPixelMaskWorkflowExamples", "[ophys]")
   REQUIRE(readPlane->readPixelMaskIndex()->readData<uint32_t>()->values().data
           == std::vector<uint32_t> {2, 5});
   readIO->close();
+}
+
+TEST_CASE("ophysMotionCorrectionWorkflowExamples", "[ophys]")
+{
+  std::string path = getTestFilePath("exampleOphysMotionCorrection.nwb");
+
+  // Create the NWBFile, the Device, the ImagingPlane, and the TwoPhotonSeries
+  // with the raw frames as in the two-photon imaging workflow
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("a motion correction session")
+                  .withSubject(getTestSubjectSpec()))
+          == Status::Success);
+  auto microscope = NWB::Device::create("/general/devices/microscope", io);
+  REQUIRE(microscope->initialize(
+              NWB::Device::Spec().withDescription("Two-photon microscope"))
+          == Status::Success);
+  auto imagingPlane = NWB::Ophys::createImagingPlane(
+      *nwbfile,
+      "imaging_plane",
+      NWB::ImagingPlane::Spec()
+          .withExcitationLambda(920.0f)
+          .withIndicator("GCaMP6s")
+          .withLocation("VISp")
+          .withDevice(microscope)
+          .withOpticalChannel("green",
+                              NWB::OpticalChannel::Spec()
+                                  .withDescription("Green channel")
+                                  .withEmissionLambda(510.0f)));
+  const SizeArray frameShape = {2, 2};
+  auto raw = NWB::Ophys::createTwoPhotonSeries(
+      *nwbfile,
+      "TwoPhotonSeries",
+      NWB::TwoPhotonSeries::Spec()
+          .withData(NWB::Ophys::getDefaultImageSeriesDataConfig(
+              IO::BaseDataType::F32, frameShape))
+          .withUnit("n.a.")
+          .withStartingTime(0.0)
+          .withStartingTimeRate(30.0f)
+          .withImagingPlane(imagingPlane));
+  REQUIRE(raw != nullptr);
+  std::vector<float> rawFrames(5 * 2 * 2, 2.0f);
+  REQUIRE(raw->writeFrames(5, rawFrames.data()) == Status::Success);
+
+  // [example_motion_correction_create_snippet]
+  // Create the CorrectedImageStack in /processing/ophys/MotionCorrection. It
+  // links to the raw series and creates the series of the corrected frames
+  // and of the x/y translation of each frame from their specs.
+  auto stack = NWB::Ophys::createCorrectedImageStack(
+      *nwbfile,
+      "CorrectedImageStack",
+      NWB::CorrectedImageStack::Spec()
+          .withOriginal(raw)
+          .withCorrected(
+              NWB::ImageSeries::Spec()
+                  .withData(NWB::Ophys::getDefaultImageSeriesDataConfig(
+                      IO::BaseDataType::F32, frameShape))
+                  .withUnit("n.a.")
+                  .withStartingTime(0.0)
+                  .withStartingTimeRate(30.0f))
+          .withXyTranslation(NWB::TimeSeries::Spec()
+                                 .withData(IO::ArrayDataSetConfig(
+                                     IO::BaseDataType::F32, {0, 2}, {100, 2}))
+                                 .withUnit("pixels")
+                                 .withStartingTime(0.0)
+                                 .withStartingTimeRate(30.0f)));
+  // [example_motion_correction_create_snippet]
+  REQUIRE(stack != nullptr);
+
+  // [example_motion_correction_write_snippet]
+  // Write the corrected frames and the (x, y) translation of each frame
+  std::vector<float> frames(5 * 2 * 2, 1.0f);
+  std::vector<float> translation = {
+      0.5f, -0.5f, 1.0f, 0.0f, 0.25f, 0.5f, 0.0f, 0.0f, 1.5f, -1.0f};
+  Status status = stack->readCorrected()->writeFrames(5, frames.data());
+  status = status
+      && stack->readXyTranslation()->writeData(
+          {5, 2}, {0, 0}, translation.data());
+  io->close();
+  // [example_motion_correction_write_snippet]
+  REQUIRE(status == Status::Success);
+
+  // [example_motion_correction_read_snippet]
+  // Read the corrected frames and the translation
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readStack = NWB::RegisteredType::create<NWB::CorrectedImageStack>(
+      "/processing/ophys/MotionCorrection/CorrectedImageStack", readIO);
+  auto corrected = readStack->readCorrected()->readData<float>()->values();
+  auto readTranslation =
+      readStack->readXyTranslation()->readData<float>()->values();
+  readIO->close();
+  // [example_motion_correction_read_snippet]
+
+  REQUIRE(corrected.shape == SizeArray {5, 2, 2});
+  REQUIRE(readTranslation.data == translation);
+}
+
+TEST_CASE("ophysStimulusImagesWorkflowExamples", "[ophys]")
+{
+  std::string path = getTestFilePath("exampleOphysStimulusImages.nwb");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("a stimulus images session")
+                  .withSubject(getTestSubjectSpec()))
+          == Status::Success);
+
+  // [example_images_create_snippet]
+  // Create a collection of stimulus images in /stimulus/templates. The images
+  // are part of the spec, since a collection requires at least one image.
+  std::vector<uint8_t> grayPixels(4 * 3, 100);
+  std::vector<uint8_t> rgbPixels(4 * 3 * 3, 200);
+  auto images = NWB::Images::create("/stimulus/templates/scenes", io);
+  Status status = images->initialize(
+      NWB::Images::Spec()
+          .withDescription("Natural scenes")
+          .withImage<NWB::GrayscaleImage>(
+              "gray",
+              NWB::Image::Spec()
+                  .withData(IO::ArrayDataSetConfig(
+                      IO::BaseDataType::U8, {4, 3}, {4, 3}))
+                  .withDescription("A gray image")
+                  .withResolution(70.0f),
+              grayPixels.data())
+          .withImage<NWB::RGBImage>(
+              "rgb",
+              NWB::Image::Spec()
+                  .withData(IO::ArrayDataSetConfig(
+                      IO::BaseDataType::U8, {4, 3, 3}, {4, 3, 3}))
+                  .withDescription("An RGB image"),
+              rgbPixels.data())
+          .withOrderOfImages({"gray", "rgb"}));
+  // [example_images_create_snippet]
+  REQUIRE(status == Status::Success);
+
+  // [example_images_index_series_snippet]
+  // Record the order in which the images were presented. The indices refer to
+  // the order of the images in the collection.
+  auto indexSeries =
+      nwbfile->createAquisitionSeries<NWB::IndexSeries>("presented_scenes");
+  status = indexSeries->initialize(
+      NWB::IndexSeries::Spec()
+          .withData(IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {100}))
+          .withDescription("Indices of the presented scenes")
+          .withIndexedImages(images));
+  std::vector<uint32_t> indices = {0, 1, 1, 0};
+  std::vector<double> timestamps = {0.0, 0.5, 1.2, 1.5};
+  status =
+      status && indexSeries->writeIndices(4, indices.data(), timestamps.data());
+  io->close();
+  // [example_images_index_series_snippet]
+  REQUIRE(status == Status::Success);
+
+  // [example_images_read_snippet]
+  // Read the presented indices and the pixels of an image
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readSeries = NWB::RegisteredType::create<NWB::IndexSeries>(
+      "/acquisition/presented_scenes", readIO);
+  auto presented = readSeries->readData<uint32_t>()->values();
+  auto gray = NWB::RegisteredType::create<NWB::GrayscaleImage>(
+      "/stimulus/templates/scenes/gray", readIO);
+  auto pixels = gray->readData<uint8_t>()->values();
+  readIO->close();
+  // [example_images_read_snippet]
+
+  REQUIRE(presented.data == indices);
+  REQUIRE(pixels.shape == SizeArray {4, 3});
+  REQUIRE(pixels.data == grayPixels);
 }
