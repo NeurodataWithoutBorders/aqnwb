@@ -780,3 +780,65 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     io->close();
   }
 }
+
+TEST_CASE("VectorData::Spec", "[base]")
+{
+  std::string path = getTestFilePath("testVectorDataSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::VectorData::Spec().withData(floatConfig).validate()
+            == Status::Success);
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    auto data = NWB::VectorData::create("/no_data", io);
+    REQUIRE(data->initialize(NWB::VectorData::Spec().withDescription("x"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/no_data"));
+
+    // A link target without the attributes required by the type
+    auto plainData = NWB::Data::create("/plain_data", io);
+    REQUIRE(plainData->initialize(NWB::Data::Spec().withData(floatConfig))
+            == Status::Success);
+    auto linkedVector = NWB::VectorData::create("/linked_vector", io);
+    REQUIRE(linkedVector->initialize(
+                NWB::VectorData::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/plain_data"))
+                    .withDescription("x"))
+            == Status::Failure);  // no description
+    REQUIRE_FALSE(io->objectExists("/linked_vector"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("VectorData deprecated positional initialize", "[base]")
+{
+  std::string path = getTestFilePath("testVectorDataDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+  auto data = NWB::VectorData::create("/vd", io);
+  REQUIRE(data->initialize(floatConfig, "values") == Status::Success);
+  REQUIRE(data->readDescription()->values().data[0] == "values");
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
