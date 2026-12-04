@@ -30,8 +30,9 @@
  *
  * \section modules_checklist Checklist for a new module
  *
- * Use the image and optical physiology modules as reference. For a module `<module>` (e.g., `icephys`)
- * with the option `AQNWB_ENABLE_<MODULE>`:
+ * Use the optogenetics module (`nwb/ogen`) as reference; it is the smallest module. The optical
+ * physiology module shows a module that requires another module (`nwb/image`). For a module `<module>`
+ * (e.g., `icephys`) with the option `AQNWB_ENABLE_<MODULE>`:
  *
  * - **`CMakeLists.txt`:** add the `option(AQNWB_ENABLE_<MODULE> "..." ON)`, enable the required modules,
  *   and, under the option, add the `.cpp` files with `target_sources` and the PUBLIC compile definition

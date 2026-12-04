@@ -94,6 +94,45 @@
  *
  * \snippet tests/examples/testOphysWorkflowExamples.cpp example_ophys_read_snippet
  *
+ * \section ophys_ogen Recording optogenetic stimulation
+ *
+ * Optogenetic stimulation is described by an
+ * \ref AQNWB::NWB::OptogeneticStimulusSite "OptogeneticStimulusSite" (stored in `/general/optogenetics`),
+ * which links to the stimulation \ref AQNWB::NWB::Device "Device", and an
+ * \ref AQNWB::NWB::OptogeneticSeries "OptogeneticSeries" with the applied power in watts. The
+ * convenience functions are in the \ref AQNWB::NWB::Ogen "Ogen" namespace.
+ *
+ * \subsection ophys_ogen_nwbfile 1. Create the NWBFile
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_nwbfile_snippet
+ *
+ * \subsection ophys_ogen_site 2. Create the Device and the OptogeneticStimulusSite
+ *
+ * The stimulation site describes where and how the light is applied and links to the device (e.g., the
+ * laser).
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_site_snippet
+ *
+ * \subsection ophys_ogen_series 3. Create the OptogeneticSeries
+ *
+ * The series stores the applied power in watts and links to its stimulation site. Here, the power is
+ * sampled at a regular rate, so no timestamps are needed.
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_series_snippet
+ *
+ * \subsection ophys_ogen_record 4. Record the stimulation
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_record_snippet
+ *
+ * \subsection ophys_ogen_read 5. Read the stimulation
+ *
+ * \snippet tests/examples/testOgenWorkflowExamples.cpp example_ogen_read_snippet
+ *
+ * \note
+ * The optogenetics types are part of an optional module that is enabled by default. It can be
+ * disabled via the CMake option `-DAQNWB_ENABLE_OGEN=OFF`. The preprocessor definition
+ * `AQNWB_HAS_OGEN` indicates that the module is available.
+ *
  * \section ophys_reading Reading the data
  *
  * Each workflow above ends with reading its data via the read methods of the types. See \ref read_page
