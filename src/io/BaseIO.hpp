@@ -1182,12 +1182,12 @@ public:
    * @brief Get the position where the next append along the first dimension
    * starts.
    *
-   * The position is 0 in all dimensions except the first. The first
-   * dimension starts at 0 when the recording object is created, also for a
-   * dataset that already contains data (e.g., after reopening a file); use
-   * setPosition to continue after existing data. After each write, it moves
-   * to the end of the written block if that is further along the first
-   * dimension, also for writes at an explicit offset.
+   * The position starts at 0 in all dimensions when the recording object is
+   * created, also for a dataset that already contains data (e.g., after
+   * reopening a file); use setPosition to continue after existing data.
+   * After each write, the first dimension moves to the end of the written
+   * block if that is further along the first dimension, also for writes at
+   * an explicit offset. The other dimensions only change via setPosition.
    *
    * The writers of the neurodata types that append along the first dimension
    * (e.g., TimeSeries::appendSamples) write at this position.
@@ -1208,6 +1208,20 @@ public:
    * @return Status::Failure for a scalar dataset, otherwise Status::Success.
    */
   Status setPosition(SizeType position);
+
+  /**
+   * @brief Set the complete position where the next append starts.
+   *
+   * Sets the index in every dimension, e.g., to append a block that covers
+   * only some of the columns of a 2D dataset via
+   * writeDataBlock(dataShape, type, data). Appends move only the first
+   * dimension, so the other dimensions keep the set value.
+   *
+   * @param position The index in each dimension of the dataset.
+   * @return Status::Failure for a scalar dataset or if the number of indices
+   * does not match the number of dimensions, otherwise Status::Success.
+   */
+  Status setPosition(const SizeArray& position);
 
 protected:
   /**

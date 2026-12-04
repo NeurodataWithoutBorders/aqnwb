@@ -350,8 +350,7 @@
  *   \ref AQNWB::NWB::ElectricalSeries::Spec "ElectricalSeries::Spec" inherits from
  *   \ref AQNWB::NWB::TimeSeries::Spec "TimeSeries::Spec"), mirroring the inheritance in the schema.
  *   The root of the hierarchy is \ref AQNWB::NWB::RegisteredTypeSpec "RegisteredTypeSpec", which only
- *   defines the virtual ``validate()`` method. A spec does not need a macro of its own; the type it
- *   creates is determined by the class whose ``create`` and ``initialize`` methods are called.
+ *   defines the virtual ``validate()`` method.
  * - **Fields:** Use the \ref DEFINE_SPEC_FIELD macro to define a field together with a setter method
  *   (e.g., ``withDescription``) that returns a reference to the spec, so that setters can be chained.
  *   Document the field with a regular Doxygen comment preceding the macro. The setter needs no doc comment:

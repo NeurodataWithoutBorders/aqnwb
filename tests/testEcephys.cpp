@@ -11,6 +11,7 @@
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
 #include "io/hdf5/HDF5IO.hpp"
+#include "nwb/NWBFile.hpp"
 #include "nwb/RegisteredType.hpp"
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
@@ -755,4 +756,60 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     REQUIRE_THAT(dataOut[0], Catch::Matchers::Approx(mockData[0]).margin(1));
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
   }
+}
+
+TEST_CASE("appendSamples keeps the writers of the ecephys series consistent",
+          "[ecephys]")
+{
+  std::string path = getTestFilePath("testAppendSamplesEcephysWriters.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize("test") == Status::Success);
+  std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
+  REQUIRE(nwbfile->createElectrodesTable(mockArrays) != nullptr);
+
+  SECTION("ElectricalSeries")
+  {
+    auto es = NWB::ElectricalSeries::create("/es", io);
+    REQUIRE(es->initialize(NWB::ElectricalSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                               .withChannelVector(mockArrays[0]))
+            == Status::Success);
+    std::vector<float> values = {1.0f, 2.0f, 3.0f, 4.0f};
+    std::vector<double> timestamps = {0.0, 0.1};
+    REQUIRE(es->appendSamples(2, values.data(), timestamps.data())
+            == Status::Success);
+    // writeAllChannels continues after the appended samples
+    REQUIRE(es->writeAllChannels(1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->readData<float>()->values().shape == SizeArray {3, 2});
+    // appendSamples fails if the channels are at different offsets
+    REQUIRE(es->writeChannel(0, 1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->appendSamples(1, values.data(), timestamps.data())
+            == Status::Failure);
+  }
+
+  SECTION("SpikeEventSeries")
+  {
+    auto ses = NWB::SpikeEventSeries::create("/ses", io);
+    REQUIRE(
+        ses->initialize(NWB::SpikeEventSeries::Spec()
+                            .withData(IO::ArrayDataSetConfig(
+                                IO::BaseDataType::F32, {0, 2, 5}, {10, 2, 5}))
+                            .withChannelVector(mockArrays[0]))
+        == Status::Success);
+    std::vector<float> waveform(10, 1.0f);
+    std::vector<double> timestamps = {0.0};
+    REQUIRE(ses->appendSamples(1, waveform.data(), timestamps.data())
+            == Status::Success);
+    // writeSpike continues after the appended event
+    REQUIRE(ses->writeSpike(5, 2, waveform.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(ses->readData<float>()->values().shape == SizeArray {2, 2, 5});
+  }
+
+  io->close();
 }

@@ -60,10 +60,12 @@ public:
     if (checkLinkTarget(spec.device, "device") != Status::Success) {
       return Status::Failure;
     }
-    Status status = NWBContainer::initialize(spec);  // validates the spec
+    // Initializing the parent also validates the spec before write
+    Status status = NWBContainer::initialize(spec);
     if (status != Status::Success) {
       return Status::Failure;
     }
+    // Create the custom data elements not created by the parent
     status =
         status && ioPtr->createAttribute(spec.location, m_path, "location");
     if (spec.comment.has_value()) {

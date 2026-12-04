@@ -128,3 +128,38 @@ TEST_CASE("AnnotationSeries", "[misc]")
     io->close();
   }
 }
+
+TEST_CASE("AnnotationSeries writers respect the timing mode of the series",
+          "[misc]")
+{
+  std::string path = getTestFilePath("testAnnotationSeriesTimingMode.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig strConfig(IO::BaseDataType::V_STR, {0}, {10});
+  auto stamped = NWB::AnnotationSeries::create("/stamped", io);
+  REQUIRE(stamped->initialize(NWB::AnnotationSeries::Spec().withData(strConfig))
+          == Status::Success);
+  std::vector<std::string> annotations = {"a", "b"};
+  std::vector<double> timestamps = {0.0, 1.0};
+  // String data cannot be appended via appendSamples, and nothing is written
+  REQUIRE(stamped->appendSamples(2, annotations.data(), timestamps.data())
+          == Status::Failure);
+  REQUIRE(stamped->readTimestamps()->values().data.empty());
+  // writeAnnotation respects the timing mode of the series
+  REQUIRE(stamped->writeAnnotation(2, annotations, nullptr) == Status::Failure);
+  REQUIRE(stamped->writeAnnotation(2, annotations, timestamps.data())
+          == Status::Success);
+
+  auto rate = NWB::AnnotationSeries::create("/rate", io);
+  REQUIRE(rate->initialize(NWB::AnnotationSeries::Spec()
+                               .withData(strConfig)
+                               .withStartingTime(0.0)
+                               .withStartingTimeRate(1.0f))
+          == Status::Success);
+  REQUIRE(rate->writeAnnotation(2, annotations, timestamps.data())
+          == Status::Failure);
+  REQUIRE(rate->writeAnnotation(2, annotations, nullptr) == Status::Success);
+  REQUIRE(rate->readData<std::string>()->values().data == annotations);
+
+  io->close();
+}
