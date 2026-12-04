@@ -25,15 +25,25 @@ Status SpikeEventSeries::initialize(
     const float& offset,
     const bool useChannelConversion)
 {
-  auto esInitStatus = ElectricalSeries::initialize(dataConfig,
-                                                   channelVector,
-                                                   description,
-                                                   conversion,
-                                                   resolution,
-                                                   offset,
-                                                   useChannelConversion);
-  this->m_eventsRecorded = 0;
-  return esInitStatus;
+  Spec spec;
+  // Non-owning pointer to the dataConfig, which outlives the call to
+  // initialize
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  spec.channelVector = channelVector;
+  spec.description = description;
+  if (!channelVector.empty()) {
+    spec.comments = channelVector[0].getComments();
+  }
+  spec.conversion = conversion;
+  spec.resolution = resolution;
+  spec.offset = offset;
+  spec.useChannelConversion = useChannelConversion;
+  return initialize(spec);
+}
+
+Status SpikeEventSeries::initialize(const Spec& spec)
+{
+  return ElectricalSeries::initialize(spec);
 }
 
 Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
@@ -42,17 +52,26 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
                                     const void* timestampsInput,
                                     const void* controlInput)
 {
+  // Write the event at the position of the data (see
+  // IO::BaseRecordingData::getPosition)
+  auto dataRecorder = this->recordData();
+  if (dataRecorder == nullptr || dataRecorder->getPosition().empty()) {
+    std::cerr << "SpikeEventSeries::writeSpike: " << m_path
+              << " has no data dataset." << std::endl;
+    return Status::Failure;
+  }
+  const SizeType eventIndex = dataRecorder->getPosition()[0];
+
   // get offsets and datashape
   SizeArray dataShape;
   SizeArray positionOffset;
   if (numChannels == 1) {
     dataShape = {1, numSamples};
-    positionOffset = {this->m_eventsRecorded, 0};
+    positionOffset = {eventIndex, 0};
   } else {
     dataShape = {1, numChannels, numSamples};
-    positionOffset = {this->m_eventsRecorded, 0, 0};
+    positionOffset = {eventIndex, 0, 0};
   }
-  this->m_eventsRecorded += 1;
 
   // write channel data
   return writeData(

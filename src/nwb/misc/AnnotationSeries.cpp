@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include "nwb/misc/AnnotationSeries.hpp"
 
 #include "Utils.hpp"
@@ -24,15 +26,40 @@ Status AnnotationSeries::initialize(
     const std::string& comments,
     const IO::BaseArrayDataSetConfig& dataConfig)
 {
-  auto tsInitStatus = TimeSeries::initialize(
-      dataConfig,
-      "n/a",  // unit fixed to "n/a"
-      description,
-      comments,
-      1.0f,  // conversion fixed to 1.0, since unit is n/a
-      -1.0f,  // resolution fixed to -1.0
-      0.0f);  // offset fixed to 0.0, since unit is n/a
-  return tsInitStatus;
+  Spec spec;
+  // Non-owning pointer to the dataConfig, which outlives the call to
+  // initialize
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  spec.description = description;
+  spec.comments = comments;
+  return initialize(spec);
+}
+
+Status AnnotationSeries::Spec::validate() const
+{
+  Status status = TimeSeries::Spec::validate();
+  if (unit != "n/a") {
+    std::cerr << "AnnotationSeries::Spec::validate: unit must be 'n/a' but is '"
+              << unit << "'." << std::endl;
+    status = Status::Failure;
+  }
+  // The schema fixes these values, since the unit is n/a
+  auto differs = [](float value, float fixed)
+  { return std::isnan(value) || value < fixed || value > fixed; };
+  if (differs(conversion, 1.0f) || differs(resolution, -1.0f)
+      || differs(offset, 0.0f))
+  {
+    std::cerr << "AnnotationSeries::Spec::validate: conversion, resolution, "
+                 "and offset must be 1.0, -1.0, and 0.0."
+              << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
+Status AnnotationSeries::initialize(const Spec& spec)
+{
+  return TimeSeries::initialize(spec);
 }
 
 Status AnnotationSeries::writeAnnotation(
@@ -41,29 +68,67 @@ Status AnnotationSeries::writeAnnotation(
     const void* timestampsInput,
     const void* controlInput)
 {
-  SizeArray dataShape = {numSamples};
-  SizeArray positionOffset = {this->m_samplesRecorded};
+  auto dataRecorder = this->recordData();
+  if (dataRecorder == nullptr) {
+    std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
+              << " has no data dataset." << std::endl;
+    return Status::Failure;
+  }
+  // The timing mode of the series determines whether timestamps are written
+  const bool hasTimestamps = this->usesTimestamps();
+  std::shared_ptr<IO::BaseRecordingData> timestampsRecorder =
+      hasTimestamps ? this->recordTimestamps() : nullptr;
+  if (hasTimestamps && timestampsInput == nullptr) {
+    std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
+              << " uses timestamps, i.e., the timestamps of the annotations "
+                 "are required."
+              << std::endl;
+    return Status::Failure;
+  }
+  if (!hasTimestamps && timestampsInput != nullptr) {
+    std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
+              << " uses starting_time and rate, i.e., timestamps must be "
+                 "nullptr."
+              << std::endl;
+    return Status::Failure;
+  }
+  std::shared_ptr<IO::BaseRecordingData> controlRecorder;
+  if (controlInput != nullptr) {
+    controlRecorder = this->recordControl();
+    if (controlRecorder == nullptr) {
+      std::cerr << "AnnotationSeries::writeAnnotation: " << m_path
+                << " has no control dataset." << std::endl;
+      return Status::Failure;
+    }
+  }
 
-  // Write timestamps
+  SizeArray dataShape = {numSamples};
+  // Write at the position of the data (see
+  // IO::BaseRecordingData::getPosition)
+  if (dataRecorder->getPosition().empty()) {
+    std::cerr << "AnnotationSeries::writeAnnotation: The data of " << m_path
+              << " must have one dimension." << std::endl;
+    return Status::Failure;
+  }
+  SizeArray positionOffset = {dataRecorder->getPosition()[0]};
+
+  // Write the timestamps
   Status tsStatus = Status::Success;
-  auto timestampsRecorder = this->recordTimestamps();
-  tsStatus = timestampsRecorder->writeDataBlock(
-      dataShape, positionOffset, this->timestampsType, timestampsInput);
+  if (timestampsRecorder != nullptr) {
+    tsStatus = timestampsRecorder->writeDataBlock(
+        dataShape, positionOffset, this->timestampsType, timestampsInput);
+  }
 
   // Write the data
-  auto dataRecorder = this->recordData();
   Status dataStatus = dataRecorder->writeDataBlock(
-      dataShape, positionOffset, this->m_dataType, dataInput);
+      dataShape, positionOffset, this->getDataType(), dataInput);
 
   // Write the control data if it exists
-  if (controlInput != nullptr) {
-    auto controlRecorder = this->recordControl();
-    tsStatus = controlRecorder->writeDataBlock(
+  Status controlStatus = Status::Success;
+  if (controlRecorder != nullptr) {
+    controlStatus = controlRecorder->writeDataBlock(
         dataShape, positionOffset, this->controlType, controlInput);
   }
 
-  // track samples recorded
-  m_samplesRecorded += numSamples;
-
-  return dataStatus && tsStatus;
+  return dataStatus && tsStatus && controlStatus;
 }

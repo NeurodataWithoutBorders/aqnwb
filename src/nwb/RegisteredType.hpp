@@ -420,6 +420,24 @@ public:
 
 protected:
   /**
+   * @brief Check that the target of a link or object reference belongs to
+   * the same file and exists in it.
+   *
+   * Used by the initialize methods to check link targets before anything is
+   * written to the file (see RegisteredTypeSpec). Unset targets (nullptr)
+   * are not checked, since they are reported by the validate method of the
+   * spec. A target of another file fails the check, since the link would
+   * point to the object at the same path in this file.
+   *
+   * @param target The object to link to.
+   * @param linkName The name of the link, used in the error message.
+   * @return Status::Success if the target is unset, or belongs to the same
+   * file and exists in it, otherwise Status::Failure.
+   */
+  Status checkLinkTarget(const std::shared_ptr<const RegisteredType>& target,
+                         const std::string& linkName) const;
+
+  /**
    * @brief Helper to get an existing recording object from the IO object.
    * @param path The path of the object.
    * @param io A shared pointer to the IO object.

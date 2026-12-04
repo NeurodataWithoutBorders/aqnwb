@@ -2,6 +2,7 @@
 #include <array>
 
 #include <H5Cpp.h>
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_all.hpp>
 
@@ -10,6 +11,7 @@
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
 #include "io/hdf5/HDF5IO.hpp"
+#include "nwb/NWBFile.hpp"
 #include "nwb/RegisteredType.hpp"
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
@@ -63,9 +65,14 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     io->createGroup("/general/extracellular_ephys");
 
     auto device = NWB::Device::create(devicePath, io);
-    device->initialize("description", "unknown");
+    device->initialize(NWB::Device::Spec()
+                           .withDescription("description")
+                           .withManufacturer("unknown"));
     auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
-    elecGroup->initialize("description", "unknown", device);
+    elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                              .withDescription("description")
+                              .withLocation("unknown")
+                              .withDevice(device));
 
     auto elecTable = NWB::ElectrodesTable::create(io);
     Status elecTableStatus = elecTable->initialize("description");
@@ -77,7 +84,10 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     auto es = NWB::ElectricalSeries::create(dataPath, io);
     IO::ArrayDataSetConfig config(
         dataType, SizeArray {0, mockArrays[0].size()}, SizeArray {1, 1});
-    es->initialize(config, mockArrays[0], "no description");
+    es->initialize(NWB::ElectricalSeries::Spec()
+                       .withData(config)
+                       .withChannelVector(mockArrays[0])
+                       .withDescription("no description"));
 
     return {io, es, elecTable};
   };
@@ -282,6 +292,49 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
   }
 
+  SECTION("continue writing after reopening the file")
+  {
+    std::string path = getTestFilePath("ElectricalSeriesReopen.h5");
+    {
+      auto [io, es, elecTable] = createTestElectricalSeries(path);
+      // Write the first 10 samples of all channels
+      std::vector<float> block(10 * numChannels, 1.0f);
+      REQUIRE(es->writeAllChannels(10, block.data(), mockTimestamps.data())
+              == Status::Success);
+      io->close();
+    }
+
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open(FileMode::ReadWrite);
+    auto es = NWB::RegisteredType::create<NWB::ElectricalSeries>(dataPath, io);
+    // The position of the data starts at 0 after reopening the file. Set it
+    // to the end of the data before the first write to continue after it.
+    auto dataRecorder = es->recordData();
+    REQUIRE(dataRecorder->getPosition()[0] == 0);
+    REQUIRE(dataRecorder->setPosition(dataRecorder->getShape()[0])
+            == Status::Success);
+    std::vector<float> block(5 * numChannels, 2.0f);
+    REQUIRE(es->writeAllChannels(5, block.data(), mockTimestamps.data())
+            == Status::Success);
+    std::vector<float> channel(5, 3.0f);
+    for (SizeType ch = 0; ch < numChannels; ++ch) {
+      REQUIRE(es->writeChannel(ch, 5, channel.data(), mockTimestamps.data())
+              == Status::Success);
+    }
+    // A channel index out of range fails instead of writing out of bounds
+    REQUIRE(
+        es->writeChannel(numChannels, 5, channel.data(), mockTimestamps.data())
+        == Status::Failure);
+    io->flush();
+
+    auto data = es->readData<float>()->values();
+    REQUIRE(data.shape == SizeArray {20, numChannels});
+    REQUIRE(data.data[0] == Catch::Approx(1.0f));
+    REQUIRE(data.data[10 * numChannels] == Catch::Approx(2.0f));
+    REQUIRE(data.data[15 * numChannels] == Catch::Approx(3.0f));
+    io->close();
+  }
+
   SECTION("test channelsAtSameSampleOffset")
   {
     // setup io object and electrical series
@@ -335,9 +388,14 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
 
     // setup device and electrode group
     auto device = NWB::Device::create(devicePath, io);
-    device->initialize("description", "unknown");
+    device->initialize(NWB::Device::Spec()
+                           .withDescription("description")
+                           .withManufacturer("unknown"));
     auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
-    elecGroup->initialize("description", "unknown", device);
+    elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                              .withDescription("description")
+                              .withLocation("unknown")
+                              .withDevice(device));
 
     // setup electrode table
     auto elecTable = NWB::ElectrodesTable::create(io);
@@ -350,7 +408,10 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     IO::ArrayDataSetConfig config(BaseDataType::F32,
                                   SizeArray {0, mockArrays[0].size()},
                                   SizeArray {1, 1});
-    es->initialize(config, mockArraysElectrodes[0], "no description");
+    es->initialize(NWB::ElectricalSeries::Spec()
+                       .withData(config)
+                       .withChannelVector(mockArraysElectrodes[0])
+                       .withDescription("no description"));
     io->close();
 
     // // read the data back in
@@ -396,9 +457,14 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
 
     // setup device and electrode group
     auto device = NWB::Device::create(devicePath, io);
-    device->initialize("description", "unknown");
+    device->initialize(NWB::Device::Spec()
+                           .withDescription("description")
+                           .withManufacturer("unknown"));
     auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
-    elecGroup->initialize("description", "unknown", device);
+    elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                              .withDescription("description")
+                              .withLocation("unknown")
+                              .withDevice(device));
 
     // setup electrode table
     auto elecTable = NWB::ElectrodesTable::create(io);
@@ -501,9 +567,14 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
 
     // setup device and electrode group
     auto device = NWB::Device::create(devicePath, io);
-    device->initialize("description", "unknown");
+    device->initialize(NWB::Device::Spec()
+                           .withDescription("description")
+                           .withManufacturer("unknown"));
     auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
-    elecGroup->initialize("description", "unknown", device);
+    elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                              .withDescription("description")
+                              .withLocation("unknown")
+                              .withDevice(device));
 
     // setup electrode table, device, and electrode group
     auto elecTable = NWB::ElectrodesTable::create(io);
@@ -517,7 +588,10 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     auto ses = NWB::SpikeEventSeries::create(dataPath, io);
     IO::ArrayDataSetConfig config(
         dataType, SizeArray {0, numChannels, numSamples}, SizeArray {8, 1, 1});
-    ses->initialize(config, mockArrays[0], "no description");
+    ses->initialize(NWB::SpikeEventSeries::Spec()
+                        .withData(config)
+                        .withChannelVector(mockArrays[0])
+                        .withDescription("no description"));
 
     // write channel data
     for (SizeType e = 0; e < numEvents; ++e) {
@@ -550,6 +624,64 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
   }
 
+  SECTION("continue writing events after reopening the file")
+  {
+    SizeType numChannels = 1;
+    std::vector<Types::ChannelVector> mockArrays =
+        getMockChannelArrays(numChannels);
+    std::string electrodePath =
+        "/general/extracellular_ephys/" + mockArrays[0][0].getGroupName();
+    std::string path = getTestFilePath("SpikeEventSeriesReopen.h5");
+    std::vector<float> spike(numSamples, 1.0f);
+    double timestamp = 1.0;
+    {
+      std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+      io->open();
+      io->createGroup("/general");
+      io->createGroup("/general/extracellular_ephys");
+      auto device = NWB::Device::create(devicePath, io);
+      REQUIRE(device->initialize(NWB::Device::Spec().withDescription("d"))
+              == Status::Success);
+      auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
+      REQUIRE(elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                                        .withDescription("d")
+                                        .withLocation("unknown")
+                                        .withDevice(device))
+              == Status::Success);
+      auto elecTable = NWB::ElectrodesTable::create(io);
+      REQUIRE(elecTable->initialize("description") == Status::Success);
+      elecTable->addElectrodes(mockArrays[0]);
+      REQUIRE(elecTable->finalize() == Status::Success);
+      auto ses = NWB::SpikeEventSeries::create(dataPath, io);
+      REQUIRE(ses->initialize(NWB::SpikeEventSeries::Spec()
+                                  .withData(IO::ArrayDataSetConfig(
+                                      dataType,
+                                      SizeArray {0, numSamples},
+                                      SizeArray {8, numSamples}))
+                                  .withChannelVector(mockArrays[0])
+                                  .withDescription("no description"))
+              == Status::Success);
+      for (int e = 0; e < 3; ++e) {
+        REQUIRE(ses->writeSpike(numSamples, 1, spike.data(), &timestamp)
+                == Status::Success);
+      }
+      io->close();
+    }
+
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open(FileMode::ReadWrite);
+    auto ses = NWB::RegisteredType::create<NWB::SpikeEventSeries>(dataPath, io);
+    // Set the position of the data to the end of the events in the file to
+    // continue after them
+    REQUIRE(ses->recordData()->setPosition(3) == Status::Success);
+    REQUIRE(ses->writeSpike(numSamples, 1, spike.data(), &timestamp)
+            == Status::Success);
+    io->flush();
+    REQUIRE(ses->readData<float>()->values().shape
+            == SizeArray {4, numSamples});
+    io->close();
+  }
+
   SECTION("test writing events - events x samples")
   {
     // setup mock data
@@ -568,9 +700,14 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
 
     // setup device and electrode group
     auto device = NWB::Device::create(devicePath, io);
-    device->initialize("description", "unknown");
+    device->initialize(NWB::Device::Spec()
+                           .withDescription("description")
+                           .withManufacturer("unknown"));
     auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, io);
-    elecGroup->initialize("description", "unknown", device);
+    elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                              .withDescription("description")
+                              .withLocation("unknown")
+                              .withDevice(device));
 
     // setup electrode table, device, and electrode group
     auto elecTable = NWB::ElectrodesTable::create(io);
@@ -584,7 +721,10 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     auto ses = NWB::SpikeEventSeries::create(dataPath, io);
     IO::ArrayDataSetConfig config(
         dataType, SizeArray {0, numSamples}, SizeArray {8, 1});
-    ses->initialize(config, mockArrays[0], "no description");
+    ses->initialize(NWB::SpikeEventSeries::Spec()
+                        .withData(config)
+                        .withChannelVector(mockArrays[0])
+                        .withDescription("no description"));
 
     // write channel data
     for (SizeType e = 0; e < numEvents; ++e) {
@@ -617,3 +757,161 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     REQUIRE_THAT(dataOut[1], Catch::Matchers::Approx(mockData[1]).margin(1));
   }
 }
+
+TEST_CASE("appendSamples keeps the writers of the ecephys series consistent",
+          "[ecephys]")
+{
+  std::string path = getTestFilePath("testAppendSamplesEcephysWriters.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize("test") == Status::Success);
+  std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
+  REQUIRE(nwbfile->createElectrodesTable(mockArrays) != nullptr);
+
+  SECTION("ElectricalSeries")
+  {
+    auto es = NWB::ElectricalSeries::create("/es", io);
+    REQUIRE(es->initialize(NWB::ElectricalSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                               .withChannelVector(mockArrays[0]))
+            == Status::Success);
+    std::vector<float> values = {1.0f, 2.0f, 3.0f, 4.0f};
+    std::vector<double> timestamps = {0.0, 0.1};
+    REQUIRE(es->appendSamples(2, values.data(), timestamps.data())
+            == Status::Success);
+    // writeAllChannels continues after the appended samples
+    REQUIRE(es->writeAllChannels(1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->readData<float>()->values().shape == SizeArray {3, 2});
+    // appendSamples fails if the channels are at different offsets
+    REQUIRE(es->writeChannel(0, 1, values.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(es->appendSamples(1, values.data(), timestamps.data())
+            == Status::Failure);
+  }
+
+  SECTION("SpikeEventSeries")
+  {
+    auto ses = NWB::SpikeEventSeries::create("/ses", io);
+    REQUIRE(
+        ses->initialize(NWB::SpikeEventSeries::Spec()
+                            .withData(IO::ArrayDataSetConfig(
+                                IO::BaseDataType::F32, {0, 2, 5}, {10, 2, 5}))
+                            .withChannelVector(mockArrays[0]))
+        == Status::Success);
+    std::vector<float> waveform(10, 1.0f);
+    std::vector<double> timestamps = {0.0};
+    REQUIRE(ses->appendSamples(1, waveform.data(), timestamps.data())
+            == Status::Success);
+    // writeSpike continues after the appended event
+    REQUIRE(ses->writeSpike(5, 2, waveform.data(), timestamps.data())
+            == Status::Success);
+    REQUIRE(ses->readData<float>()->values().shape == SizeArray {2, 2, 5});
+  }
+
+  io->close();
+}
+
+TEST_CASE("ElectricalSeries::Spec", "[ecephys]")
+{
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0}, {10});
+  Types::ChannelVector channels = getMockChannelArrays(2, 1)[0];
+
+  SECTION("default values")
+  {
+    REQUIRE(NWB::ElectricalSeries::Spec().unit == "volts");
+    REQUIRE(NWB::ElectricalSeries::Spec().useChannelConversion);
+  }
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::ElectricalSeries::Spec().withData(config).validate()
+            == Status::Failure);  // missing channels
+    REQUIRE(NWB::ElectricalSeries::Spec()
+                .withData(config)
+                .withChannelVector(channels)
+                .withUnit("millivolts")
+                .validate()
+            == Status::Failure);  // unit is fixed to volts
+    REQUIRE(NWB::ElectricalSeries::Spec()
+                .withData(config)
+                .withChannelVector(channels)
+                .validate()
+            == Status::Success);
+  }
+
+  SECTION("a missing electrodes table writes nothing")
+  {
+    std::string path = getTestFilePath("testElectricalSeriesSpecNoTable.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto es = NWB::ElectricalSeries::create("/es", io);
+    REQUIRE(es->initialize(NWB::ElectricalSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                               .withChannelVector(channels))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/es"));
+    io->close();
+  }
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("Deprecated positional initialize of the ecephys series", "[ecephys]")
+{
+  std::string path = getTestFilePath("testEcephysDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
+  std::string groupName = mockArrays[0][0].getGroupName();
+  io->createGroup("/general");
+  io->createGroup("/general/devices");
+  io->createGroup("/general/extracellular_ephys");
+  auto device = NWB::Device::create("/general/devices/" + groupName, io);
+  REQUIRE(device->initialize(NWB::Device::Spec()) == Status::Success);
+  auto elecGroup = NWB::ElectrodeGroup::create(
+      "/general/extracellular_ephys/" + groupName, io);
+  REQUIRE(elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                                    .withDescription("description")
+                                    .withLocation("unknown")
+                                    .withDevice(device))
+          == Status::Success);
+  auto elecTable = NWB::ElectrodesTable::create(io);
+  REQUIRE(elecTable->initialize("description") == Status::Success);
+  elecTable->addElectrodes(mockArrays[0]);
+  REQUIRE(elecTable->finalize() == Status::Success);
+
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0, 2}, {10, 2});
+  auto es = NWB::ElectricalSeries::create("/es", io);
+  REQUIRE(es->initialize(config, mockArrays[0], "es") == Status::Success);
+  IO::ArrayDataSetConfig sesConfig(
+      IO::BaseDataType::F32, {0, 2, 5}, {10, 0, 0});
+  auto ses = NWB::SpikeEventSeries::create("/ses", io);
+  REQUIRE(ses->initialize(sesConfig, mockArrays[0], "ses") == Status::Success);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readEs =
+      NWB::RegisteredType::create<NWB::ElectricalSeries>("/es", readIO);
+  // the comments of the deprecated method are taken from the first channel
+  REQUIRE(readEs->readComments()->values().data[0]
+          == mockArrays[0][0].getComments());
+  readIO->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
