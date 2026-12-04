@@ -466,3 +466,103 @@ TEST_CASE("HDF5RecordingData overwrite scalar and fixed-size datasets",
     readio.close();
   }
 }
+
+TEST_CASE("HDF5RecordingData position for appends", "[hdf5recordingdata]")
+{
+  std::string path = getTestFilePath("test_HDF5RecordingData_position.h5");
+
+  SECTION("appends of 2D blocks advance only the first dimension")
+  {
+    IO::HDF5::HDF5IO hdf5io(path);
+    hdf5io.open(IO::FileMode::Overwrite);
+    IO::ArrayDataSetConfig config(
+        BaseDataType::I32, SizeArray {0, 3}, SizeArray {4, 3});
+    auto dataset = hdf5io.createArrayDataSet(config, "/data2d");
+    REQUIRE(dataset->getPosition() == SizeArray {0, 0});
+    std::vector<int> block(2 * 3);
+    for (int b = 0; b < 3; ++b) {
+      std::iota(block.begin(), block.end(), b * 6);
+      REQUIRE(dataset->writeDataBlock(
+                  SizeArray {2, 3}, BaseDataType::I32, block.data())
+              == Status::Success);
+    }
+    REQUIRE(dataset->getPosition() == SizeArray {6, 0});
+    auto readData =
+        IO::DataBlock<int>::fromGeneric(hdf5io.readDataset("/data2d"));
+    REQUIRE(readData.shape == SizeArray {6, 3});
+    std::vector<int> expected(18);
+    std::iota(expected.begin(), expected.end(), 0);
+    REQUIRE(readData.data == expected);
+    hdf5io.close();
+  }
+
+  SECTION("setPosition sets the position in all dimensions")
+  {
+    IO::HDF5::HDF5IO hdf5io(path);
+    hdf5io.open(IO::FileMode::Overwrite);
+    IO::ArrayDataSetConfig config(
+        BaseDataType::I32, SizeArray {0, 3}, SizeArray {4, 3});
+    auto dataset = hdf5io.createArrayDataSet(config, "/setposition");
+    // the number of indices must match the number of dimensions
+    REQUIRE(dataset->setPosition(SizeArray {1}) == Status::Failure);
+    REQUIRE(dataset->setPosition(SizeArray {1, 2, 3}) == Status::Failure);
+    REQUIRE(dataset->getPosition() == SizeArray {0, 0});
+    // append blocks of one column to the last column
+    REQUIRE(dataset->setPosition(SizeArray {0, 2}) == Status::Success);
+    std::vector<int> block = {1, 2};
+    for (int b = 0; b < 2; ++b) {
+      REQUIRE(dataset->writeDataBlock(
+                  SizeArray {2, 1}, BaseDataType::I32, block.data())
+              == Status::Success);
+    }
+    // only the first dimension moves
+    REQUIRE(dataset->getPosition() == SizeArray {4, 2});
+    // setting the first dimension keeps the other dimensions
+    REQUIRE(dataset->setPosition(1) == Status::Success);
+    REQUIRE(dataset->getPosition() == SizeArray {1, 2});
+    auto readData =
+        IO::DataBlock<int>::fromGeneric(hdf5io.readDataset("/setposition"));
+    REQUIRE(readData.shape == SizeArray {4, 3});
+    REQUIRE(readData.data
+            == std::vector<int> {0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 2});
+    hdf5io.close();
+  }
+
+  SECTION("a new dataset with an initial size starts at 0")
+  {
+    IO::HDF5::HDF5IO hdf5io(path);
+    hdf5io.open(IO::FileMode::Overwrite);
+    IO::ArrayDataSetConfig config(
+        BaseDataType::I32, SizeArray {10}, SizeArray {5});
+    auto dataset = hdf5io.createArrayDataSet(config, "/prealloc");
+    REQUIRE(dataset->getPosition() == SizeArray {0});
+    hdf5io.close();
+  }
+
+  SECTION("writes at an explicit offset keep the position consistent")
+  {
+    IO::HDF5::HDF5IO hdf5io(path);
+    hdf5io.open(IO::FileMode::Overwrite);
+    IO::ArrayDataSetConfig config(
+        BaseDataType::I32, SizeArray {0}, SizeArray {4});
+    auto dataset = hdf5io.createArrayDataSet(config, "/mixed");
+    std::vector<int> block = {1, 2, 3, 4};
+    // a write at an explicit offset beyond the position moves it
+    REQUIRE(dataset->writeDataBlock(
+                SizeArray {4}, SizeArray {0}, BaseDataType::I32, block.data())
+            == Status::Success);
+    REQUIRE(dataset->getPosition() == SizeArray {4});
+    // overwriting earlier data does not move it back
+    REQUIRE(dataset->writeDataBlock(
+                SizeArray {2}, SizeArray {1}, BaseDataType::I32, block.data())
+            == Status::Success);
+    REQUIRE(dataset->getPosition() == SizeArray {4});
+    REQUIRE(
+        dataset->writeDataBlock(SizeArray {1}, BaseDataType::I32, block.data())
+        == Status::Success);
+    auto readData =
+        IO::DataBlock<int>::fromGeneric(hdf5io.readDataset("/mixed"));
+    REQUIRE(readData.data == std::vector<int> {1, 1, 2, 4, 1});
+    hdf5io.close();
+  }
+}

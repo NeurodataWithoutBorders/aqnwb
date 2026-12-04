@@ -8,8 +8,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+* **Added a Spec-based API to initialize neurodata types:**
+   * Added `RegisteredTypeSpec` and the macros `DEFINE_SPEC_FIELD` and `INHERIT_SPEC_SETTER` to define a nested `Spec` with chainable setters (e.g., `withDescription`) for `RegisteredType` classes. The Spec-based approach separates the definition of a neurodata_type object from its initialization. This enables consistent handling of validation prior to initialization and provides a consistent API for initialization. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `Spec` structs and `initialize(const Spec&)` methods for `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, `ProcessingModule`, and their base types. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* **Enhanced support for appending data to TimeSeries:**
+   * Added `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` to append samples (with timestamps or for a sampling rate) to a `TimeSeries` at the position of the data (`BaseRecordingData::getPosition`). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseRecordingData::setPosition` to set the position where the next append starts, along the first dimension (e.g., to continue after the data in the file after reopening a file) or in all dimensions. The workflow docs show this in the new section on continuing a recording in an existing file. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). A subclass that does not override it is not copied instead of losing its settings. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * Added `BaseIO::isLink` to check whether a location in the file is a link. `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+
+### Changed
+* **Changes for applications that use AqNWB:**
+   * **[BREAKING]** `Subject::SubjectSpec` (now an alias of `Subject::Spec`) is no longer an aggregate, i.e., it can no longer be initialized with a braced list of its fields (e.g., `Subject::SubjectSpec{.age = "P90D", .subjectId = "mouse1"}`), because it now derives from `RegisteredTypeSpec`. Assigning the fields and the setters work as before. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+      * **Migration Note:** Replace aggregate or designated initialization with the setters, e.g., `Subject::Spec().withSubjectId("mouse1").withAge("P90D")`.
+   * **[BREAKING]** `Device::initialize` no longer accepts the arguments of `Container::initialize`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+      * **Migration Note:** Call `Device::initialize` with a `Device::Spec`.
+* **Changes for developers of IO backends:**
+   * **[BREAKING]** `BaseIO::isLink` is a new pure virtual method. `TimeSeries::appendSamples` uses it to refuse to append to linked data, also after the file was reopened. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+      * **Migration Note:** Custom IO backends must implement `isLink`.
+   * **[BREAKING]** `BaseArrayDataSetConfig::clone` is a new pure virtual method. Specs use it to store a copy of a dataset configuration. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+      * **Migration Note:** Custom dataset configurations (subclasses of `BaseArrayDataSetConfig` or its subclasses) must override `clone`, e.g., via `return cloneAs<MyConfig>();`.
+
+### Deprecated
+* Deprecated the positional `initialize` methods of `TimeSeries`, `ElectricalSeries`, `SpikeEventSeries`, `AnnotationSeries`, `Device`, `ElectrodeGroup`, and `ProcessingModule`, and renamed `Subject::SubjectSpec` to `Subject::Spec`. The deprecated methods will be removed in a future release. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * **Migration Note:** Replace, e.g., `ts->initialize(config, "volts", "description")` with `ts->initialize(TimeSeries::Spec().withData(config).withUnit("volts").withDescription("description"))`.
+
 ### Fixed
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
+* Fixed the positional `initialize` methods writing objects with invalid arguments. They now check their arguments like the specs and fail before anything is written. For example, `TimeSeries::initialize` fails for an empty `unit`, and `ElectricalSeries::initialize` fails if the electrodes table does not exist or an electrode index is out of range. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed `TimeSeries::writeData` crashing if timestamps or control values are passed for a series without a timestamps or control dataset, and interpreting the data as `int32` for a series that was not initialized in this session (e.g., after reopening a file). (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed `AnnotationSeries::writeAnnotation` crashing for a series without timestamps, ignoring a failure to write the control data, and failing after reopening a file. It no longer queries the file on every call. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed `ElectricalSeries::writeChannel` accessing its sample counters out of range for a series that was not initialized in this session (e.g., after reopening a file) or for a channel index out of range, and `SpikeEventSeries::writeSpike` advancing to the next event if the write fails. `writeChannel`, `writeAllChannels`, `writeSpike`, and `AnnotationSeries::writeAnnotation` now write at the position of the data (`BaseRecordingData::getPosition`), which starts at 0 and only advances if the write succeeds. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+   * **Migration Note:** To continue after the data in the file after reopening a file, set the position before the first write, e.g., `series->recordData()->setPosition(series->recordData()->getShape()[0])`.
+* Fixed `Subject::initialize` creating the subject group before it fails for a `dateOfBirth` that is not an ISO 8601 date. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
+* Fixed the write position of `BaseRecordingData` (`getPosition()`, used by `writeDataBlock(dataShape, type, data)`), which `HDF5RecordingData` advanced in every dimension instead of only the first, and also after writes at an explicit offset regardless of the offset. It now moves to the end of the last block along the first dimension. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 
 ## [0.5.1] - 2026-11-21
 

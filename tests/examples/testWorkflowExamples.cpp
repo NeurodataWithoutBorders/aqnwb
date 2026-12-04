@@ -1,4 +1,5 @@
 
+#include <algorithm>
 #include <numeric>  // for std::iota
 
 #include <catch2/catch_test_macros.hpp>
@@ -48,7 +49,7 @@ TEST_CASE("workflowExamples")
     // [example_workflow_nwbfile_snippet]
     auto nwbfile = NWB::NWBFile::create(io);
     auto subjectSpec =
-        AQNWB::NWB::Subject::SubjectSpec()
+        AQNWB::NWB::Subject::Spec()
             .withSubjectId("mouse001")
             .withSpecies("Mus musculus")
             .withSex("M")
@@ -199,5 +200,40 @@ TEST_CASE("workflowExamples")
     io->stopRecording();
     io->close();
     // [example_workflow_stop_snippet]
+
+    // [example_workflow_continue_snippet]
+    // Reopen the file and get the ElectricalSeries from the file
+    std::shared_ptr<BaseIO> reopenedIO = createIO("HDF5", path);
+    reopenedIO->open(FileMode::ReadWrite);
+    auto reopenedSeries = NWB::RegisteredType::create<NWB::ElectricalSeries>(
+        "/acquisition/esdata0", reopenedIO);
+    // Writing starts at position 0 of the data. Set the position to the end
+    // of the data in the file to append the new samples after it.
+    auto reopenedData = reopenedSeries->recordData();
+    SizeType samplesInFile = reopenedData->getShape()[0];
+    reopenedData->setPosition(samplesInFile);
+    Status appendStatus = reopenedSeries->writeAllChannels(
+        bufferSize, allChBuf.get(), allChTimestamps.data());
+    AQNWB::checkStatus(appendStatus, "Append data");
+    reopenedIO->close();
+    // [example_workflow_continue_snippet]
+    REQUIRE(appendStatus == Status::Success);
+
+    // The new samples are appended after the data in the file
+    std::shared_ptr<BaseIO> readIO = createIO("HDF5", path);
+    readIO->open(FileMode::ReadOnly);
+    auto readSeries = NWB::RegisteredType::create<NWB::ElectricalSeries>(
+        "/acquisition/esdata0", readIO);
+    auto appendedData = readSeries->readData<int16_t>()->values();
+    REQUIRE(appendedData.shape[0] == samplesInFile + bufferSize);
+    REQUIRE(appendedData.data[samplesInFile * numChInArray0] == allChBuf[0]);
+    // The timestamps are appended at the same position as the data
+    auto appendedTimestamps = readSeries->readTimestamps()->values();
+    REQUIRE(appendedTimestamps.shape[0] == samplesInFile + bufferSize);
+    REQUIRE(std::equal(allChTimestamps.begin(),
+                       allChTimestamps.end(),
+                       appendedTimestamps.data.begin()
+                           + static_cast<std::ptrdiff_t>(samplesInFile)));
+    readIO->close();
   }
 }
