@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Added the CMake options `AQNWB_ENABLE_IMAGE`, `AQNWB_ENABLE_OPHYS`, and `AQNWB_ENABLE_OGEN` (all `ON` by default) to build the optional modules. `AQNWB_ENABLE_OPHYS` also enables `AQNWB_ENABLE_IMAGE`. For an enabled module, `AQNWB_HAS_<MODULE>` is defined. (@claude, @oruebel, [#389](https://github.com/NeurodataWithoutBorders/aqnwb/pull/389), [#390](https://github.com/NeurodataWithoutBorders/aqnwb/pull/390))
 * Added the `DynamicTableRegion` type. (@claude, @oruebel, [#391](https://github.com/NeurodataWithoutBorders/aqnwb/pull/391))
 * Added support for writing compound data types via `BaseDataType::Compound`. (@claude, @oruebel, [#393](https://github.com/NeurodataWithoutBorders/aqnwb/pull/393))
+* Added support for reading compound data types via `BaseIO::readCompoundDataset` and `DataBlock<T>::fromCompound`. (@claude, @oruebel, [#394](https://github.com/NeurodataWithoutBorders/aqnwb/pull/394))
 * Added `BaseIO::createScalarDataSet` to create scalar numeric datasets. (@claude, @oruebel, [#389](https://github.com/NeurodataWithoutBorders/aqnwb/pull/389))
 * **Updated the `schematype_to_aqnwb` utility to generate the Spec-based API:**
    * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
