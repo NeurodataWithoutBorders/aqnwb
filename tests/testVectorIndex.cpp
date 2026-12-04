@@ -1,3 +1,5 @@
+#include <stdexcept>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include "Types.hpp"
@@ -561,3 +563,87 @@ TEST_CASE("VectorIndex", "[table]")
     io->close();
   }
 }
+
+TEST_CASE("VectorIndex::Spec", "[base]")
+{
+  std::string path = getTestFilePath("testVectorIndexSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig indexConfig(IO::BaseDataType::U32, {0}, {10});
+
+  SECTION("validation")
+  {
+    // VectorIndex requires a target and 1D unsigned integer data
+    auto index =
+        NWB::VectorIndex::Spec().withData(indexConfig).withDescription("index");
+    REQUIRE(index.validate() == Status::Failure);
+    REQUIRE(index.withTargetPath("/target").validate() == Status::Success);
+  }
+
+  SECTION("targets that do not exist or are not datasets write nothing")
+  {
+    auto index = NWB::VectorIndex::create("/index", io);
+    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
+                                  .withData(indexConfig)
+                                  .withDescription("index")
+                                  .withTargetPath("/missing"))
+            == Status::Failure);
+    io->createGroup("/group");
+    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
+                                  .withData(indexConfig)
+                                  .withDescription("index")
+                                  .withTargetPath("/group"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/index"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("VectorIndex deprecated positional initialize", "[base]")
+{
+  std::string path = getTestFilePath("testVectorIndexDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto data = NWB::VectorData::create("/vd", io);
+  REQUIRE(data->initialize(NWB::VectorData::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0}, {10}))
+                               .withDescription("values"))
+          == Status::Success);
+
+  SECTION("forwards to the spec")
+  {
+    auto index = NWB::VectorIndex::create("/vd_index", io);
+    REQUIRE(index->initialize(
+                IO::ArrayDataSetConfig(IO::BaseDataType::U32, {0}, {10}),
+                "index",
+                "/vd")
+            == Status::Success);
+  }
+
+  SECTION("still throws for invalid data")
+  {
+    auto index = NWB::VectorIndex::create("/bad_index", io);
+    REQUIRE_THROWS_AS(index->initialize(IO::ArrayDataSetConfig(
+                                            IO::BaseDataType::I32, {0}, {10}),
+                                        "index",
+                                        "/vd"),
+                      std::invalid_argument);
+  }
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
