@@ -237,6 +237,6 @@
  * \snippet tests/examples/testWorkflowExamples.cpp example_workflow_continue_snippet
  *
  * \note
- * The writers use the position of the data also for the timestamps and the other datasets
- * of the series, so it is sufficient to set the position of the data.
+ * The writer functions for `TimeSeries` use the position of the data also for the timestamps, control,
+ * and the other related datasets of the series, so it is sufficient to set the position of the data.
  */
