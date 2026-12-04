@@ -1,3 +1,5 @@
+#include <limits>
+
 #include <H5Cpp.h>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_all.hpp>
@@ -163,3 +165,64 @@ TEST_CASE("AnnotationSeries writers respect the timing mode of the series",
 
   io->close();
 }
+
+TEST_CASE("AnnotationSeries::Spec", "[misc]")
+{
+  IO::ArrayDataSetConfig config(IO::BaseDataType::V_STR, {0}, {10});
+
+  SECTION("default values")
+  {
+    REQUIRE(NWB::AnnotationSeries::Spec().unit == "n/a");
+  }
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::AnnotationSeries::Spec().withData(config).validate()
+            == Status::Success);
+    // The fixed values can only be changed via the TimeSeries::Spec setters,
+    // which validate() rejects
+    REQUIRE(NWB::AnnotationSeries::Spec()
+                .withData(config)
+                .withUnit("volts")
+                .validate()
+            == Status::Failure);
+    REQUIRE(NWB::AnnotationSeries::Spec()
+                .withData(config)
+                .withConversion(2.0f)
+                .validate()
+            == Status::Failure);
+    // fixed values that are NaN
+    NWB::AnnotationSeries::Spec spec;
+    spec.withData(config);
+    spec.conversion = std::numeric_limits<float>::quiet_NaN();
+    REQUIRE(spec.validate() == Status::Failure);
+  }
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("AnnotationSeries deprecated positional initialize", "[misc]")
+{
+  std::string path =
+      getTestFilePath("testAnnotationSeriesDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig asConfig(IO::BaseDataType::V_STR, {0}, {10});
+  auto as = NWB::AnnotationSeries::create("/as", io);
+  REQUIRE(as->initialize("annotations", "comments", asConfig)
+          == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
