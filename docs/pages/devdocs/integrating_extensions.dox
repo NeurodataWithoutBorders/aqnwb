@@ -135,7 +135,8 @@
  * 2. **Ensure the registration macros are called**: These macros ensure that the class is registered 
  *      with the \ref AQNWB::NWB::RegisteredType "RegisteredType"  type registry.
  *    - \ref REGISTER_SUBCLASS must appear in the header file
- *    - \ref REGISTER_SUBCLASS_IMPL must appear in the cpp file
+ *    - \ref REGISTER_SUBCLASS_IMPL must appear in the cpp file. It also checks at compile time that the class
+ *      has a nested ``Spec`` and a public ``initialize(const Spec&)``.
  * 3. **Spec and initialize**: The nested ``Spec`` holds the values needed to write the object (here, the
  *    ``tissuePreparation``), defined via \ref DEFINE_SPEC_FIELD, and ``validate()`` checks them before
  *    anything is written. ``initialize(const Spec&)`` calls the ``initialize`` method of the parent class
