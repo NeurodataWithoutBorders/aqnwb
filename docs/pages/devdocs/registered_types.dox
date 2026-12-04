@@ -36,17 +36,20 @@
  *    \ref integrating_extensions_page for details on how to create your schema header file(s)
  *    to integrate your extension namespace with AqNWB first.   
  *
- * 2. Define your subclass by inheriting from \ref AQNWB::NWB::RegisteredType "RegisteredType" (or
- *    one of its child classes). Ensure that your subclass implements a protected constructor with the arguments
+ * 2. Define your subclass by inheriting from \ref AQNWB::NWB::Container "Container" or
+ *    \ref AQNWB::NWB::Data "Data", or one of their child classes. (Do not inherit from
+ *    \ref AQNWB::NWB::RegisteredType "RegisteredType" directly: it does not define the ``Spec`` and
+ *    ``initialize`` method that every registered type needs, see step 7.)
+ *    Ensure that your subclass implements a protected constructor with the arguments
  *    `(const std::string& path, std::shared_ptr<IO::BaseIO> io)`,
  *    as the  \ref AQNWB::NWB::RegisteredType::create "RegisteredType::create" method 
  *    expects this constructor signature. The constructor must be `protected` to ensure proper
  *    management as `std:smart_ptr` and enforce use of the `create` factory to construct new objects.
  *    @code
- *    class MySubClass : public AQNWB::NWB::RegisteredType {
+ *    class MySubClass : public AQNWB::NWB::Container {
  *    protected:
  *        MySubClass(const std::string& path, std::shared_ptr<IO::BaseIO> io)
- *            : RegisteredType(path, io) {}
+ *            : Container(path, io) {}
  *    public:
  *        // Implement any additional methods or overrides here
  *    };
@@ -101,14 +104,12 @@
  *    DEFINE_REGISTERED_FIELD(readGroupNameColumn, VectorData<std::string>, "group_name", "the name of the ElectrodeGroup")
  *    @endcode
  *
- * 7. When inheriting from the more specific  \ref AQNWB::NWB::Container "Container"
- *    or \ref AQNWB::NWB::Data "Data" types, then we will typically also need to implement an ``initialize`` 
- *    method, which is responsible for creating the relevant Groups, Datasets, and Attributes
- *    in the file for data write. Remember to also call the  ``initialize``  method of the
- *    parent class. For both group-based types (subtypes of \ref AQNWB::NWB::Container "Container")
- *    and dataset-based types (subtypes of \ref AQNWB::NWB::Data "Data"), the values needed for
- *    initialization are defined via a nested ``Spec`` struct that is passed to
- *    ``initialize(const Spec& spec)``. See \ref implement_registered_type_spec for details.
+ * 7. Every registered type has a nested ``Spec`` struct with the values needed for initialization and an
+ *    ``initialize(const Spec& spec)`` method, which creates the relevant Groups, Datasets, and Attributes
+ *    in the file for data write. Remember to also call the ``initialize`` method of the parent class.
+ *    This applies to both group-based types (subtypes of \ref AQNWB::NWB::Container "Container")
+ *    and dataset-based types (subtypes of \ref AQNWB::NWB::Data "Data"). A type that adds no fields
+ *    uses the ``Spec`` and ``initialize`` of its parent. See \ref implement_registered_type_spec for details.
  *
  *
  * \note
@@ -129,15 +130,19 @@
  * #include "RegisteredType.hpp"
  * #include "spec/my_namespace.hpp"
  *
- * class MySubClass : public AQNWB::NWB::RegisteredType
+ * class MySubClass : public AQNWB::NWB::Container
  * {
  * protected:
  *     MySubClass(const std::string& path, std::shared_ptr<IO::BaseIO> io)
- *         : RegisteredType(path, io) {}
+ *         : Container(path, io) {}
  * public:
+ *     // MySubClass adds no fields to the spec of Container, so it uses
+ *     // Container::Spec and Container::initialize(const Container::Spec&)
+ *     using Spec = Container::Spec;
+ *
  *     DEFINE_DATASET_FIELD(getData, recordData, float, "data", The main data)
  *
- *     REGISTER_SUBCLASS(MySubClass, RegisteredType, AQNWB::SPEC::MYNAMESPACE::namespaceName)
+ *     REGISTER_SUBCLASS(MySubClass, Container, AQNWB::SPEC::MYNAMESPACE::namespaceName)
  * };
  * @endcode
  *
@@ -345,6 +350,8 @@
  * and links to other objects) and an ``initialize(const T::Spec& spec)`` method that writes the
  * object to the file. This allows us to create, inspect, modify, and validate the configuration of an
  * object before writing any data and avoids long lists of positional arguments.
+ *
+ * \subsection implement_registered_type_spec_conventions Conventions for specs
  *
  * The specs follow these conventions:
  *

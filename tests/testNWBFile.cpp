@@ -35,7 +35,7 @@ TEST_CASE("saveNWBFile", "[nwb]")
   // initialize nwbfile object and create base structure
   auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid());
+  nwbfile->initialize(NWB::NWBFile::Spec().withIdentifier(generateUuid()));
   nwbfile->finalize();  // Good practice since we don't call stop recording, but
                         // not essential
   io->close();
@@ -51,28 +51,31 @@ TEST_CASE("initialize", "[nwb]")
   auto nwbfile = NWB::NWBFile::create(io);
 
   // bad session start time
-  Status initStatus = nwbfile->initialize(generateUuid(),
-                                          "test file",
-                                          "no collection",
-                                          "bad time",
-                                          AQNWB::getCurrentTime());
+  Status initStatus = nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("test file")
+          .withSessionStartTime("bad time")
+          .withTimestampsReferenceTime(AQNWB::getCurrentTime()));
   REQUIRE(initStatus == Status::Failure);
 
   // bad timestamp reference time
-  initStatus = nwbfile->initialize(generateUuid(),
-                                   "test file",
-                                   "no collection",
-                                   AQNWB::getCurrentTime(),
-                                   "bad time");
+  initStatus =
+      nwbfile->initialize(NWB::NWBFile::Spec()
+                              .withIdentifier(generateUuid())
+                              .withSessionDescription("test file")
+                              .withSessionStartTime(AQNWB::getCurrentTime())
+                              .withTimestampsReferenceTime("bad time"));
   REQUIRE(initStatus == Status::Failure);
 
   // check that regular init with current times works
-  initStatus = nwbfile->initialize(generateUuid(),
-                                   "Test initialized NWB file",
-                                   "Test data collection",
-                                   getCurrentTime(),
-                                   getCurrentTime(),
-                                   getTestSubjectSpec());
+  initStatus = nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test initialized NWB file")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec()));
   REQUIRE(initStatus == Status::Success);
   REQUIRE(nwbfile->isInitialized());
 
@@ -89,18 +92,190 @@ TEST_CASE("initialize", "[nwb]")
   io->close();  // close the io
 }
 
+TEST_CASE("NWBFile::Spec checks", "[nwb]")
+{
+  // The checks write no NWB file, so the file is not a .nwb file
+  std::string filename = getTestFilePath("testNWBFileSpecChecks.h5");
+  auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+
+  SECTION("the default values")
+  {
+    NWB::NWBFile::Spec spec;
+    REQUIRE(spec.identifier.empty());
+    REQUIRE(spec.sessionDescription == "a recording session");
+    REQUIRE_FALSE(spec.sessionStartTime.has_value());
+    REQUIRE_FALSE(spec.timestampsReferenceTime.has_value());
+    REQUIRE_FALSE(spec.subject.has_value());
+    REQUIRE_FALSE(spec.generalMetadata.has_value());
+    // the identifier is required
+    REQUIRE(spec.validate() == Status::Failure);
+    REQUIRE(spec.withIdentifier(generateUuid()).validate() == Status::Success);
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()) == Status::Failure);
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionStartTime("bad time"))
+            == Status::Failure);
+    // an invalid subject fails before the file structure is created
+    REQUIRE(nwbfile->initialize(
+                NWB::NWBFile::Spec()
+                    .withIdentifier(generateUuid())
+                    .withSubject(getTestSubjectSpec().withDateOfBirth("bad")))
+            == Status::Failure);
+    REQUIRE_FALSE(nwbfile->isInitialized());
+    REQUIRE_FALSE(io->objectExists("/identifier"));
+    REQUIRE_FALSE(io->objectExists("/general/subject"));
+  }
+
+  // Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+  SECTION("the deprecated positional initialize requires an identifier")
+  {
+    REQUIRE(nwbfile->initialize("") == Status::Failure);
+    REQUIRE_FALSE(nwbfile->isInitialized());
+  }
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+
+  io->close();
+}
+
+TEST_CASE("NWBFile::Spec", "[nwb]")
+{
+  std::string filename = getTestFilePath("testNWBFileSpec.nwb");
+  auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+
+  SECTION("the fields are written")
+  {
+    const std::string identifier = generateUuid();
+    const std::string startTime = "2024-01-01T10:00:00.000000+00:00";
+    const std::string referenceTime = "2024-01-01T10:00:05.000000+00:00";
+    REQUIRE(nwbfile->initialize(
+                NWB::NWBFile::Spec()
+                    .withIdentifier(identifier)
+                    .withSessionDescription("Test NWBFile::Spec")
+                    .withSessionStartTime(startTime)
+                    .withTimestampsReferenceTime(referenceTime)
+                    .withSubject(getTestSubjectSpec())
+                    .withGeneralMetadata(
+                        NWB::NWBFile::GeneralMetadataSpec()
+                            .withDataCollection("Test data collection")
+                            .withLab("Test lab")))
+            == Status::Success);
+    REQUIRE(nwbfile->readIdentifier()->values().data
+            == std::vector<std::string> {identifier});
+    REQUIRE(nwbfile->readSessionDescription()->values().data
+            == std::vector<std::string> {"Test NWBFile::Spec"});
+    REQUIRE(nwbfile->readSessionStartTime()->values().data
+            == std::vector<std::string> {startTime});
+    REQUIRE(nwbfile->readTimestampsReferenceTime()->values().data
+            == std::vector<std::string> {referenceTime});
+    REQUIRE(io->objectExists("/general/data_collection"));
+    REQUIRE(io->objectExists("/general/subject"));
+    REQUIRE(nwbfile->readLab()->values().data
+            == std::vector<std::string> {"Test lab"});
+  }
+
+  // Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+  SECTION("the deprecated positional initialize forwards to the spec")
+  {
+    const std::string identifier = generateUuid();
+    REQUIRE(nwbfile->initialize(identifier,
+                                "Test deprecated initialize",
+                                "",
+                                "",
+                                "",
+                                getTestSubjectSpec())
+            == Status::Success);
+    REQUIRE(nwbfile->readIdentifier()->values().data
+            == std::vector<std::string> {identifier});
+    REQUIRE(nwbfile->readSessionDescription()->values().data
+            == std::vector<std::string> {"Test deprecated initialize"});
+    // empty strings mean "not set"
+    REQUIRE_FALSE(io->objectExists("/general/data_collection"));
+    REQUIRE(
+        isISO8601Date(nwbfile->readSessionStartTime()->values().data.at(0)));
+    REQUIRE(io->objectExists("/general/subject"));
+  }
+
+  SECTION("the deprecated positional dataCollection is general metadata")
+  {
+    REQUIRE(nwbfile->initialize(
+                generateUuid(),
+                "Test deprecated initialize",
+                "Positional data collection",
+                "",
+                "",
+                getTestSubjectSpec(),
+                NWB::NWBFile::GeneralMetadataSpec().withLab("Test lab"))
+            == Status::Success);
+    REQUIRE(nwbfile->readDataCollection()->values().data
+            == std::vector<std::string> {"Positional data collection"});
+    REQUIRE(nwbfile->readLab()->values().data
+            == std::vector<std::string> {"Test lab"});
+  }
+
+  SECTION(
+      "the general metadata takes precedence over the positional "
+      "dataCollection")
+  {
+    REQUIRE(nwbfile->initialize(
+                generateUuid(),
+                "Test deprecated initialize",
+                "Positional data collection",
+                "",
+                "",
+                getTestSubjectSpec(),
+                NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+                    "General data collection"))
+            == Status::Success);
+    REQUIRE(nwbfile->readDataCollection()->values().data
+            == std::vector<std::string> {"General data collection"});
+  }
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
+
+  io->close();
+}
+
 TEST_CASE("setSessionStartTime and setTimestampsReferenceTime", "[nwb]")
 {
   std::string filename = getTestFilePath("testSetReferenceTimes.nwb");
   auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "Test setting the reference times",
-                              "",
-                              "",
-                              "",
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("Test setting the reference times")
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
 
   // e.g., time zero of the timestamps is known only once recording started
@@ -147,9 +322,11 @@ TEST_CASE("initialize with an empty session description", "[nwb]")
   auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(
-      nwbfile->initialize(generateUuid(), "", "", "", "", getTestSubjectSpec())
-      == Status::Success);
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("")
+                                  .withSubject(getTestSubjectSpec()))
+          == Status::Success);
   auto description = nwbfile->readSessionDescription()->values().data;
   REQUIRE(description.size() == 1);
   REQUIRE(description[0].empty());
@@ -169,12 +346,10 @@ TEST_CASE("initialize fails if a required dataset can't be created", "[nwb]")
   REQUIRE(io->createStringDataSet("/session_description", "existing")
           == Status::Success);
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "a recording session",
-                              "",
-                              "",
-                              "",
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("a recording session")
+                                  .withSubject(getTestSubjectSpec()))
           == Status::Failure);
   io->close();
 }
@@ -187,19 +362,22 @@ TEST_CASE("initialize preserves existing subject metadata", "[nwb]")
   io->open();
 
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize(generateUuid()) == Status::Success);
+  REQUIRE(
+      nwbfile->initialize(NWB::NWBFile::Spec().withIdentifier(generateUuid()))
+      == Status::Success);
 
   auto existingSubjectSpec = getTestSubjectSpec();
   existingSubjectSpec.subjectId = "existing-subject";
   auto subject = NWB::Subject::create("/general/subject", io);
   REQUIRE(subject->initialize(existingSubjectSpec) == Status::Success);
 
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "Test initialized NWB file",
-                              "Test data collection",
-                              getCurrentTime(),
-                              getCurrentTime(),
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("Test initialized NWB file")
+                  .withSessionStartTime(getCurrentTime())
+                  .withTimestampsReferenceTime(getCurrentTime())
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
   REQUIRE(subject->readSubjectId()->values().data
           == std::vector<std::string> {"existing-subject"});
@@ -209,7 +387,8 @@ TEST_CASE("initialize with general metadata", "[nwb]")
 {
   const std::string filename = getTestFilePath("testGeneralMetadata.nwb");
   NWB::NWBFile::GeneralMetadataSpec spec;
-  spec.withExperimentDescription("Test experiment")
+  spec.withDataCollection("Test data collection")
+      .withExperimentDescription("Test experiment")
       .withExperimenter({"Last, First", "Other, Person"})
       .withInstitution("Test institution")
       .withKeywords({"test", "general metadata"})
@@ -232,14 +411,13 @@ TEST_CASE("initialize with general metadata", "[nwb]")
     auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
-    REQUIRE(nwbfile->initialize(generateUuid(),
-                                "Test general metadata",
-                                "Test data collection",
-                                "",
-                                "",
-                                getTestSubjectSpec(),
-                                spec)
-            == Status::Success);
+    REQUIRE(
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("Test general metadata")
+                                .withSubject(getTestSubjectSpec())
+                                .withGeneralMetadata(spec))
+        == Status::Success);
     io->close();
 
     auto readio = std::make_shared<IO::HDF5::HDF5IO>(filename);
@@ -283,14 +461,18 @@ TEST_CASE("initialize with general metadata", "[nwb]")
     auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
-    REQUIRE(nwbfile->initialize(
-                generateUuid(), "Test", "", "", "", getTestSubjectSpec())
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("Test")
+                                    .withSubject(getTestSubjectSpec()))
             == Status::Success);
     REQUIRE(io->createStringDataSet("/general/lab", "Existing lab")
             == Status::Success);
-    REQUIRE(
-        nwbfile->initialize(generateUuid(), "", "", "", "", std::nullopt, spec)
-        == Status::Success);
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("")
+                                    .withGeneralMetadata(spec))
+            == Status::Success);
     REQUIRE(nwbfile->readLab()->values().data
             == std::vector<std::string> {"Existing lab"});
     REQUIRE(nwbfile->readInstitution()->values().data
@@ -305,10 +487,14 @@ TEST_CASE("initialize with general metadata", "[nwb]")
     auto nwbfile = NWB::NWBFile::create(io);
     NWB::NWBFile::GeneralMetadataSpec invalid;
     invalid.withSourceScript("script.py");
-    REQUIRE(
-        nwbfile->initialize(
-            generateUuid(), "Test", "", "", "", getTestSubjectSpec(), invalid)
-        == Status::Failure);
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("Test")
+                                    .withSubject(getTestSubjectSpec())
+                                    .withGeneralMetadata(invalid))
+            == Status::Failure);
+    // the spec is checked before anything is written
+    REQUIRE_FALSE(nwbfile->isInitialized());
     REQUIRE_FALSE(io->objectExists("/general/source_script"));
     io->close();
   }
@@ -318,13 +504,17 @@ TEST_CASE("initialize with general metadata", "[nwb]")
     auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
-    REQUIRE(nwbfile->initialize(
-                generateUuid(), "Test", "", "", "", getTestSubjectSpec())
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("Test")
+                                    .withSubject(getTestSubjectSpec()))
             == Status::Success);
     REQUIRE(io->startRecording() == Status::Success);
-    REQUIRE(
-        nwbfile->initialize(generateUuid(), "", "", "", "", std::nullopt, spec)
-        == Status::Failure);
+    REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("")
+                                    .withGeneralMetadata(spec))
+            == Status::Failure);
     REQUIRE(io->stopRecording() == Status::Success);
     io->close();
   }
@@ -339,18 +529,21 @@ TEST_CASE("initialize fails when Subject has an incompatible cached type",
   io->open();
 
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize(generateUuid()) == Status::Success);
+  REQUIRE(
+      nwbfile->initialize(NWB::NWBFile::Spec().withIdentifier(generateUuid()))
+      == Status::Success);
 
   auto incompatibleSubject = NWB::DynamicTable::create("/general/subject", io);
   REQUIRE(incompatibleSubject != nullptr);
   REQUIRE_FALSE(io->objectExists("/general/subject"));
 
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "Test initialized NWB file",
-                              "Test data collection",
-                              getCurrentTime(),
-                              getCurrentTime(),
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("Test initialized NWB file")
+                  .withSessionStartTime(getCurrentTime())
+                  .withTimestampsReferenceTime(getCurrentTime())
+                  .withSubject(getTestSubjectSpec()))
           == Status::Failure);
 
   io->close();
@@ -365,12 +558,13 @@ TEST_CASE("createTimeIntervalsTables", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "Test initialized NWB file",
-                              "Test data collection",
-                              getCurrentTime(),
-                              getCurrentTime(),
-                              getTestSubjectSpec())
+  REQUIRE(nwbfile->initialize(
+              NWB::NWBFile::Spec()
+                  .withIdentifier(generateUuid())
+                  .withSessionDescription("Test initialized NWB file")
+                  .withSessionStartTime(getCurrentTime())
+                  .withTimestampsReferenceTime(getCurrentTime())
+                  .withSubject(getTestSubjectSpec()))
           == Status::Success);
 
   // Verify intervals group does not exist initially
@@ -476,12 +670,13 @@ TEST_CASE("createEventsTable with full initialization", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  Status fileStatus = nwbfile->initialize(generateUuid(),
-                                          "Test initialized NWB file",
-                                          "Test data collection",
-                                          getCurrentTime(),
-                                          getCurrentTime(),
-                                          getTestSubjectSpec());
+  Status fileStatus = nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test initialized NWB file")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec()));
   REQUIRE(fileStatus == Status::Success);
 
   // Verify events group does not exist initially
@@ -545,12 +740,13 @@ TEST_CASE("createEventsTableInstance with post initialization", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  Status fileStatus = nwbfile->initialize(generateUuid(),
-                                          "Test initialized NWB file",
-                                          "Test data collection",
-                                          getCurrentTime(),
-                                          getCurrentTime(),
-                                          getTestSubjectSpec());
+  Status fileStatus = nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test initialized NWB file")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec()));
   REQUIRE(fileStatus == Status::Success);
 
   // create the Events Table
@@ -631,12 +827,12 @@ TEST_CASE("createElectrodesTable", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test electrodes table",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("Test electrodes table")
+                          .withSessionStartTime(getCurrentTime())
+                          .withTimestampsReferenceTime(getCurrentTime())
+                          .withSubject(getTestSubjectSpec()));
 
   // create the Electrodes Table
   std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(1, 2);
@@ -660,12 +856,13 @@ TEST_CASE("createElectricalSeriesWithSubsetOfElectrodes", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test electrical series subset",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test electrical series subset")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec()));
 
   // Create electrode table with full set of electrodes (4 channels)
   std::vector<Types::ChannelVector> allElectrodes = getMockChannelArrays(4, 1);
@@ -715,12 +912,13 @@ TEST_CASE("createElectricalSeriesFailsWithoutElectrodesTable", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test multiple ecephys datasets",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(generateUuid())
+          .withSessionDescription("Test multiple ecephys datasets")
+          .withSessionStartTime(getCurrentTime())
+          .withTimestampsReferenceTime(getCurrentTime())
+          .withSubject(getTestSubjectSpec()));
 
   // Attempt to create electrical series without creating electrodes table first
   std::vector<Types::ChannelVector> recordingElectrodes =
@@ -746,12 +944,12 @@ TEST_CASE("createElectricalSeriesFailsWithOutOfRangeIndices", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test annotation series",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("Test annotation series")
+                          .withSessionStartTime(getCurrentTime())
+                          .withTimestampsReferenceTime(getCurrentTime())
+                          .withSubject(getTestSubjectSpec()));
 
   // Create electrode table with 2 channels
   std::vector<Types::ChannelVector> tableElectrodes =
@@ -788,12 +986,12 @@ TEST_CASE("createElectricalSeries", "[nwb]")
   subjectSpec.age = "P90D";
   subjectSpec.description = "Wild type mouse used for electrophysiology study";
   std::string currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      subjectSpec);
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(subjectSpec));
 
   // create the Electrodes Table
   std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays();
@@ -874,12 +1072,12 @@ TEST_CASE("createMultipleEcephysDatasets", "[nwb]")
   io->open();
   auto nwbfile = AQNWB::NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(getTestSubjectSpec()));
 
   // create ElectrodesTable
   std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 2);
@@ -952,12 +1150,12 @@ TEST_CASE("createSpikeEventSeries chunking", "[nwb]")
   io->open();
   auto nwbfile = AQNWB::NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(getTestSubjectSpec()));
 
   // a 4-channel (tetrode) and a single-channel electrode. Float data is used
   // since the chunking is independent of the data type.
@@ -1054,12 +1252,12 @@ TEST_CASE("createSpikeEventSeries chunking of array-valued types", "[nwb]")
   io->open();
   auto nwbfile = AQNWB::NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(getTestSubjectSpec()));
 
   std::vector<Types::ChannelVector> arrays = {
       {Channel("ch0", "array0", 0, 0, 0),
@@ -1109,12 +1307,12 @@ TEST_CASE("createSpikeEventSeries conversion", "[nwb]")
   io->open();
   auto nwbfile = AQNWB::NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(getTestSubjectSpec()));
 
   const float bitVoltsA = 0.195f;
   const float bitVoltsB = 0.5f;
@@ -1189,12 +1387,12 @@ TEST_CASE("createSpikeEventSeries fails for out-of-range channels", "[nwb]")
   io->open();
   auto nwbfile = AQNWB::NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(getTestSubjectSpec()));
 
   std::vector<Types::ChannelVector> electrodes = {
       {Channel("ch0", "array0", 0, 0, 0), Channel("ch1", "array0", 0, 1, 1)}};
@@ -1225,12 +1423,12 @@ TEST_CASE("createAnnotationSeries", "[nwb]")
   auto nwbfile = NWB::NWBFile::create(io);
   auto currentTime = getCurrentTime();
   auto subjectSpec = getTestSubjectSpec();
-  nwbfile->initialize(generateUuid(),
-                      "a recording session",
-                      "data collection info",
-                      currentTime,
-                      currentTime,
-                      subjectSpec);
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("a recording session")
+                          .withSessionStartTime(currentTime)
+                          .withTimestampsReferenceTime(currentTime)
+                          .withSubject(subjectSpec));
 
   // create Annotation Series
   std::vector<std::string> mockAnnotationNames = {"annotations1",
@@ -1289,12 +1487,13 @@ TEST_CASE("setCanModifyObjectsMode", "[nwb]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  Status initStatus = nwbfile->initialize(generateUuid(),
-                                          "Test recording mode",
-                                          "Test data collection",
-                                          getCurrentTime(),
-                                          getCurrentTime(),
-                                          getTestSubjectSpec());
+  Status initStatus =
+      nwbfile->initialize(NWB::NWBFile::Spec()
+                              .withIdentifier(generateUuid())
+                              .withSessionDescription("Test recording mode")
+                              .withSessionStartTime(getCurrentTime())
+                              .withTimestampsReferenceTime(getCurrentTime())
+                              .withSubject(getTestSubjectSpec()));
   REQUIRE(initStatus == Status::Success);
 
   // start recording
@@ -1302,7 +1501,8 @@ TEST_CASE("setCanModifyObjectsMode", "[nwb]")
   REQUIRE(resultStart == Status::Success);
 
   // test that modifying the file structure after starting the recording fails
-  // Status resultInitializePostStart = nwbfile->initialize(generateUuid());
+  // Status resultInitializePostStart =
+  // nwbfile->initialize(NWB::NWBFile::Spec().withIdentifier(generateUuid()));
   Status resultInitializePostStart = io->createGroup("/new_group");
   REQUIRE(io->canModifyObjects() == false);
   REQUIRE(resultInitializePostStart == Status::Failure);
@@ -1335,17 +1535,17 @@ TEST_CASE("testAttributeAndDatasetFields", "[nwb]")
   // Generate a unique identifier for the file
   std::string identifier = generateUuid();
   std::string description = "Test file for attribute and dataset fields";
-  std::string dataCollection = "Test data collection";
   std::string sessionStartTime = AQNWB::getCurrentTime();
   std::string timestampsReferenceTime = AQNWB::getCurrentTime();
 
   // Initialize the file with our test values
-  Status initStatus = nwbfile->initialize(identifier,
-                                          description,
-                                          dataCollection,
-                                          sessionStartTime,
-                                          timestampsReferenceTime,
-                                          getTestSubjectSpec());
+  Status initStatus = nwbfile->initialize(
+      NWB::NWBFile::Spec()
+          .withIdentifier(identifier)
+          .withSessionDescription(description)
+          .withSessionStartTime(sessionStartTime)
+          .withTimestampsReferenceTime(timestampsReferenceTime)
+          .withSubject(getTestSubjectSpec()));
   REQUIRE(initStatus == Status::Success);
   REQUIRE(nwbfile->isInitialized());
 

@@ -21,12 +21,17 @@ TEST_CASE("LinkTimeSeriesExamples", "[timeseries][link]")
     io->open();
 
     auto nwbfile = NWB::NWBFile::create(io);
-    auto status = nwbfile->initialize(generateUuid(),
-                                      "Test linked time series",
-                                      "Test data collection",
-                                      getCurrentTime(),
-                                      getCurrentTime(),
-                                      getTestSubjectSpec());
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "Test data collection");
+    auto status = nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("Test linked time series")
+            .withSessionStartTime(getCurrentTime())
+            .withTimestampsReferenceTime(getCurrentTime())
+            .withSubject(getTestSubjectSpec())
+            .withGeneralMetadata(generalMetadataSpec));
     REQUIRE(status == Status::Success);
     // [example_link_timeseries_setup]
 

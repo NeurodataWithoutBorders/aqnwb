@@ -181,7 +181,10 @@ TEST_CASE("RegisteredType Spec examples", "[spec]")
   SECTION("initialize an ElectricalSeries")
   {
     auto nwbfile = NWBFile::create(io);
-    REQUIRE(nwbfile->initialize(generateUuid()) == Status::Success);
+    REQUIRE(nwbfile->initialize(NWBFile::Spec()
+                                    .withIdentifier(generateUuid())
+                                    .withSessionDescription("example"))
+            == Status::Success);
     std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(4, 1);
     REQUIRE(nwbfile->createElectrodesTable(mockArrays) != nullptr);
     Types::ChannelVector channels = mockArrays[0];
