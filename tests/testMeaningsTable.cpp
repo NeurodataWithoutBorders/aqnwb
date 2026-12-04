@@ -256,3 +256,97 @@ TEST_CASE("MeaningsTable", "[table]")
     io->close();
   }
 }
+
+TEST_CASE("MeaningsTable::Spec", "[table]")
+{
+  std::string path = getTestFilePath("testMeaningsTableSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Failure);  // no target
+    REQUIRE(NWB::MeaningsTable::Spec().withTargetPath("/codes").validate()
+            == Status::Failure);  // no value type and no columns
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withTargetPath("/codes")
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Success);
+  }
+
+  SECTION("initialize from a spec")
+  {
+    auto target = NWB::VectorData::create("/codes", io);
+    REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {0}, {10}))
+                                   .withDescription("codes"))
+            == Status::Success);
+    auto meanings = NWB::MeaningsTable::create("/codes_meanings", io);
+    REQUIRE(
+        meanings->initialize(
+            NWB::MeaningsTable::Spec().withTargetPath("/codes").withValueType(
+                IO::BaseDataType::I32))
+        == Status::Success);
+    REQUIRE(io->objectExists("/codes_meanings/value"));
+    REQUIRE(io->attributeExists("/codes_meanings/target"));
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                ->initialize(NWB::MeaningsTable::Spec())
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    // The target of a MeaningsTable must be an existing dataset
+    io->createGroup("/a_group");
+    for (const std::string target : {"/missing", "/a_group"}) {
+      REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                  ->initialize(NWB::MeaningsTable::Spec()
+                                   .withTargetPath(target)
+                                   .withValueType(IO::BaseDataType::I32))
+              == Status::Failure);
+      REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    }
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("MeaningsTable deprecated positional initialize", "[table]")
+{
+  std::string path =
+      getTestFilePath("testMeaningsTableDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  io->createGroup("/dt");
+  auto target = NWB::VectorData::create("/dt/codes", io);
+  REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                 .withData(IO::ArrayDataSetConfig(
+                                     IO::BaseDataType::I32, {0}, {10}))
+                                 .withDescription("codes"))
+          == Status::Success);
+  auto meanings = NWB::MeaningsTable::create("/dt/codes_meanings", io);
+  REQUIRE(meanings->initialize(*target, IO::BaseDataType::I32)
+          == Status::Success);
+  REQUIRE(io->objectExists("/dt/codes_meanings/value"));
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
