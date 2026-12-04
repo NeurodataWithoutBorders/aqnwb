@@ -300,8 +300,13 @@ Status ElectricalSeries::initializeSamplesRecorded()
   if (!m_samplesRecorded.empty()) {
     return Status::Success;
   }
-  // Start all channels at the position of the data (see
-  // IO::BaseRecordingData::getPosition)
+  // One counter per channel, each starting at the position of the data (see
+  // IO::BaseRecordingData::getPosition). The second dimension of the shape
+  // gives the number of channels, since the channel vector is not available
+  // for a series that was not initialized in this session (e.g., after
+  // reopening a file). The first dimension of the shape (the samples already
+  // in the file) is not used: writing starts at the position, which is 0
+  // unless it was set via IO::BaseRecordingData::setPosition.
   auto dataRecorder = this->recordData();
   const SizeArray shape =
       dataRecorder != nullptr ? dataRecorder->getShape() : SizeArray {};
