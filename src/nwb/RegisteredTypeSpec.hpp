@@ -204,8 +204,9 @@ Field cloneSpecValue(const U& value, const char* setter)
  *
  * @note
  * The Doxyfile.in defines a simplified expansion of this macro for generating
- * the documentation, so changes to the macro should be reflected there as
- * well.
+ * the documentation. It also generates the documentation of the setters, which
+ * have no doc comment in the code. Changes to the macro (e.g., to the overloads
+ * of the setters) should be reflected there as well.
  *
  * @param SPEC The spec type that the field is defined in.
  * @param TYPE The type of the field. Types that contain commas must be
@@ -266,8 +267,9 @@ Field cloneSpecValue(const U& value, const char* setter)
  *
  * @note
  * The Doxyfile.in defines a simplified expansion of this macro for generating
- * the documentation, so changes to the macro should be reflected there as
- * well.
+ * the documentation. It also generates the documentation of the setters, which
+ * have no doc comment in the code. Changes to the macro (e.g., to the overloads
+ * of the setters) should be reflected there as well.
  *
  * @param SPEC The derived spec type.
  * @param BASE_SPEC The base spec type that defines the setter.
