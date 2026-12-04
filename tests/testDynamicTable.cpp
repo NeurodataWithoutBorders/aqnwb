@@ -1,3 +1,7 @@
+#include <stdexcept>
+#include <type_traits>
+
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_all.hpp>
 
@@ -7,6 +11,7 @@
 #include "nwb/hdmf/table/DynamicTable.hpp"
 #include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "nwb/hdmf/table/MeaningsTable.hpp"
+#include "nwb/hdmf/table/VectorData.hpp"
 #include "nwb/hdmf/table/VectorIndex.hpp"
 #include "testUtils.hpp"
 
@@ -1519,3 +1524,207 @@ TEST_CASE("DynamicTable", "[table]")
     io->close();
   }
 }
+
+TEST_CASE("DynamicTable::Spec", "[table]")
+{
+  std::string path = getTestFilePath("testDynamicTableSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("initialize from a spec")
+  {
+    auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+    columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "values",
+        NWB::VectorData::Spec()
+            .withData(floatConfig)
+            .withDescription("the values")));
+    auto table = NWB::DynamicTable::create("/table", io);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec()
+                                  .withDescription("a test table")
+                                  .withColumns(columns))
+            == Status::Success);
+    REQUIRE(table->finalize() == Status::Success);
+    REQUIRE(table->readDescription()->values().data[0] == "a test table");
+    REQUIRE(io->objectExists("/table/id"));
+    REQUIRE(io->objectExists("/table/values"));
+  }
+
+  SECTION("invalid column specs write nothing")
+  {
+    // a table without an id column
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "values",
+            NWB::VectorData::Spec()
+                .withData(floatConfig)
+                .withDescription("no id column"))};
+    auto noIdTable = NWB::DynamicTable::create("/no_id_table", io);
+    REQUIRE(
+        noIdTable->initialize(
+            NWB::DynamicTable::Spec().withDescription("d").withColumns(noId))
+        == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/no_id_table"));
+
+    // a column without data
+    auto table = NWB::DynamicTable::create("/table", io);
+    auto specs = NWB::DynamicTable::createDefaultColumnSpecs();
+    specs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "col", NWB::VectorData::Spec().withDescription("no data")));
+    REQUIRE(table->validateColumnSpecs(specs) == Status::Failure);
+    REQUIRE(table->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    specs))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/table"));
+
+    // addColumn checks the spec before anything is written
+    REQUIRE(
+        table->initialize(NWB::DynamicTable::Spec().withDescription("table"))
+        == Status::Success);
+    REQUIRE(table->addColumn(specs.back()) == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/table/col"));
+  }
+
+  SECTION("columns that reference later columns write nothing")
+  {
+    // Columns that reference objects which do not exist and are not earlier
+    // columns of the table
+    auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+    columns.push_back(NWB::ColumnSpec<NWB::VectorIndex>::create(
+        "values_index",
+        NWB::VectorIndex::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::U32, SizeArray {0}, SizeArray {10}))
+            .withDescription("index")
+            .withTargetPath("/bad_table/values")));
+    columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "values",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+            .withDescription("values")));
+    REQUIRE(
+        NWB::DynamicTable::create("/bad_table", io)
+            ->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    columns))
+        == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_table"));
+    // In the right order, the index refers to an earlier column
+    std::swap(columns[1], columns[2]);
+    REQUIRE(
+        NWB::DynamicTable::create("/bad_table", io)
+            ->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    columns))
+        == Status::Success);
+  }
+  io->close();
+}
+
+TEST_CASE("ColumnSpec", "[table]")
+{
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+  auto column = NWB::ColumnSpec<NWB::VectorData>::create(
+      "col",
+      NWB::VectorData::Spec().withData(floatConfig).withDescription("col"));
+  REQUIRE(column->validate() == Status::Success);
+  REQUIRE(column->getDataConfig()->getType() == IO::BaseDataType::F32);
+  // Columns need a name and an ArrayDataSetConfig (no links)
+  REQUIRE(NWB::ColumnSpec<NWB::VectorData>::create(
+              "", NWB::VectorData::Spec().withData(floatConfig))
+              ->validate()
+          == Status::Failure);
+  auto linkColumn = NWB::ColumnSpec<NWB::VectorData>::create(
+      "link",
+      NWB::VectorData::Spec().withData(
+          IO::LinkArrayDataSetConfig("/some/data")));
+  REQUIRE(linkColumn->getDataConfig() == nullptr);
+  REQUIRE(linkColumn->validate() == Status::Failure);
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("DynamicTable deprecated positional initialize", "[table]")
+{
+  std::string path = getTestFilePath("testDynamicTableDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("forwards to the spec")
+  {
+    auto table = NWB::DynamicTable::create("/dt", io);
+    REQUIRE(table->initialize("a table") == Status::Success);
+    REQUIRE(table->readDescription()->values().data[0] == "a table");
+  }
+
+  SECTION("throws for invalid columns")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+                .withDescription("col"))};
+    REQUIRE_THROWS_AS(
+        NWB::DynamicTable::create("/bad_dt", io)->initialize("t", noId),
+        std::invalid_argument);
+    REQUIRE_FALSE(io->objectExists("/bad_dt"));
+  }
+  io->close();
+}
+
+TEST_CASE("Deprecated names of the column specs", "[table]")
+{
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+  IO::ArrayDataSetConfig indexConfig(IO::BaseDataType::U32, {0}, {10});
+  static_assert(std::is_same_v<NWB::VectorData::DataSpec,
+                               NWB::ColumnSpec<NWB::VectorData>>,
+                "VectorData::DataSpec must be ColumnSpec<VectorData>");
+  static_assert(std::is_same_v<NWB::DynamicTable::DataSpecPtr,
+                               NWB::DynamicTable::ColumnSpecPtr>,
+                "DataSpecPtr must be ColumnSpecPtr");
+  static_assert(std::is_same_v<NWB::Data::DataSpecBase, NWB::ColumnSpecBase>,
+                "Data::DataSpecBase must be ColumnSpecBase");
+  // The constructors of the old DataSpec structs are kept
+  NWB::VectorData::DataSpec constructed("col", floatConfig, "a column");
+  REQUIRE(constructed.name == "col");
+  REQUIRE(constructed.getSpec().description == "a column");
+  NWB::VectorIndex::DataSpec indexSpec(
+      "col_index", indexConfig, "index", "/table/col");
+  REQUIRE(indexSpec.getSpec().targetPath == "/table/col");
+  NWB::ElementIdentifiers::DataSpec idSpec("id", floatConfig);
+  REQUIRE(idSpec.getDataConfig() != nullptr);
+  NWB::TimestampVectorData::DataSpec timestampSpec(
+      "timestamp", floatConfig, "times", 0.5f);
+  REQUIRE(timestampSpec.getSpec().resolution.value() == Catch::Approx(0.5f));
+  NWB::DurationVectorData::DataSpec durationSpec(
+      "duration", floatConfig, "durations");
+  REQUIRE_FALSE(durationSpec.getSpec().resolution.has_value());
+
+  auto column = NWB::VectorData::createDataSpec("col", floatConfig, "a column");
+  REQUIRE(column->name == "col");
+  REQUIRE(column->getSpec().description == "a column");
+  auto timestampColumn = NWB::TimestampVectorData::createDataSpec(
+      "timestamp", floatConfig, "times", 0.5f);
+  REQUIRE(timestampColumn->getSpec().resolution.value() == Catch::Approx(0.5f));
+  REQUIRE(NWB::ElementIdentifiers::createDataSpec("id", floatConfig)->name
+          == "id");
+  REQUIRE(NWB::DynamicTable::createDefaultDataSpecs(10).size() == 1);
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
