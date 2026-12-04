@@ -1,6 +1,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -188,3 +189,28 @@ TEST_CASE("Subject", "[file]")
     io->close();
   }
 }
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("Subject::SubjectSpec is a deprecated alias of Subject::Spec",
+          "[file]")
+{
+  NWB::Subject::SubjectSpec subjectSpec;
+  subjectSpec.withSubjectId("subject");
+  REQUIRE(subjectSpec.subjectId == "subject");
+  static_assert(std::is_same_v<NWB::Subject::SubjectSpec, NWB::Subject::Spec>,
+                "SubjectSpec must be an alias of Subject::Spec");
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
