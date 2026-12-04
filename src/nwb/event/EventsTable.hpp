@@ -35,21 +35,40 @@ class EventsTable : public AQNWB::NWB::DynamicTable
 {
 public:
   /**
+   * @brief Specification for initializing an EventsTable.
+   */
+  struct Spec : public DynamicTable::Spec
+  {
+    /**
+     * @brief Short text description of where the events came from, applying
+     * to every row in the table. Optional; the attribute is not written if
+     * not set or empty.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      sourceDescription,
+                      withSourceDescription,
+                      std::nullopt)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
+  };
+
+  /**
    * @brief Virtual destructor.
    */
   virtual ~EventsTable() override {}
 
   /**
    * @brief Validates the provided data specifications for the EventsTable.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
 
   /**
-   * @brief Creates the default data specs for the EventsTable.
+   * @brief Creates the default column specs for the EventsTable.
    * @param timestampResolution The temporal resolution of the timestamps - in
    * seconds. See `TimestampVectorData::initialize()` for more details.
    * @param createDurationColumn Whether to create the optional duration column
@@ -64,9 +83,9 @@ public:
    * @param createAnnotationColumn Whether to create the annotation column
    * (default: false)
    * @param rowChunkSize The chunk size for the rows of the table.
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
       std::optional<float> timestampResolution = std::nullopt,
       bool createDurationColumn = false,
       std::optional<float> durationResolution = std::nullopt,
@@ -74,7 +93,46 @@ public:
       const SizeType rowChunkSize = 100);
 
   /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
+      std::optional<float> timestampResolution = std::nullopt,
+      bool createDurationColumn = false,
+      std::optional<float> durationResolution = std::nullopt,
+      const bool createAnnotationColumn = false,
+      const SizeType rowChunkSize = 100)
+  {
+    return createDefaultColumnSpecs(timestampResolution,
+                                    createDurationColumn,
+                                    durationResolution,
+                                    createAnnotationColumn,
+                                    rowChunkSize);
+  }
+
+  /**
    * @brief Initialize the object
+   *
+   * @deprecated Use initialize(const Spec&) instead.
+   *
+   * @param description Description of the table
+   * @param sourceDescription Optional short text description of where the
+   * events came from, applying to every row in the table. If empty string is
+   * provided (default), then the attribute will not be created.
+   * @param columnSpecs The column specifications to use for initialization.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   * @throw std::invalid_argument if the column specs are invalid.
+   */
+  [[deprecated("Use EventsTable::initialize(const EventsTable::Spec&)")]]
+  Status initialize(
+      const std::string& description,
+      const std::optional<std::string>& sourceDescription = std::nullopt,
+      const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initialize the object from a spec.
    *
    * \note
    * **Handling of Optional Paths:**
@@ -87,17 +145,11 @@ public:
    * path, this method will not create any parent groups, and it is the caller's
    * responsibility to ensure that the parent group exists.
    *
-   * @param description Description of the table
-   * @param sourceDescription Optional short text description of where the
-   * events came from, applying to every row in the table. If empty string is
-   * provided (default), then the attribute will not be created.
-   * @param columnSpecs The column specifications to use for initialization.
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status initialize(
-      const std::string& description,
-      const std::optional<std::string>& sourceDescription = std::nullopt,
-      const std::vector<DataSpecPtr>& columnSpecs = {});
+  Status initialize(const Spec& spec);
 
   // Define read methods
   // description overrides inherited field from parent neurodata_type

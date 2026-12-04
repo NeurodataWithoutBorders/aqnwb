@@ -42,7 +42,16 @@ DynamicTable::~DynamicTable() {}
 
 /** Initialization function*/
 Status DynamicTable::initialize(const std::string& description,
-                                const std::vector<DataSpecPtr>& dataSpecs)
+                                const std::vector<ColumnSpecPtr>& columnSpecs)
+{
+  const auto effectiveSpecs =
+      columnSpecs.empty() ? createDefaultColumnSpecs() : columnSpecs;
+  throwIfInvalidColumnSpecs(effectiveSpecs);
+  return initialize(
+      Spec().withDescription(description).withColumns(effectiveSpecs));
+}
+
+Status DynamicTable::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -51,18 +60,45 @@ Status DynamicTable::initialize(const std::string& description,
     return Status::Failure;
   }
 
-  Status containerStatus = Container::initialize();
-  if (description != "") {
-    ioPtr->createAttribute(description, m_path, "description");
+  // Check the column specs before anything is written
+  const auto effectiveSpecs =
+      spec.columns.empty() ? createDefaultColumnSpecs() : spec.columns;
+  if (validateColumnSpecs(effectiveSpecs) != Status::Success) {
+    std::cerr << "DynamicTable::initialize: Invalid column specs for " << m_path
+              << std::endl;
+    return Status::Failure;
+  }
+  // The objects referenced by the columns (e.g., the target of a VectorIndex)
+  // must exist in the file or be earlier columns of the table
+  std::unordered_set<std::string> earlierObjects = {m_path};
+  for (const auto& columnSpec : effectiveSpecs) {
+    const auto referencedPaths = columnSpec->getReferencedPaths();
+    auto missing =
+        std::find_if(referencedPaths.begin(),
+                     referencedPaths.end(),
+                     [&](const std::string& referencedPath)
+                     {
+                       return earlierObjects.count(referencedPath) == 0
+                           && !ioPtr->objectExists(referencedPath);
+                     });
+    if (missing != referencedPaths.end()) {
+      std::cerr << "DynamicTable::initialize: The object " << *missing
+                << " referenced by column '" << columnSpec->name
+                << "' does not exist and is not an earlier column of " << m_path
+                << std::endl;
+      return Status::Failure;
+    }
+    earlierObjects.insert(AQNWB::mergePaths(m_path, columnSpec->name));
   }
 
-  const auto effectiveSpecs =
-      dataSpecs.empty() ? createDefaultDataSpecs() : dataSpecs;
-
-  Status validationStatus = validateDataSpecs(effectiveSpecs);
-  if (validationStatus != Status::Success) {
-    throw std::invalid_argument(
-        "DynamicTable::initialize: provided dataSpecs are invalid.");
+  // Validates the spec and creates the group
+  Status containerStatus = Container::initialize(spec);
+  if (containerStatus != Status::Success) {
+    return Status::Failure;
+  }
+  if (spec.description != "") {
+    containerStatus = containerStatus
+        && ioPtr->createAttribute(spec.description, m_path, "description");
   }
 
   clearColumns();
@@ -70,20 +106,42 @@ Status DynamicTable::initialize(const std::string& description,
   return containerStatus && configureStatus;
 }
 
-Status DynamicTable::validateDataSpecs(
-    const std::vector<DataSpecPtr>& dataSpecs) const
+void DynamicTable::throwIfInvalidColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
-  return checkRequiredColumnSpec<ElementIdentifiers::DataSpec>(
-      "id", dataSpecs, IO::BaseDataType::I32);
+  if (validateColumnSpecs(columnSpecs) != Status::Success) {
+    throw std::invalid_argument(
+        "DynamicTable::initialize: provided column specs are invalid.");
+  }
 }
 
-std::vector<DynamicTable::DataSpecPtr> DynamicTable::createDefaultDataSpecs(
+Status DynamicTable::validateColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs) const
+{
+  Status status = Status::Success;
+  for (const auto& spec : columnSpecs) {
+    if (spec == nullptr) {
+      std::cerr << "DynamicTable::validateColumnSpecs: null column spec."
+                << std::endl;
+      status = Status::Failure;
+    } else if (spec->validate() != Status::Success) {
+      std::cerr << "DynamicTable::validateColumnSpecs: invalid spec of column '"
+                << spec->name << "'." << std::endl;
+      status = Status::Failure;
+    }
+  }
+  return status
+      && checkRequiredColumnSpec<ElementIdentifiers>(
+             "id", columnSpecs, IO::BaseDataType::I32);
+}
+
+std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultColumnSpecs(
     const SizeType rowChunkSize)
 {
-  return {ElementIdentifiers::createDataSpec(
+  return {ColumnSpec<ElementIdentifiers>::create(
       "id",
-      IO::ArrayDataSetConfig(
-          IO::BaseDataType::I32, SizeArray {0}, SizeArray {rowChunkSize}))};
+      ElementIdentifiers::Spec().withData(IO::ArrayDataSetConfig(
+          IO::BaseDataType::I32, SizeArray {0}, SizeArray {rowChunkSize})))};
 }
 
 void DynamicTable::setColNames(const std::vector<std::string>& newColNames)
@@ -124,13 +182,19 @@ SizeType DynamicTable::addColumnName(const std::string& colName)
   }
 }
 
-Status DynamicTable::addColumn(const DataSpecPtr& dataSpec)
+Status DynamicTable::addColumn(const ColumnSpecPtr& columnSpec)
 {
-  if (!dataSpec) {
-    std::cerr << "DynamicTable::addColumn received null DataSpec." << std::endl;
+  if (!columnSpec) {
+    std::cerr << "DynamicTable::addColumn received null column spec."
+              << std::endl;
     return Status::Failure;
   }
-  return configureDataObject(*dataSpec);
+  if (columnSpec->validate() != Status::Success) {
+    std::cerr << "DynamicTable::addColumn: invalid spec of column '"
+              << columnSpec->name << "'." << std::endl;
+    return Status::Failure;
+  }
+  return configureDataObject(*columnSpec);
 }
 
 /** Add column to table */
@@ -799,12 +863,13 @@ std::shared_ptr<MeaningsTable> DynamicTable::createMeaningsTable(
 
   // Initialize the MeaningsTable with the target VectorData and value data type
   auto specs =
-      MeaningsTable::createDefaultDataSpecs(valueDataType, rowChunkSize);
-  Status initStatus =
-      meaningsTable->initialize(*columnVectorData,
-                                valueDataType,
-                                "Meanings table for column: " + columnName,
-                                specs);
+      MeaningsTable::createDefaultColumnSpecs(valueDataType, rowChunkSize);
+  Status initStatus = meaningsTable->initialize(
+      MeaningsTable::Spec()
+          .withTargetPath(columnVectorData->getPath())
+          .withValueType(valueDataType)
+          .withDescription("Meanings table for column: " + columnName)
+          .withColumns(specs));
 
   // Report error if initialization failed
   if (initStatus != Status::Success) {
@@ -867,9 +932,9 @@ void DynamicTable::clearColumns()
 }
 
 Status DynamicTable::configureDataObjects(
-    const std::vector<DataSpecPtr>& dataSpecs)
+    const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  for (const auto& spec : dataSpecs) {
+  for (const auto& spec : columnSpecs) {
     if (!spec) {
       std::cerr << "DynamicTable::configureDataObjects received null spec."
                 << std::endl;
@@ -883,23 +948,23 @@ Status DynamicTable::configureDataObjects(
   return Status::Success;
 }
 
-Status DynamicTable::configureDataObject(const DataSpec& dataSpec)
+Status DynamicTable::configureDataObject(const ColumnSpecBase& columnSpec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
     return Status::Failure;
   }
-  std::string columnPath = AQNWB::mergePaths(m_path, dataSpec.name);
-  auto dataObj = dataSpec.create(columnPath, ioPtr);
+  std::string columnPath = AQNWB::mergePaths(m_path, columnSpec.name);
+  auto dataObj = columnSpec.createObject(columnPath, ioPtr);
   if (!dataObj) {
     return Status::Failure;
   }
-  Status initStatus = dataSpec.initialize(*dataObj);
+  Status initStatus = columnSpec.initializeObject(*dataObj);
   if (initStatus != Status::Success) {
     return Status::Failure;
   }
 
-  if (dataSpec.name == "id") {
+  if (columnSpec.name == "id") {
     m_rowElementIdentifiers =
         std::dynamic_pointer_cast<ElementIdentifiers>(dataObj);
     return Status::Success;

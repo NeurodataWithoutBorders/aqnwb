@@ -416,8 +416,8 @@ TEST_CASE("createTimeIntervalsTables", "[nwb]")
   auto customTimeIntervals =
       nwbfile->createTimeIntervalsInstance("custom_intervals2");
   REQUIRE(customTimeIntervals != nullptr);
-  Status customTimeIntervalsInitStatus =
-      customTimeIntervals->initialize("no description");
+  Status customTimeIntervalsInitStatus = customTimeIntervals->initialize(
+      NWB::TimeIntervals::Spec().withDescription("no description"));
   REQUIRE(customTimeIntervalsInitStatus == Status::Success);
   REQUIRE(customTimeIntervals->getName() == "custom_intervals2");
 
@@ -560,10 +560,13 @@ TEST_CASE("createEventsTableInstance with post initialization", "[nwb]")
   std::string sourceDescription = "Test source description";
   float timestampResolution = 1.0f / 30000.0f;
   std::optional<float> durationResolution = std::nullopt;  // no duration column
-  auto specs = NWB::EventsTable::createDefaultDataSpecs(
+  auto specs = NWB::EventsTable::createDefaultColumnSpecs(
       timestampResolution, false, durationResolution, true, 100);
   Status initStatus =
-      eventsTable->initialize(description, sourceDescription, specs);
+      eventsTable->initialize(NWB::EventsTable::Spec()
+                                  .withDescription(description)
+                                  .withSourceDescription(sourceDescription)
+                                  .withColumns(specs));
   REQUIRE(initStatus == Status::Success);
   REQUIRE(eventsTable->getName() == "test_events");
   REQUIRE(eventsTable->readDescription()->values().data[0] == description);

@@ -38,7 +38,7 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     };
 
     auto electrodeTable = NWB::ElectrodesTable::create(io);
-    electrodeTable->initialize();
+    electrodeTable->initialize(NWB::ElectrodesTable::Spec());
     electrodeTable->addElectrodes(channels);
     electrodeTable
         ->finalize();  // Finalize the table so we can read the column names
@@ -117,7 +117,7 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     io->createGroup("/general");
     io->createGroup("/general/extracellular_ephys");
     auto electrodeTable = NWB::ElectrodesTable::create(io);
-    electrodeTable->initialize();
+    electrodeTable->initialize(NWB::ElectrodesTable::Spec());
     electrodeTable->finalize();
     io->close();
   }
@@ -131,71 +131,88 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     auto electrodeTable = NWB::ElectrodesTable::create(io);
 
     // 1. Valid default specs have required VectorData string columns.
-    std::vector<NWB::DynamicTable::DataSpecPtr> validSpecs =
-        NWB::ElectrodesTable::createDefaultDataSpecs();
-    REQUIRE(electrodeTable->validateDataSpecs(validSpecs) == Status::Success);
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> validSpecs =
+        NWB::ElectrodesTable::createDefaultColumnSpecs();
+    REQUIRE(electrodeTable->validateColumnSpecs(validSpecs) == Status::Success);
 
-    // 2. Each required string column rejects the wrong DataSpec type, shape,
+    // 2. Each required string column rejects the wrong column type, shape,
     // and dtype.
     auto wrongLocationSpecType = validSpecs;
-    wrongLocationSpecType[1] = NWB::ElementIdentifiers::createDataSpec(
-        "location", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}));
+    wrongLocationSpecType[1] = NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "location",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
     auto wrongLocationShape = validSpecs;
-    wrongLocationShape[1] = NWB::VectorData::createDataSpec(
+    wrongLocationShape[1] = NWB::ColumnSpec<NWB::VectorData>::create(
         "location",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}),
-        "location");
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}))
+            .withDescription("location"));
     auto wrongLocationDataType = validSpecs;
-    wrongLocationDataType[1] = NWB::VectorData::createDataSpec(
+    wrongLocationDataType[1] = NWB::ColumnSpec<NWB::VectorData>::create(
         "location",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "location");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("location"));
 
     auto wrongGroupNameSpecType = validSpecs;
-    wrongGroupNameSpecType[2] = NWB::ElementIdentifiers::createDataSpec(
-        "group_name", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}));
+    wrongGroupNameSpecType[2] =
+        NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+            "group_name",
+            NWB::ElementIdentifiers::Spec().withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
     auto wrongGroupNameShape = validSpecs;
-    wrongGroupNameShape[2] = NWB::VectorData::createDataSpec(
+    wrongGroupNameShape[2] = NWB::ColumnSpec<NWB::VectorData>::create(
         "group_name",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}),
-        "group_name");
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}))
+            .withDescription("group_name"));
     auto wrongGroupNameDataType = validSpecs;
-    wrongGroupNameDataType[2] = NWB::VectorData::createDataSpec(
+    wrongGroupNameDataType[2] = NWB::ColumnSpec<NWB::VectorData>::create(
         "group_name",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "group_name");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("group_name"));
 
-    REQUIRE(electrodeTable->validateDataSpecs(wrongLocationSpecType)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongLocationSpecType)
             == Status::Failure);
-    REQUIRE(electrodeTable->validateDataSpecs(wrongLocationShape)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongLocationShape)
             == Status::Failure);
-    REQUIRE(electrodeTable->validateDataSpecs(wrongLocationDataType)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongLocationDataType)
             == Status::Failure);
-    REQUIRE(electrodeTable->validateDataSpecs(wrongGroupNameSpecType)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongGroupNameSpecType)
             == Status::Failure);
-    REQUIRE(electrodeTable->validateDataSpecs(wrongGroupNameShape)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongGroupNameShape)
             == Status::Failure);
-    REQUIRE(electrodeTable->validateDataSpecs(wrongGroupNameDataType)
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongGroupNameDataType)
             == Status::Failure);
 
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationSpecType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationShape),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongLocationDataType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameSpecType),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameShape),
-        std::invalid_argument);
-    REQUIRE_THROWS_AS(
-        electrodeTable->initialize("Test Table", wrongGroupNameDataType),
-        std::invalid_argument);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationSpecType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationShape))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongLocationDataType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameSpecType))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameShape))
+            == Status::Failure);
+    REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
+                                           .withDescription("Test Table")
+                                           .withColumns(wrongGroupNameDataType))
+            == Status::Failure);
 
     io->close();
   }
@@ -290,3 +307,9 @@ TEST_CASE("ElectrodeGroup deprecated positional initialize", "[file]")
 #elif defined(_MSC_VER)
 #  pragma warning(pop)
 #endif
+
+TEST_CASE("ElectrodesTable::Spec", "[ecephys]")
+{
+  REQUIRE(NWB::ElectrodesTable::Spec().description
+          == "metadata about extracellular electrodes");
+}

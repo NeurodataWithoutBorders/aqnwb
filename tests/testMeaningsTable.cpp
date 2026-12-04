@@ -29,17 +29,23 @@ TEST_CASE("MeaningsTable", "[table]")
     auto targetVectorData = NWB::VectorData::create(targetPath, io);
     IO::ArrayDataSetConfig targetConfig(
         BaseDataType::I32, SizeArray {0}, SizeArray {100});
-    Status targetStatus =
-        targetVectorData->initialize(targetConfig, "Target vector data");
+    Status targetStatus = targetVectorData->initialize(
+        NWB::VectorData::Spec()
+            .withData(targetConfig)
+            .withDescription("Target vector data"));
     REQUIRE(targetStatus == Status::Success);
     targetVectorData->finalize();
 
     // Create MeaningsTable
     auto table = NWB::MeaningsTable::create(tablePath, io);
     auto specs =
-        NWB::MeaningsTable::createDefaultDataSpecs(BaseDataType::I32, 50);
-    Status status = table->initialize(
-        *targetVectorData, BaseDataType::I32, "A test meanings table", specs);
+        NWB::MeaningsTable::createDefaultColumnSpecs(BaseDataType::I32, 50);
+    Status status =
+        table->initialize(NWB::MeaningsTable::Spec()
+                              .withTargetPath(targetVectorData->getPath())
+                              .withValueType(BaseDataType::I32)
+                              .withDescription("A test meanings table")
+                              .withColumns(specs));
     REQUIRE(status == Status::Success);
 
     // Finalize table to write attributes
@@ -83,13 +89,20 @@ TEST_CASE("MeaningsTable", "[table]")
     auto targetVectorData = NWB::VectorData::create(targetPath, io);
     IO::ArrayDataSetConfig targetConfig(
         BaseDataType::I32, SizeArray {0}, SizeArray {100});
-    targetVectorData->initialize(targetConfig, "Target vector data");
+    targetVectorData->initialize(NWB::VectorData::Spec()
+                                     .withData(targetConfig)
+                                     .withDescription("Target vector data"));
     targetVectorData->finalize();
 
     // Create MeaningsTable
     auto table = NWB::MeaningsTable::create(tablePath, io);
-    auto specs = NWB::MeaningsTable::createDefaultDataSpecs(BaseDataType::I32);
-    table->initialize(*targetVectorData, BaseDataType::I32, "", specs);
+    auto specs =
+        NWB::MeaningsTable::createDefaultColumnSpecs(BaseDataType::I32);
+    table->initialize(NWB::MeaningsTable::Spec()
+                          .withTargetPath(targetVectorData->getPath())
+                          .withValueType(BaseDataType::I32)
+                          .withDescription("")
+                          .withColumns(specs));
 
     // Add data to the table
     std::vector<int> values = {1, 2, 3};
@@ -153,74 +166,187 @@ TEST_CASE("MeaningsTable", "[table]")
     auto table = NWB::MeaningsTable::create(tablePath, io);
 
     // 1. Value preserves its configurable data type; meaning is VLEN string.
-    std::vector<NWB::DynamicTable::DataSpecPtr> validSpecs =
-        NWB::MeaningsTable::createDefaultDataSpecs(IO::BaseDataType::I32);
-    REQUIRE(table->validateDataSpecs(validSpecs) == Status::Success);
-    REQUIRE(table->validateDataSpecs(NWB::MeaningsTable::createDefaultDataSpecs(
-                IO::BaseDataType::F32))
-            == Status::Success);
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> validSpecs =
+        NWB::MeaningsTable::createDefaultColumnSpecs(IO::BaseDataType::I32);
+    REQUIRE(table->validateColumnSpecs(validSpecs) == Status::Success);
+    REQUIRE(
+        table->validateColumnSpecs(
+            NWB::MeaningsTable::createDefaultColumnSpecs(IO::BaseDataType::F32))
+        == Status::Success);
 
     // 2. Value and meaning must use VectorData and be one-dimensional; meaning
     // must additionally use VLEN string storage.
     auto wrongValueSpecType = validSpecs;
-    wrongValueSpecType[1] = NWB::ElementIdentifiers::createDataSpec(
-        "value", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}));
-    auto wrongValueShape = validSpecs;
-    wrongValueShape[1] = NWB::VectorData::createDataSpec(
+    wrongValueSpecType[1] = NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
         "value",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0, 1}, {1, 1}),
-        "value");
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
+    auto wrongValueShape = validSpecs;
+    wrongValueShape[1] = NWB::ColumnSpec<NWB::VectorData>::create(
+        "value",
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0, 1}, {1, 1}))
+            .withDescription("value"));
     auto wrongMeaningSpecType = validSpecs;
-    wrongMeaningSpecType[2] = NWB::ElementIdentifiers::createDataSpec(
-        "meaning", IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}));
+    wrongMeaningSpecType[2] = NWB::ColumnSpec<NWB::ElementIdentifiers>::create(
+        "meaning",
+        NWB::ElementIdentifiers::Spec().withData(
+            IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10})));
     auto wrongMeaningShape = validSpecs;
-    wrongMeaningShape[2] = NWB::VectorData::createDataSpec(
+    wrongMeaningShape[2] = NWB::ColumnSpec<NWB::VectorData>::create(
         "meaning",
-        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}),
-        "meaning");
+        NWB::VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0, 1}, {1, 1}))
+            .withDescription("meaning"));
     auto wrongMeaningDataType = validSpecs;
-    wrongMeaningDataType[2] = NWB::VectorData::createDataSpec(
+    wrongMeaningDataType[2] = NWB::ColumnSpec<NWB::VectorData>::create(
         "meaning",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "meaning");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("meaning"));
 
-    REQUIRE(table->validateDataSpecs(wrongValueSpecType) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongValueShape) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongMeaningSpecType) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongMeaningShape) == Status::Failure);
-    REQUIRE(table->validateDataSpecs(wrongMeaningDataType) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongValueSpecType) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongValueShape) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongMeaningSpecType)
+            == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongMeaningShape) == Status::Failure);
+    REQUIRE(table->validateColumnSpecs(wrongMeaningDataType)
+            == Status::Failure);
 
     // 3. Invalid specifications cause initialization to reject the table.
     auto targetVectorData = NWB::VectorData::create(targetPath, io);
     targetVectorData->initialize(
-        IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}), "target");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+            .withDescription("target"));
 
-    REQUIRE_THROWS_AS(table->initialize(*targetVectorData,
-                                        BaseDataType::I32,
-                                        "Test Meanings",
-                                        wrongValueSpecType),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize(*targetVectorData,
-                                        BaseDataType::I32,
-                                        "Test Meanings",
-                                        wrongValueShape),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize(*targetVectorData,
-                                        BaseDataType::I32,
-                                        "Test Meanings",
-                                        wrongMeaningSpecType),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize(*targetVectorData,
-                                        BaseDataType::I32,
-                                        "Test Meanings",
-                                        wrongMeaningShape),
-                      std::invalid_argument);
-    REQUIRE_THROWS_AS(table->initialize(*targetVectorData,
-                                        BaseDataType::I32,
-                                        "Test Meanings",
-                                        wrongMeaningDataType),
-                      std::invalid_argument);
+    REQUIRE(table->initialize(NWB::MeaningsTable::Spec()
+                                  .withTargetPath(targetVectorData->getPath())
+                                  .withValueType(BaseDataType::I32)
+                                  .withDescription("Test Meanings")
+                                  .withColumns(wrongValueSpecType))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::MeaningsTable::Spec()
+                                  .withTargetPath(targetVectorData->getPath())
+                                  .withValueType(BaseDataType::I32)
+                                  .withDescription("Test Meanings")
+                                  .withColumns(wrongValueShape))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::MeaningsTable::Spec()
+                                  .withTargetPath(targetVectorData->getPath())
+                                  .withValueType(BaseDataType::I32)
+                                  .withDescription("Test Meanings")
+                                  .withColumns(wrongMeaningSpecType))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::MeaningsTable::Spec()
+                                  .withTargetPath(targetVectorData->getPath())
+                                  .withValueType(BaseDataType::I32)
+                                  .withDescription("Test Meanings")
+                                  .withColumns(wrongMeaningShape))
+            == Status::Failure);
+    REQUIRE(table->initialize(NWB::MeaningsTable::Spec()
+                                  .withTargetPath(targetVectorData->getPath())
+                                  .withValueType(BaseDataType::I32)
+                                  .withDescription("Test Meanings")
+                                  .withColumns(wrongMeaningDataType))
+            == Status::Failure);
 
     io->close();
   }
 }
+
+TEST_CASE("MeaningsTable::Spec", "[table]")
+{
+  std::string path = getTestFilePath("testMeaningsTableSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Failure);  // no target
+    REQUIRE(NWB::MeaningsTable::Spec().withTargetPath("/codes").validate()
+            == Status::Failure);  // no value type and no columns
+    REQUIRE(NWB::MeaningsTable::Spec()
+                .withTargetPath("/codes")
+                .withValueType(IO::BaseDataType::I32)
+                .validate()
+            == Status::Success);
+  }
+
+  SECTION("initialize from a spec")
+  {
+    auto target = NWB::VectorData::create("/codes", io);
+    REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                   .withData(IO::ArrayDataSetConfig(
+                                       IO::BaseDataType::I32, {0}, {10}))
+                                   .withDescription("codes"))
+            == Status::Success);
+    auto meanings = NWB::MeaningsTable::create("/codes_meanings", io);
+    REQUIRE(
+        meanings->initialize(
+            NWB::MeaningsTable::Spec().withTargetPath("/codes").withValueType(
+                IO::BaseDataType::I32))
+        == Status::Success);
+    REQUIRE(io->objectExists("/codes_meanings/value"));
+    REQUIRE(io->attributeExists("/codes_meanings/target"));
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                ->initialize(NWB::MeaningsTable::Spec())
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    // The target of a MeaningsTable must be an existing dataset
+    io->createGroup("/a_group");
+    for (const std::string target : {"/missing", "/a_group"}) {
+      REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
+                  ->initialize(NWB::MeaningsTable::Spec()
+                                   .withTargetPath(target)
+                                   .withValueType(IO::BaseDataType::I32))
+              == Status::Failure);
+      REQUIRE_FALSE(io->objectExists("/bad_meanings"));
+    }
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("MeaningsTable deprecated positional initialize", "[table]")
+{
+  std::string path =
+      getTestFilePath("testMeaningsTableDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  io->createGroup("/dt");
+  auto target = NWB::VectorData::create("/dt/codes", io);
+  REQUIRE(target->initialize(NWB::VectorData::Spec()
+                                 .withData(IO::ArrayDataSetConfig(
+                                     IO::BaseDataType::I32, {0}, {10}))
+                                 .withDescription("codes"))
+          == Status::Success);
+  auto meanings = NWB::MeaningsTable::create("/dt/codes_meanings", io);
+  REQUIRE(meanings->initialize(*target, IO::BaseDataType::I32)
+          == Status::Success);
+  REQUIRE(io->objectExists("/dt/codes_meanings/value"));
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
