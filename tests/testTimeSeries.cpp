@@ -703,3 +703,129 @@ TEST_CASE("appendSamples writes at the position of the data", "[base]")
           == std::vector<double> {0.0, 0.1, 0.0, 0.2});
   readIO->close();
 }
+
+TEST_CASE("TimeSeries::Spec", "[base]")
+{
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("default values")
+  {
+    NWB::TimeSeries::Spec spec;
+    REQUIRE(spec.data == nullptr);
+    REQUIRE(spec.unit.empty());
+    REQUIRE(spec.description == "no description");
+    REQUIRE(spec.comments == "no comments");
+    REQUIRE(spec.continuity == NWB::TimeSeries::ContinuityType::Undefined);
+    REQUIRE_FALSE(spec.startingTime.has_value());
+    REQUIRE(spec.controlDescription.empty());
+  }
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::TimeSeries::Spec().withUnit("volts").validate()
+            == Status::Failure);  // missing data
+    REQUIRE(NWB::TimeSeries::Spec().withData(config).validate()
+            == Status::Failure);  // missing unit
+    REQUIRE(NWB::TimeSeries::Spec()
+                .withData(config)
+                .withUnit("volts")
+                .withStartingTime(-1.0)
+                .validate()
+            == Status::Failure);  // negative starting time
+    REQUIRE(NWB::TimeSeries::Spec()
+                .withData(config)
+                .withUnit("volts")
+                .withStartingTime(0.0)
+                .withStartingTimeRate(0.0f)
+                .validate()
+            == Status::Failure);  // invalid rate
+    REQUIRE(
+        NWB::TimeSeries::Spec().withData(config).withUnit("volts").validate()
+        == Status::Success);
+  }
+
+  SECTION("failed checks in initialize write nothing")
+  {
+    std::string path = getTestFilePath("testTimeSeriesSpecInvalid.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec().withUnit("volts"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/ts"));
+    // linked data with a missing target
+    auto series = NWB::TimeSeries::create("/series", io);
+    REQUIRE(series->initialize(
+                NWB::TimeSeries::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/missing/data"))
+                    .withUnit("volts"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/series"));
+    io->close();
+  }
+
+  SECTION("regular sampling rate")
+  {
+    std::string path = getTestFilePath("testTimeSeriesSpecRate.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                               .withData(config)
+                               .withUnit("m/s")
+                               .withStartingTime(2.0)
+                               .withStartingTimeRate(100.0f))
+            == Status::Success);
+    io->close();
+
+    std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+    readIO->open(IO::FileMode::ReadOnly);
+    auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+    REQUIRE(readTs->readStartingTime()->exists());
+    REQUIRE_FALSE(readTs->readTimestamps()->exists());
+    REQUIRE(readTs->readStartingTimeRate()->values().data[0] > 99.0f);
+    readIO->close();
+  }
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("TimeSeries deprecated positional initialize", "[base]")
+{
+  std::string path = getTestFilePath("testTimeSeriesDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig tsConfig(IO::BaseDataType::F32, {0}, {10});
+  auto ts = NWB::TimeSeries::create("/ts", io);
+  REQUIRE(ts->initialize(tsConfig,
+                         "m/s",
+                         "description",
+                         "comments",
+                         1.0f,
+                         -1.0f,
+                         0.0f,
+                         NWB::TimeSeries::ContinuityType::Continuous,
+                         0.0,  // starting time
+                         10.0f)
+          == Status::Success);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+  REQUIRE(readTs->readStartingTime()->exists());
+  readIO->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

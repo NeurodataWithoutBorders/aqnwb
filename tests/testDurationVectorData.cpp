@@ -189,3 +189,32 @@ TEST_CASE("DurationVectorData", "[event]")
     REQUIRE(initStatus == Status::Failure);
   }
 }
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("DurationVectorData deprecated positional initialize", "[event]")
+{
+  std::string path =
+      getTestFilePath("testDurationVectorDataDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto durations = NWB::DurationVectorData::create("/durations", io);
+  REQUIRE(
+      durations->initialize(
+          IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}), "durations")
+      == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
