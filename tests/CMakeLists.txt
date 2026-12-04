@@ -44,6 +44,7 @@ add_executable(aqnwb_test
     testVectorData.cpp
     testVectorIndex.cpp
     testTimeIntervals.cpp
+    testModules.cpp
     examples/test_HDF5IO_examples.cpp
     examples/test_example.cpp
     examples/testWorkflowExamples.cpp
@@ -57,6 +58,20 @@ add_executable(aqnwb_test
     examples/test_templated_RegisteredType_example.cpp
     examples/testTimeIntervalsWorkflowExamples.cpp
 )
+
+# Tests of the optional modules
+if(AQNWB_ENABLE_IMAGE)
+  target_sources(aqnwb_test PRIVATE
+      examples/testImageExamples.cpp
+  )
+endif()
+
+if(AQNWB_ENABLE_OPHYS)
+  target_sources(aqnwb_test PRIVATE
+      testOphys.cpp
+      examples/testOphysWorkflowExamples.cpp
+  )
+endif()
 
 # Ensure the aqnwb_test target can include headers from the current directory
 target_include_directories(aqnwb_test PRIVATE
@@ -95,6 +110,23 @@ set_target_properties(reader_executable PROPERTIES
     CXX_STANDARD ${AQNWB_CXX_STANDARD}
     CXX_STANDARD_REQUIRED ON
 )
+
+# ---- Registration of all types in a statically linked application ----
+# An application that uses no type classes only registers all neurodata_types
+# if the static library is linked as a whole archive. The test binary above
+# references all classes, so it cannot check this.
+
+if(NOT BUILD_SHARED_LIBS AND AQNWB_LINK_WHOLE_ARCHIVE)
+  add_executable(registration_test testRegistration.cpp)
+  target_link_libraries(registration_test PRIVATE aqnwb::aqnwb)
+  set_target_properties(registration_test PROPERTIES
+      CXX_STANDARD ${AQNWB_CXX_STANDARD}
+      CXX_STANDARD_REQUIRED ON
+  )
+  add_test(NAME registration_test
+           COMMAND registration_test
+                   ${CMAKE_CURRENT_BINARY_DIR}/testRegistration.h5)
+endif()
 
 # ---- End-of-file commands ----
 

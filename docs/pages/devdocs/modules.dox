@@ -1,0 +1,50 @@
+/**
+ * @page modules_page Optional Modules
+ *
+ * AqNWB groups the classes of some NWB namespaces into optional modules (e.g., optical physiology). Each
+ * module has a CMake option, so that users can build AqNWB without the types they do not need. The current
+ * options are listed in \ref dev_install_page. This page describes when to add a module and how to wire it
+ * into the build.
+ *
+ * \section modules_when When to add a module
+ *
+ * - **Add a module** for a group of neurodata_types that many users do not need, typically the types of a
+ *   schema file of a data modality (e.g., `nwb.ophys.yaml`, `nwb.ogen.yaml`, or `nwb.icephys.yaml`).
+ * - **Do not add a module** for types that the core of AqNWB uses (e.g., `TimeSeries`, `DynamicTable`, or
+ *   `Device`). These are always built.
+ * - **Ask a maintainer first.** Whether a group of types gets its own option, its name, and its
+ *   dependencies are design decisions. Discuss them in the issue or pull request before you start.
+ *
+ * \section modules_rules Rules
+ *
+ * - Each module lives in its own folder `src/nwb/<module>/`, and the code of a module only depends on the
+ *   core and on the modules it requires. The core never depends on a module, so the core classes do not
+ *   need `#ifdef`s.
+ * - Convenience functions of a module are free functions in the module (e.g., `Ophys::createImagingPlane`
+ *   in `nwb/ophys/OphysUtils.hpp`), not new `NWBFile` members.
+ * - Options default to `ON`.
+ * - If a module requires another module, enabling it also enables the required module, with a status
+ *   message. For example, `AQNWB_ENABLE_OPHYS` enables `AQNWB_ENABLE_IMAGE`.
+ * - If a module is disabled, files with its types can still be read: the objects are represented by the
+ *   generic `Container` and `Data` classes.
+ *
+ * \section modules_checklist Checklist for a new module
+ *
+ * Use the image and optical physiology modules as reference. For a module `<module>` (e.g., `icephys`)
+ * with the option `AQNWB_ENABLE_<MODULE>`:
+ *
+ * - **`CMakeLists.txt`:** add the `option(AQNWB_ENABLE_<MODULE> "..." ON)`, enable the required modules,
+ *   and, under the option, add the `.cpp` files with `target_sources` and the PUBLIC compile definition
+ *   `AQNWB_HAS_<MODULE>`. Print the state of the option with `message(STATUS ...)`.
+ * - **`cmake/install-rules.cmake`:** exclude `src/nwb/<module>` from the installed headers if the option
+ *   is off.
+ * - **`tests/CMakeLists.txt`:** add the tests of the module under the option.
+ * - **`tests/testModules.cpp`:** check that a file with a type of the module is read as the module's class
+ *   if the module is enabled, and as a generic `Container` otherwise.
+ * - **`.github/workflows/tests.yml`:** turn the option off in the matrix of the
+ *   `test-without-optional-modules` job, and add the module to the `excluded` folders that the job checks
+ *   in the installed headers.
+ * - **Docs:** add the option to `docs/pages/devdocs/install.dox`, `docs/pages/userdocs/install.dox`, and
+ *   `.github/copilot-instructions.md`.
+ * - **`CHANGELOG.md`:** add an entry for the new option.
+ */

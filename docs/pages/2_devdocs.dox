@@ -8,6 +8,7 @@
  * - \subpage dev_docs_page
  * - \subpage nwb_schema_page
  * - \subpage registered_type_page
+ * - \subpage modules_page
  * - \subpage integrating_extensions_page
  * - \subpage read_design_page
  * - \subpage record_design_page

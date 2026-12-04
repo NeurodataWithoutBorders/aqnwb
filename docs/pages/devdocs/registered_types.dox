@@ -682,8 +682,8 @@
  *   \ref AQNWB::NWB::Data::Spec "Data::Spec" and the fields are the attributes of the dataset. Dataset
  *   types can be used as table columns via \ref AQNWB::NWB::ColumnSpec "ColumnSpec" without further code.
  * - The `initialize(const Spec&)` method, which calls the `initialize` method of the parent
- *   type and creates the attributes, string datasets, array datasets (from the dataset configuration
- *   in the spec), untyped groups, and links defined by the type.
+ *   type and creates the attributes, scalar and 1D datasets with a value (e.g., text or numbers),
+ *   array datasets (from the dataset configuration in the spec), untyped groups, and links defined by the type.
  *
  * neurodata_types that are already implemented in AqNWB (e.g., `TimeSeries` or `DynamicTable`) are not
  * generated. Instead, the generated classes use the existing AqNWB classes (e.g., a generated
@@ -702,10 +702,9 @@
  *   required columns (via \ref AQNWB::NWB::ColumnSpec "ColumnSpec") to the generated
  *   `createDefaultColumnSpecs` and check them in `validateColumnSpecs`
  *   (see \ref AQNWB::NWB::EventsTable "EventsTable").
- * - `dtype`: Compound, undefined, and `numeric` dtypes, and arrays of references, which need to be handled
- *   manually. Scalar object references in attributes are generated as `std::shared_ptr` fields written via
- *   `createReferenceAttribute`.
- * - `scalar-dataset`: Numeric scalar datasets, which need to be created manually.
+ * - `dtype`: Compound, undefined, and `numeric` dtypes, arrays of references, and multi-dimensional datasets
+ *   with a value, which need to be handled manually. Scalar object references in attributes are generated as
+ *   `std::shared_ptr` fields written via `createReferenceAttribute`.
  * - `override`: Fields inherited from the parent for which the type sets a fixed or default value. Set
  *   the value in the constructor of the Spec and check it in `validate` (see
  *   \ref AQNWB::NWB::ElectricalSeries::Spec "ElectricalSeries::Spec").
