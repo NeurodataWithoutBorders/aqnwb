@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <optional>
+#include <stdexcept>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -10,6 +12,7 @@
 #include "nwb/event/EventsTable.hpp"
 #include "nwb/event/TimestampVectorData.hpp"
 #include "nwb/hdmf/table/ElementIdentifiers.hpp"
+#include "nwb/hdmf/table/VectorData.hpp"
 #include "testUtils.hpp"
 
 using namespace AQNWB;
@@ -386,3 +389,88 @@ TEST_CASE("EventsTable - float64 timestamp column", "[event]")
     io->close();
   }
 }
+
+TEST_CASE("EventsTable::Spec", "[event]")
+{
+  std::string path = getTestFilePath("testEventsTableSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("default columns and attributes")
+  {
+    auto events = NWB::EventsTable::create("/events_table", io);
+    REQUIRE(events->initialize(NWB::EventsTable::Spec()
+                                   .withDescription("events")
+                                   .withSourceDescription("a source"))
+            == Status::Success);
+    REQUIRE(io->objectExists("/events_table/timestamp"));
+    REQUIRE(io->attributeExists("/events_table/source_description"));
+  }
+
+  SECTION("invalid columns write nothing")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+                .withDescription("col"))};
+    REQUIRE(NWB::EventsTable::create("/events/bad", io)
+                ->initialize(NWB::EventsTable::Spec().withColumns(noId))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/events"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("EventsTable deprecated positional initialize and names", "[event]")
+{
+  std::string path = getTestFilePath("testEventsTableDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("forwards to the spec")
+  {
+    auto events = NWB::EventsTable::create("/events_table", io);
+    REQUIRE(events->initialize("events", "a source") == Status::Success);
+    REQUIRE(events->readSourceDescription()->values().data[0] == "a source");
+  }
+
+  SECTION("throws for invalid columns")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+                .withDescription("col"))};
+    REQUIRE_THROWS_AS(NWB::EventsTable::create("/bad_et", io)
+                          ->initialize("t", std::nullopt, noId),
+                      std::invalid_argument);
+    REQUIRE_FALSE(io->objectExists("/bad_et"));
+  }
+
+  SECTION("createDefaultDataSpecs is the old name of createDefaultColumnSpecs")
+  {
+    REQUIRE(NWB::EventsTable::createDefaultDataSpecs().size()
+            == NWB::EventsTable::createDefaultColumnSpecs().size());
+  }
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

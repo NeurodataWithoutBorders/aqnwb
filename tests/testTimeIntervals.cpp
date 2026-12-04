@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -392,3 +393,81 @@ TEST_CASE("TimeIntervals - invalid start_time data type", "[TimeIntervals]")
           == Status::Failure);
   io->close();
 }
+
+TEST_CASE("TimeIntervals::Spec", "[epoch]")
+{
+  std::string path = getTestFilePath("testTimeIntervalsSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("default columns")
+  {
+    auto intervals = NWB::TimeIntervals::create("/epochs", io);
+    REQUIRE(intervals->initialize(
+                NWB::TimeIntervals::Spec().withDescription("epochs"))
+            == Status::Success);
+    REQUIRE(io->objectExists("/epochs/start_time"));
+  }
+
+  SECTION("invalid columns write nothing")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+                .withDescription("col"))};
+    REQUIRE(NWB::TimeIntervals::create("/intervals/bad", io)
+                ->initialize(NWB::TimeIntervals::Spec().withColumns(noId))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/intervals"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("TimeIntervals deprecated positional initialize", "[epoch]")
+{
+  std::string path =
+      getTestFilePath("testTimeIntervalsDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("forwards to the spec")
+  {
+    auto intervals = NWB::TimeIntervals::create("/intervals_table", io);
+    REQUIRE(intervals->initialize("epochs") == Status::Success);
+    REQUIRE(io->objectExists("/intervals_table/start_time"));
+  }
+
+  SECTION("throws for invalid columns")
+  {
+    std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
+        NWB::ColumnSpec<NWB::VectorData>::create(
+            "col",
+            NWB::VectorData::Spec()
+                .withData(IO::ArrayDataSetConfig(
+                    IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
+                .withDescription("col"))};
+    REQUIRE_THROWS_AS(
+        NWB::TimeIntervals::create("/bad_ti", io)->initialize("t", noId),
+        std::invalid_argument);
+    REQUIRE_FALSE(io->objectExists("/bad_ti"));
+  }
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
