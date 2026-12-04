@@ -492,6 +492,16 @@ Status BaseRecordingData::setPosition(SizeType position)
   return Status::Success;
 }
 
+Status BaseRecordingData::setPosition(const SizeArray& position)
+{
+  // The position has one index per dimension; scalar datasets have none
+  if (m_position.empty() || position.size() != m_position.size()) {
+    return Status::Failure;
+  }
+  m_position = position;
+  return Status::Success;
+}
+
 void BaseRecordingData::updatePosition(const SizeArray& dataShape,
                                        const SizeArray& positionOffset)
 {

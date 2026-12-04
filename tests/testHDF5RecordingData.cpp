@@ -496,6 +496,38 @@ TEST_CASE("HDF5RecordingData position for appends", "[hdf5recordingdata]")
     hdf5io.close();
   }
 
+  SECTION("setPosition sets the position in all dimensions")
+  {
+    IO::HDF5::HDF5IO hdf5io(path);
+    hdf5io.open(IO::FileMode::Overwrite);
+    IO::ArrayDataSetConfig config(
+        BaseDataType::I32, SizeArray {0, 3}, SizeArray {4, 3});
+    auto dataset = hdf5io.createArrayDataSet(config, "/setposition");
+    // the number of indices must match the number of dimensions
+    REQUIRE(dataset->setPosition(SizeArray {1}) == Status::Failure);
+    REQUIRE(dataset->setPosition(SizeArray {1, 2, 3}) == Status::Failure);
+    REQUIRE(dataset->getPosition() == SizeArray {0, 0});
+    // append blocks of one column to the last column
+    REQUIRE(dataset->setPosition(SizeArray {0, 2}) == Status::Success);
+    std::vector<int> block = {1, 2};
+    for (int b = 0; b < 2; ++b) {
+      REQUIRE(dataset->writeDataBlock(
+                  SizeArray {2, 1}, BaseDataType::I32, block.data())
+              == Status::Success);
+    }
+    // only the first dimension moves
+    REQUIRE(dataset->getPosition() == SizeArray {4, 2});
+    // setting the first dimension keeps the other dimensions
+    REQUIRE(dataset->setPosition(1) == Status::Success);
+    REQUIRE(dataset->getPosition() == SizeArray {1, 2});
+    auto readData =
+        IO::DataBlock<int>::fromGeneric(hdf5io.readDataset("/setposition"));
+    REQUIRE(readData.shape == SizeArray {4, 3});
+    REQUIRE(readData.data
+            == std::vector<int> {0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0, 2});
+    hdf5io.close();
+  }
+
   SECTION("a new dataset with an initial size starts at 0")
   {
     IO::HDF5::HDF5IO hdf5io(path);
