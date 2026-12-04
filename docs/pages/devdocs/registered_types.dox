@@ -386,8 +386,7 @@
  *   \ref AQNWB::NWB::ElectricalSeries::Spec "ElectricalSeries::Spec" inherits from
  *   \ref AQNWB::NWB::TimeSeries::Spec "TimeSeries::Spec"), mirroring the inheritance in the schema.
  *   The root of the hierarchy is \ref AQNWB::NWB::RegisteredTypeSpec "RegisteredTypeSpec", which only
- *   defines the virtual ``validate()`` method. A spec does not need a macro of its own; the type it
- *   creates is determined by the class whose ``create`` and ``initialize`` methods are called.
+ *   defines the virtual ``validate()`` method.
  * - **Names:** A spec describes the content of an object, not its name. The path, and with it the name,
  *   is given when the object is created via ``T::create(path, io)`` (or, e.g., by the name argument of a
  *   function that creates the object). This keeps specs consistent across types, avoids a name that could
