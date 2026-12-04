@@ -258,7 +258,7 @@ public:
 
   /**
    * @brief Append samples to the data (and timestamps and control) of the
-   * series.
+   * series along the first dimension (i.e., along the time axis).
    *
    * The samples are written along the first dimension of the data, at the
    * position of the recording object of the data
