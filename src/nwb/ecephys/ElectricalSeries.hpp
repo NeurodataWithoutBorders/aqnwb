@@ -227,10 +227,12 @@ public:
    * the data (IO::BaseRecordingData::getPosition), if the counters are not
    * set yet.
    *
-   * The writers call this method on the first write. The position is 0
-   * unless it was set via IO::BaseRecordingData::setPosition, e.g., to
-   * continue after the data in the file after reopening a file. Set the
-   * position before the first write.
+   * Creates one counter per channel, with the number of channels taken from
+   * the second dimension of the shape of the data, and starts each counter at
+   * the position of the data. The writers call this method on the first
+   * write. The position is 0 unless it was set via
+   * IO::BaseRecordingData::setPosition, e.g., to continue after the data in
+   * the file after reopening a file. Set the position before the first write.
    *
    * @return Status::Success if the counters are set, otherwise
    * Status::Failure.
