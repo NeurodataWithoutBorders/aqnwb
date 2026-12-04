@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * Added the tutorial "Acquiring Optical Physiology Data" to the user docs. (@claude, @oruebel, [#389](https://github.com/NeurodataWithoutBorders/aqnwb/pull/389))
 * Added support for optogenetics with the `OptogeneticStimulusSite` and `OptogeneticSeries` types, and the functions `Ogen::createOptogeneticStimulusSite` and `Ogen::createOptogeneticSeries` in `nwb/ogen/OgenUtils.hpp`. (@claude, @oruebel, [#390](https://github.com/NeurodataWithoutBorders/aqnwb/pull/390))
 * Added the CMake options `AQNWB_ENABLE_IMAGE`, `AQNWB_ENABLE_OPHYS`, and `AQNWB_ENABLE_OGEN` (all `ON` by default) to build the optional modules. `AQNWB_ENABLE_OPHYS` also enables `AQNWB_ENABLE_IMAGE`. For an enabled module, `AQNWB_HAS_<MODULE>` is defined. (@claude, @oruebel, [#389](https://github.com/NeurodataWithoutBorders/aqnwb/pull/389), [#390](https://github.com/NeurodataWithoutBorders/aqnwb/pull/390))
+* Added the `DynamicTableRegion` type. (@claude, @oruebel, [#391](https://github.com/NeurodataWithoutBorders/aqnwb/pull/391))
 * Added `BaseIO::createScalarDataSet` to create scalar numeric datasets. (@claude, @oruebel, [#389](https://github.com/NeurodataWithoutBorders/aqnwb/pull/389))
 * **Updated the `schematype_to_aqnwb` utility to generate the Spec-based API:**
    * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
@@ -39,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       * **Migration Note:** Replace aggregate or designated initialization with the setters, e.g., `Subject::Spec().withSubjectId("mouse1").withAge("P90D")`.
    * **[BREAKING]** `Device::initialize` no longer accepts the arguments of `Container::initialize`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
       * **Migration Note:** Call `Device::initialize` with a `Device::Spec`.
+   * **[BREAKING]** `ElectricalSeries` creates its `electrodes` dataset as a `DynamicTableRegion`, which adds a recording object for each `ElectricalSeries`. (@claude, @oruebel, [#391](https://github.com/NeurodataWithoutBorders/aqnwb/pull/391))
+      * **Migration Note:** Use the recording object indexes returned by `NWBFile::createElectricalSeries` instead of computing them.
    * **[BREAKING]** The spec of a table column is no longer an `ArrayDataSetConfig`, and its fields are part of the `Spec` of the column type. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
       * **Migration Note:** Use `columnSpec->getDataConfig()` for the dataset configuration and `columnSpec->getSpec()` for the other fields (e.g., `getSpec().description`).
    * `NWBFile::createEventsTable` and `NWBFile::createTimeIntervals` return `nullptr` for invalid column specs instead of throwing `std::invalid_argument`. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
