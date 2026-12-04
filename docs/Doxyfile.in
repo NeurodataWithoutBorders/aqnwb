@@ -25,8 +25,11 @@ PREDEFINED           += "REGISTER_SUBCLASS_WITH_TYPENAME(T, BASE, NAMESPACE_VAR,
 PREDEFINED           += "REGISTER_SUBCLASS(T, BASE, NAMESPACE)=REGISTER_SUBCLASS_WITH_TYPENAME(T, BASE, NAMESPACE, #T)"
 PREDEFINED           += "REGISTER_SUBCLASS_IMPL(T)=bool T::registered_ = T::registerSubclass();"
 # Spec macros simplified so Doxygen sees only declarations
-PREDEFINED           += "DEFINE_SPEC_FIELD(SPEC, TYPE, MEMBER, SETTER, ...)=TYPE MEMBER = __VA_ARGS__; SPEC& SETTER(TYPE value) /**< Set the MEMBER field. Returns a reference to this spec to allow chaining. */;"
-PREDEFINED           += "INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, MEMBER, SETTER)=SPEC& SETTER(decltype(BASE_SPEC::MEMBER) value) /**< Sets BASE_SPEC::MEMBER via BASE_SPEC::SETTER. Returns a reference to this spec to allow chaining. */;"
+# The doc comment before a DEFINE_SPEC_FIELD documents the field. The setters have no doc comment in the
+# code, so the doc blocks of the setters are generated here. Keep them in sync with the overloads of the
+# setters described in the docs of the macros in src/nwb/RegisteredTypeSpec.hpp.
+PREDEFINED           += "DEFINE_SPEC_FIELD(SPEC, TYPE, MEMBER, SETTER, ...)=TYPE MEMBER = __VA_ARGS__; /** \brief Sets the \ref MEMBER field. \param value The new value of the field. An optional field also takes a value of the contained type (also as a braced list) or `std::nullopt`, and a dataset configuration can also be passed by reference (see \ref DEFINE_SPEC_FIELD). \return This spec, to chain further setters. */ SPEC& SETTER(TYPE value);"
+PREDEFINED           += "INHERIT_SPEC_SETTER(SPEC, BASE_SPEC, MEMBER, SETTER)=/** \brief Sets the inherited \ref MEMBER field of BASE_SPEC (see \ref INHERIT_SPEC_SETTER). \param value The new value of the field. It takes the same arguments as the setter of BASE_SPEC that it calls. \return This spec, to chain further setters. */ SPEC& SETTER(decltype(BASE_SPEC::MEMBER) value);"
 PREDEFINED           += H5_HAVE_ROS3_VFD
 PREDEFINED           += AQNWB_HAVE_REMFILE_VFD
 EXPAND_ONLY_PREDEF   = YES
