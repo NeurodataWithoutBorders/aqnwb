@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Reuse the types that AqNWB implements instead of generating them again (options `--aqnwb-src-dir` and `--no-reuse-aqnwb-types`). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Mark the code that needs a design decision with `AQNWB-TODO(<category>)` comments, including the table columns of `DynamicTable` subtypes. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
+* Added `AGENTS.md` and the agent skill `.agents/skills/add-neurodata-type`, which describes how to add a neurodata_type to AqNWB. (@claude, @oruebel, [#387](https://github.com/NeurodataWithoutBorders/aqnwb/pull/387))
 
 ### Changed
 * **Changes for applications that use AqNWB:**
