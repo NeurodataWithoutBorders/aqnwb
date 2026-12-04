@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstddef>
 #include <stdexcept>
 
 #include "io/BaseIO.hpp"
@@ -15,6 +16,42 @@ BaseDataType::BaseDataType(BaseDataType::Type t, SizeType s)
     : type(t)
     , typeSize(s)
 {
+}
+
+BaseDataType BaseDataType::Compound(const std::vector<CompoundMember>& members,
+                                    SizeType size)
+{
+  if (members.empty() || size == 0) {
+    throw std::invalid_argument(
+        "BaseDataType::Compound: A compound type needs at least one member "
+        "and a size > 0.");
+  }
+  for (size_t i = 0; i < members.size(); ++i) {
+    const SizeType memberSize = getScalarNumBytes(members[i].type);
+    if (memberSize == 0) {
+      throw std::invalid_argument("BaseDataType::Compound: The member '"
+                                  + members[i].name
+                                  + "' must be a scalar numeric type.");
+    }
+    if (members[i].offset + memberSize > size) {
+      throw std::invalid_argument("BaseDataType::Compound: The member '"
+                                  + members[i].name
+                                  + "' does not fit into the compound size.");
+    }
+    const std::string& name = members[i].name;
+    if (std::any_of(members.begin(),
+                    members.begin() + static_cast<std::ptrdiff_t>(i),
+                    [&name](const CompoundMember& other)
+                    { return other.name == name; }))
+    {
+      throw std::invalid_argument(
+          "BaseDataType::Compound: Duplicate member name '" + name + "'.");
+    }
+  }
+  BaseDataType result(T_COMPOUND, 1);
+  result.members = members;
+  result.compoundSize = size;
+  return result;
 }
 
 BaseDataType BaseDataType::STR(SizeType size)

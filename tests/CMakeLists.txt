@@ -46,6 +46,7 @@ add_executable(aqnwb_test
     testVectorIndex.cpp
     testTimeIntervals.cpp
     testModules.cpp
+    examples/testCompoundExamples.cpp
     examples/test_HDF5IO_examples.cpp
     examples/test_example.cpp
     examples/testWorkflowExamples.cpp

@@ -1059,7 +1059,7 @@ TEST_CASE("DynamicTable", "[table]")
 
   SECTION("test ragged array columns with different data types")
   {
-    auto testRaggedType = [&tablePath](IO::BaseDataType indexType,
+    auto testRaggedType = [&tablePath](const IO::BaseDataType& indexType,
                                        const std::string& typeName,
                                        bool shouldSucceed)
     {
@@ -1140,8 +1140,8 @@ TEST_CASE("DynamicTable", "[table]")
 
     // Explicitly test that non-integral index types fail (by verifying that
     // VectorIndex::initialize rejects them, fulfilling our contract).
-    auto testBadIndexInit =
-        [&tablePath](IO::BaseDataType badIndexType, const std::string& typeName)
+    auto testBadIndexInit = [&tablePath](const IO::BaseDataType& badIndexType,
+                                         const std::string& typeName)
     {
       std::string path = getTestFilePath("testDynamicTableRaggedArray_bad_"
                                          + typeName + ".h5");

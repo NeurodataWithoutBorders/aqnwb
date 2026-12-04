@@ -258,3 +258,67 @@ TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
   REQUIRE(responses.shape == SizeArray {200, 3});
   REQUIRE(roiIndices.data == std::vector<int32_t> {0, 1, 2});
 }
+
+TEST_CASE("ophysPixelMaskWorkflowExamples", "[ophys]")
+{
+  std::string path = getTestFilePath("exampleOphysPixelMasks.nwb");
+
+  // Create the NWBFile, the Device, and the ImagingPlane as in the two-photon
+  // imaging workflow
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(
+      nwbfile->initialize(NWB::NWBFile::Spec()
+                              .withIdentifier(generateUuid())
+                              .withSessionDescription("a pixel mask session")
+                              .withSubject(getTestSubjectSpec()))
+      == Status::Success);
+  auto microscope = NWB::Device::create("/general/devices/microscope", io);
+  REQUIRE(microscope->initialize(
+              NWB::Device::Spec().withDescription("Two-photon microscope"))
+          == Status::Success);
+  auto imagingPlane = NWB::Ophys::createImagingPlane(
+      *nwbfile,
+      "imaging_plane",
+      NWB::ImagingPlane::Spec()
+          .withExcitationLambda(920.0f)
+          .withIndicator("GCaMP6s")
+          .withLocation("VISp")
+          .withDevice(microscope)
+          .withOpticalChannel("green",
+                              NWB::OpticalChannel::Spec()
+                                  .withDescription("Green channel")
+                                  .withEmissionLambda(510.0f)));
+  REQUIRE(imagingPlane != nullptr);
+
+  // [example_ophys_pixel_masks_snippet]
+  // Create a PlaneSegmentation with a pixel_mask column instead of an
+  // image_mask column (use withVoxelMask(true) for voxel masks)
+  auto planeSegmentation = NWB::Ophys::createPlaneSegmentation(
+      *nwbfile,
+      "PlaneSegmentation",
+      NWB::PlaneSegmentation::Spec()
+          .withDescription("ROIs defined by pixel masks")
+          .withImagingPlane(imagingPlane)
+          .withPixelMask(true));
+
+  // Add two ROIs, each defined by a list of (x, y, weight) entries
+  Status status = planeSegmentation->addPixelMasks(
+      {{{0, 0, 1.0f}, {0, 1, 0.5f}},
+       {{5, 5, 1.0f}, {5, 6, 1.0f}, {6, 5, 1.0f}}});
+  // [example_ophys_pixel_masks_snippet]
+  REQUIRE(planeSegmentation != nullptr);
+  REQUIRE(status == Status::Success);
+  REQUIRE(nwbfile->finalize() == Status::Success);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readPlane = NWB::RegisteredType::create<NWB::PlaneSegmentation>(
+      "/processing/ophys/ImageSegmentation/PlaneSegmentation", readIO);
+  REQUIRE(readPlane->getNumberOfRows() == 2);
+  REQUIRE(readPlane->readPixelMaskIndex()->readData<uint32_t>()->values().data
+          == std::vector<uint32_t> {2, 5});
+  readIO->close();
+}
