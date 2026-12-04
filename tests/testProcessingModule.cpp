@@ -316,3 +316,51 @@ TEST_CASE("ProcessingModule initialize fails when IO is deleted",
       NWB::ProcessingModule::Spec().withDescription("should fail"));
   REQUIRE(result == Status::Failure);
 }
+
+TEST_CASE("ProcessingModule::Spec", "[processingmodule]")
+{
+  std::string path = getTestFilePath("testProcessingModuleSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto module = NWB::ProcessingModule::create("/processing_module", io);
+  REQUIRE(module != nullptr);
+  REQUIRE(module->initialize(
+              NWB::ProcessingModule::Spec().withDescription("processed data"))
+          == Status::Success);
+  REQUIRE(module->getPath() == "/processing_module");
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readModule = NWB::RegisteredType::create<NWB::ProcessingModule>(
+      "/processing_module", readIO);
+  REQUIRE(readModule->readDescription()->values().data[0] == "processed data");
+  readIO->close();
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("ProcessingModule deprecated positional initialize",
+          "[processingmodule]")
+{
+  std::string path =
+      getTestFilePath("testProcessingModuleDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto module = NWB::ProcessingModule::create("/module", io);
+  REQUIRE(module->initialize("module") == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

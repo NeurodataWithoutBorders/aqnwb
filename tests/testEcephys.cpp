@@ -820,3 +820,105 @@ TEST_CASE("appendSamples keeps the writers of the ecephys series consistent",
 
   io->close();
 }
+
+TEST_CASE("ElectricalSeries::Spec", "[ecephys]")
+{
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0}, {10});
+  Types::ChannelVector channels = getMockChannelArrays(2, 1)[0];
+
+  SECTION("default values")
+  {
+    REQUIRE(NWB::ElectricalSeries::Spec().unit == "volts");
+    REQUIRE(NWB::ElectricalSeries::Spec().useChannelConversion);
+  }
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::ElectricalSeries::Spec().withData(config).validate()
+            == Status::Failure);  // missing channels
+    REQUIRE(NWB::ElectricalSeries::Spec()
+                .withData(config)
+                .withChannelVector(channels)
+                .withUnit("millivolts")
+                .validate()
+            == Status::Failure);  // unit is fixed to volts
+    REQUIRE(NWB::ElectricalSeries::Spec()
+                .withData(config)
+                .withChannelVector(channels)
+                .validate()
+            == Status::Success);
+  }
+
+  SECTION("a missing electrodes table writes nothing")
+  {
+    std::string path = getTestFilePath("testElectricalSeriesSpecNoTable.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto es = NWB::ElectricalSeries::create("/es", io);
+    REQUIRE(es->initialize(NWB::ElectricalSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                               .withChannelVector(channels))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/es"));
+    io->close();
+  }
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("Deprecated positional initialize of the ecephys series", "[ecephys]")
+{
+  std::string path = getTestFilePath("testEcephysDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  std::vector<Types::ChannelVector> mockArrays = getMockChannelArrays(2, 1);
+  std::string groupName = mockArrays[0][0].getGroupName();
+  io->createGroup("/general");
+  io->createGroup("/general/devices");
+  io->createGroup("/general/extracellular_ephys");
+  auto device = NWB::Device::create("/general/devices/" + groupName, io);
+  REQUIRE(device->initialize(NWB::Device::Spec()) == Status::Success);
+  auto elecGroup = NWB::ElectrodeGroup::create(
+      "/general/extracellular_ephys/" + groupName, io);
+  REQUIRE(elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                                    .withDescription("description")
+                                    .withLocation("unknown")
+                                    .withDevice(device))
+          == Status::Success);
+  auto elecTable = NWB::ElectrodesTable::create(io);
+  REQUIRE(elecTable->initialize("description") == Status::Success);
+  elecTable->addElectrodes(mockArrays[0]);
+  REQUIRE(elecTable->finalize() == Status::Success);
+
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0, 2}, {10, 2});
+  auto es = NWB::ElectricalSeries::create("/es", io);
+  REQUIRE(es->initialize(config, mockArrays[0], "es") == Status::Success);
+  IO::ArrayDataSetConfig sesConfig(
+      IO::BaseDataType::F32, {0, 2, 5}, {10, 0, 0});
+  auto ses = NWB::SpikeEventSeries::create("/ses", io);
+  REQUIRE(ses->initialize(sesConfig, mockArrays[0], "ses") == Status::Success);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readEs =
+      NWB::RegisteredType::create<NWB::ElectricalSeries>("/es", readIO);
+  // the comments of the deprecated method are taken from the first channel
+  REQUIRE(readEs->readComments()->values().data[0]
+          == mockArrays[0][0].getComments());
+  readIO->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif
