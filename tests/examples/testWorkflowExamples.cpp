@@ -1,4 +1,5 @@
 
+#include <algorithm>
 #include <numeric>  // for std::iota
 
 #include <catch2/catch_test_macros.hpp>
@@ -231,6 +232,13 @@ TEST_CASE("workflowExamples")
     auto appendedData = readSeries->readData<int16_t>()->values();
     REQUIRE(appendedData.shape[0] == samplesInFile + bufferSize);
     REQUIRE(appendedData.data[samplesInFile * numChInArray0] == allChBuf[0]);
+    // The timestamps are appended at the same position as the data
+    auto appendedTimestamps = readSeries->readTimestamps()->values();
+    REQUIRE(appendedTimestamps.shape[0] == samplesInFile + bufferSize);
+    REQUIRE(std::equal(allChTimestamps.begin(),
+                       allChTimestamps.end(),
+                       appendedTimestamps.data.begin()
+                           + static_cast<std::ptrdiff_t>(samplesInFile)));
     readIO->close();
   }
 }
