@@ -113,10 +113,7 @@ public:
   [[deprecated("use createDefaultColumnSpecs")]]
   static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
       const AQNWB::IO::BaseDataType& valueDataType,
-      const SizeType rowChunkSize = 100)
-  {
-    return createDefaultColumnSpecs(valueDataType, rowChunkSize);
-  }
+      const SizeType rowChunkSize = 100);
 
   /**
    * @brief Initialize the object
@@ -128,7 +125,6 @@ public:
    * @param description Description of the table (optional)
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the column specs are invalid.
    */
   [[deprecated("Use MeaningsTable::initialize(const MeaningsTable::Spec&)")]]
   Status initialize(const VectorData& targetVectorData,
