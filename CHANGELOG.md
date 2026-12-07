@@ -27,8 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       * **Migration Note:** Replace aggregate or designated initialization with the setters, e.g., `Subject::Spec().withSubjectId("mouse1").withAge("P90D")`.
    * **[BREAKING]** `Device::initialize` no longer accepts the arguments of `Container::initialize`. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
       * **Migration Note:** Call `Device::initialize` with a `Device::Spec`.
-   * **[BREAKING]** The spec of a table column is no longer an `ArrayDataSetConfig`, and its fields are part of the `Spec` of the column type. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
-      * **Migration Note:** Use `columnSpec->getDataConfig()` for the dataset configuration and `columnSpec->getSpec()` for the other fields (e.g., `getSpec().description`).
+   * **[BREAKING]** A table column spec (e.g., `VectorData::DataSpec`, now `ColumnSpec<VectorData>`) no longer derives from `ArrayDataSetConfig`. It holds the column name and the `Spec` of the column type, and the dataset configuration is the `data` field of that `Spec`. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
+      * **Migration Note:** Instead of using the column spec as a dataset configuration, use `columnSpec->getDataConfig()` (or `columnSpec->getSpec().data`), and use `columnSpec->getSpec()` for the other fields (e.g., `getSpec().description`).
    * `NWBFile::createEventsTable` and `NWBFile::createTimeIntervals` return `nullptr`, and the positional `initialize` methods of `DynamicTable`, `TimeIntervals`, `EventsTable`, `ElectrodesTable`, `MeaningsTable`, and `VectorIndex` return `Status::Failure`, for invalid column specs or data instead of throwing `std::invalid_argument`, like `initialize(const Spec&)`. (@claude, @oruebel, [#402](https://github.com/NeurodataWithoutBorders/aqnwb/pull/402))
       * **Migration Note:** Check the returned pointer or `Status` instead of catching the exception.
 * **Changes for developers of neurodata types and extensions:**
