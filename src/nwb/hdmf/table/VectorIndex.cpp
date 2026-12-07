@@ -59,20 +59,6 @@ Status VectorIndex::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                                const std::string& description,
                                const std::string& targetPath)
 {
-  // Keep the exceptions of the positional method for invalid data
-  auto ioPtr = getIO();
-  if (ioPtr) {
-    SizeArray shape, chunking;
-    BaseDataType dataType;
-    if (dataConfig.getProperties(ioPtr.get(), shape, chunking, dataType)
-            == Status::Success
-        && !isValidIndexConfig(dataType, shape))
-    {
-      throw std::invalid_argument(
-          "VectorIndex::initialize invalid dataConfig requires a 1D unsigned "
-          "int type");
-    }
-  }
   // Use the configuration without copying it
   Spec spec;
   spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
