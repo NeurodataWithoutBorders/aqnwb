@@ -1667,7 +1667,7 @@ TEST_CASE("DynamicTable deprecated positional initialize", "[table]")
     REQUIRE(table->readDescription()->values().data[0] == "a table");
   }
 
-  SECTION("throws for invalid columns")
+  SECTION("fails for invalid columns without writing anything")
   {
     std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
         NWB::ColumnSpec<NWB::VectorData>::create(
@@ -1676,9 +1676,8 @@ TEST_CASE("DynamicTable deprecated positional initialize", "[table]")
                 .withData(
                     IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
                 .withDescription("col"))};
-    REQUIRE_THROWS_AS(
-        NWB::DynamicTable::create("/bad_dt", io)->initialize("t", noId),
-        std::invalid_argument);
+    REQUIRE(NWB::DynamicTable::create("/bad_dt", io)->initialize("t", noId)
+            == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/bad_dt"));
   }
   io->close();

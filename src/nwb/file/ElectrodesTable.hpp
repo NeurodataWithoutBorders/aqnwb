@@ -88,10 +88,7 @@ public:
    */
   [[deprecated("use createDefaultColumnSpecs")]]
   static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
-      const SizeType rowChunkSize = 100)
-  {
-    return createDefaultColumnSpecs(rowChunkSize);
-  }
+      const SizeType rowChunkSize = 100);
 
   /**
    * @brief Initializes the ElectrodesTable.
@@ -102,7 +99,6 @@ public:
    * extracellular electrodes")
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the column specs are invalid.
    */
   [[deprecated(
       "Use ElectrodesTable::initialize(const ElectrodesTable::Spec&)")]]
