@@ -44,11 +44,8 @@ DynamicTable::~DynamicTable() {}
 Status DynamicTable::initialize(const std::string& description,
                                 const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  const auto effectiveSpecs =
-      columnSpecs.empty() ? createDefaultColumnSpecs() : columnSpecs;
-  throwIfInvalidColumnSpecs(effectiveSpecs);
   return initialize(
-      Spec().withDescription(description).withColumns(effectiveSpecs));
+      Spec().withDescription(description).withColumns(columnSpecs));
 }
 
 Status DynamicTable::initialize(const Spec& spec)
@@ -106,15 +103,6 @@ Status DynamicTable::initialize(const Spec& spec)
   return containerStatus && configureStatus;
 }
 
-void DynamicTable::throwIfInvalidColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
-{
-  if (validateColumnSpecs(columnSpecs) != Status::Success) {
-    throw std::invalid_argument(
-        "DynamicTable::initialize: provided column specs are invalid.");
-  }
-}
-
 Status DynamicTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
@@ -142,6 +130,12 @@ std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultColumnSpecs(
       "id",
       ElementIdentifiers::Spec().withData(IO::ArrayDataSetConfig(
           IO::BaseDataType::I32, SizeArray {0}, SizeArray {rowChunkSize})))};
+}
+
+std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultDataSpecs(
+    const SizeType rowChunkSize)
+{
+  return createDefaultColumnSpecs(rowChunkSize);
 }
 
 void DynamicTable::setColNames(const std::vector<std::string>& newColNames)
