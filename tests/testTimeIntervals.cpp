@@ -449,7 +449,7 @@ TEST_CASE("TimeIntervals deprecated positional initialize", "[epoch]")
     REQUIRE(io->objectExists("/intervals_table/start_time"));
   }
 
-  SECTION("throws for invalid columns")
+  SECTION("fails for invalid columns without writing anything")
   {
     std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
         NWB::ColumnSpec<NWB::VectorData>::create(
@@ -458,9 +458,8 @@ TEST_CASE("TimeIntervals deprecated positional initialize", "[epoch]")
                 .withData(IO::ArrayDataSetConfig(
                     IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
                 .withDescription("col"))};
-    REQUIRE_THROWS_AS(
-        NWB::TimeIntervals::create("/bad_ti", io)->initialize("t", noId),
-        std::invalid_argument);
+    REQUIRE(NWB::TimeIntervals::create("/bad_ti", io)->initialize("t", noId)
+            == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/bad_ti"));
   }
   io->close();

@@ -66,6 +66,12 @@ ElectrodesTable::createDefaultColumnSpecs(const SizeType rowChunkSize)
   return specs;
 }
 
+std::vector<DynamicTable::ColumnSpecPtr>
+ElectrodesTable::createDefaultDataSpecs(const SizeType rowChunkSize)
+{
+  return createDefaultColumnSpecs(rowChunkSize);
+}
+
 Status ElectrodesTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
@@ -89,13 +95,8 @@ Status ElectrodesTable::initialize(
     const std::string& description,
     const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultColumnSpecs();
-  }
-  throwIfInvalidColumnSpecs(specsToUse);
   return initialize(
-      Spec().withDescription(description).withColumns(specsToUse));
+      Spec().withDescription(description).withColumns(columnSpecs));
 }
 
 Status ElectrodesTable::initialize(const Spec& spec)

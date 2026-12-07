@@ -62,6 +62,12 @@ MeaningsTable::createDefaultColumnSpecs(
   return specs;
 }
 
+std::vector<DynamicTable::ColumnSpecPtr> MeaningsTable::createDefaultDataSpecs(
+    const AQNWB::IO::BaseDataType& valueDataType, const SizeType rowChunkSize)
+{
+  return createDefaultColumnSpecs(valueDataType, rowChunkSize);
+}
+
 Status MeaningsTable::Spec::validate() const
 {
   Status status = DynamicTable::Spec::validate();
@@ -85,16 +91,11 @@ Status MeaningsTable::initialize(const VectorData& targetVectorData,
                                  const std::string& description,
                                  const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultColumnSpecs(valueDataType);
-  }
-  throwIfInvalidColumnSpecs(specsToUse);
   return initialize(Spec()
                         .withTargetPath(targetVectorData.getPath())
                         .withValueType(valueDataType)
                         .withDescription(description)
-                        .withColumns(specsToUse));
+                        .withColumns(columnSpecs));
 }
 
 Status MeaningsTable::initialize(const Spec& spec)

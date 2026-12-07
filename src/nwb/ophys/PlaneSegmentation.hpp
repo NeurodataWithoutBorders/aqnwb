@@ -126,7 +126,6 @@ public:
    *
    * @param spec The specification of the PlaneSegmentation.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the column specs are invalid.
    */
   Status initialize(const Spec& spec);
 
