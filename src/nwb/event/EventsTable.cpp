@@ -149,9 +149,8 @@ Status EventsTable::initialize(const Spec& spec)
     }
   }
 
-  // Call parent initialize method.
-  Status initStatus = DynamicTable::initialize(tableSpec);
-  if (initStatus != Status::Success) {
+  // Create the table and its columns
+  if (DynamicTable::initialize(tableSpec) != Status::Success) {
     return Status::Failure;
   }
 
@@ -162,5 +161,5 @@ Status EventsTable::initialize(const Spec& spec)
     return ioPtr->createAttribute(
         tableSpec.sourceDescription.value(), m_path, "source_description");
   }
-  return initStatus;
+  return Status::Success;
 }
