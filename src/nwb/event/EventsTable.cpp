@@ -86,21 +86,30 @@ std::vector<DynamicTable::ColumnSpecPtr> EventsTable::createDefaultColumnSpecs(
   return specs;
 }
 
+std::vector<DynamicTable::ColumnSpecPtr> EventsTable::createDefaultDataSpecs(
+    std::optional<float> timestampResolution,
+    bool createDurationColumn,
+    std::optional<float> durationResolution,
+    const bool createAnnotationColumn,
+    const SizeType rowChunkSize)
+{
+  return createDefaultColumnSpecs(timestampResolution,
+                                  createDurationColumn,
+                                  durationResolution,
+                                  createAnnotationColumn,
+                                  rowChunkSize);
+}
+
 // Initialize the object
 Status EventsTable::initialize(
     const std::string& description,
     const std::optional<std::string>& sourceDescription,
     const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultColumnSpecs();
-  }
-  throwIfInvalidColumnSpecs(specsToUse);
   return initialize(Spec()
                         .withDescription(description)
                         .withSourceDescription(sourceDescription)
-                        .withColumns(specsToUse));
+                        .withColumns(columnSpecs));
 }
 
 Status EventsTable::initialize(const Spec& spec)
