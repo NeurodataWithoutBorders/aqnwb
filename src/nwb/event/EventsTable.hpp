@@ -103,14 +103,7 @@ public:
       bool createDurationColumn = false,
       std::optional<float> durationResolution = std::nullopt,
       const bool createAnnotationColumn = false,
-      const SizeType rowChunkSize = 100)
-  {
-    return createDefaultColumnSpecs(timestampResolution,
-                                    createDurationColumn,
-                                    durationResolution,
-                                    createAnnotationColumn,
-                                    rowChunkSize);
-  }
+      const SizeType rowChunkSize = 100);
 
   /**
    * @brief Initialize the object
@@ -123,7 +116,6 @@ public:
    * provided (default), then the attribute will not be created.
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the column specs are invalid.
    */
   [[deprecated("Use EventsTable::initialize(const EventsTable::Spec&)")]]
   Status initialize(
