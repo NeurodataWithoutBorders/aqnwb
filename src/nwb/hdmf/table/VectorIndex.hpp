@@ -133,7 +133,6 @@ public:
    * unsigned int data type.
    * @param description The description of the VectorIndex
    * @param targetPath The path to the target VectorData
-   * @throw std::invalid_argument if the data type or shape is invalid.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
   [[deprecated("use initialize(const VectorIndex::Spec&)")]]

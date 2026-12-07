@@ -636,14 +636,15 @@ TEST_CASE("VectorIndex deprecated positional initialize", "[base]")
             == Status::Success);
   }
 
-  SECTION("still throws for invalid data")
+  SECTION("fails for invalid data without writing anything")
   {
     auto index = NWB::VectorIndex::create("/bad_index", io);
-    REQUIRE_THROWS_AS(index->initialize(IO::ArrayDataSetConfig(
-                                            IO::BaseDataType::I32, {0}, {10}),
-                                        "index",
-                                        "/vd"),
-                      std::invalid_argument);
+    REQUIRE(index->initialize(
+                IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
+                "index",
+                "/vd")
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/bad_index"));
   }
   io->close();
 }
