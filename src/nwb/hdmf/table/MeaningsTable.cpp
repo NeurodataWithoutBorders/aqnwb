@@ -134,10 +134,9 @@ Status MeaningsTable::initialize(const Spec& spec)
     tableSpec.columns = createDefaultColumnSpecs(tableSpec.valueType.value());
   }
 
-  // Call parent initialize method. This checks the column specs, initializes
-  // the DynamicTable, and creates the description attribute.
-  Status initStatus = DynamicTable::initialize(tableSpec);
-  if (initStatus != Status::Success) {
+  // Check the column specs and create the table, its columns, and the
+  // description attribute
+  if (DynamicTable::initialize(tableSpec) != Status::Success) {
     return Status::Failure;
   }
 
