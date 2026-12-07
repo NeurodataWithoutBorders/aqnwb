@@ -446,7 +446,7 @@ TEST_CASE("EventsTable deprecated positional initialize and names", "[event]")
     REQUIRE(events->readSourceDescription()->values().data[0] == "a source");
   }
 
-  SECTION("throws for invalid columns")
+  SECTION("fails for invalid columns without writing anything")
   {
     std::vector<NWB::DynamicTable::ColumnSpecPtr> noId = {
         NWB::ColumnSpec<NWB::VectorData>::create(
@@ -455,9 +455,9 @@ TEST_CASE("EventsTable deprecated positional initialize and names", "[event]")
                 .withData(IO::ArrayDataSetConfig(
                     IO::BaseDataType::F32, SizeArray {0}, SizeArray {10}))
                 .withDescription("col"))};
-    REQUIRE_THROWS_AS(NWB::EventsTable::create("/bad_et", io)
-                          ->initialize("t", std::nullopt, noId),
-                      std::invalid_argument);
+    REQUIRE(NWB::EventsTable::create("/bad_et", io)
+                ->initialize("t", std::nullopt, noId)
+            == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/bad_et"));
   }
 

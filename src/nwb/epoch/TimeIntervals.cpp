@@ -78,6 +78,15 @@ TimeIntervals::createDefaultColumnSpecs(const std::string& timeIntervalsPath,
   return specs;
 }
 
+std::vector<DynamicTable::ColumnSpecPtr> TimeIntervals::createDefaultDataSpecs(
+    const std::string& timeIntervalsPath,
+    const SizeType rowChunkSize,
+    const bool addTagsColumn)
+{
+  return createDefaultColumnSpecs(
+      timeIntervalsPath, rowChunkSize, addTagsColumn);
+}
+
 Status TimeIntervals::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
@@ -103,13 +112,8 @@ Status TimeIntervals::validateColumnSpecs(
 Status TimeIntervals::initialize(const std::string& description,
                                  const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  std::vector<ColumnSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultColumnSpecs(this->getPath());
-  }
-  throwIfInvalidColumnSpecs(specsToUse);
   return initialize(
-      Spec().withDescription(description).withColumns(specsToUse));
+      Spec().withDescription(description).withColumns(columnSpecs));
 }
 
 Status TimeIntervals::initialize(const Spec& spec)
