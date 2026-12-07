@@ -127,7 +127,9 @@ Status EventsTable::initialize(const Spec& spec)
     tableSpec.columns = createDefaultColumnSpecs();
   }
 
-  // Check the spec and the column specs before anything is written
+  // Check the spec and the column specs before anything is written.
+  // DynamicTable::initialize checks them again, but only after the events
+  // group has been created below.
   if (tableSpec.validate() != Status::Success
       || validateColumnSpecs(tableSpec.columns) != Status::Success)
   {
