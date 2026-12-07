@@ -131,7 +131,9 @@ Status TimeIntervals::initialize(const Spec& spec)
     return Status::Failure;
   }
 
-  // Check the spec and the column specs before anything is written
+  // Check the spec and the column specs before anything is written.
+  // DynamicTable::initialize checks them again, but only after the intervals
+  // group has been created below.
   if (tableSpec.validate() != Status::Success
       || validateColumnSpecs(tableSpec.columns) != Status::Success)
   {
