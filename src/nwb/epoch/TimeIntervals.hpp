@@ -82,11 +82,7 @@ public:
   static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
       const std::string& timeIntervalsPath,
       const SizeType rowChunkSize = 100,
-      const bool addTagsColumn = false)
-  {
-    return createDefaultColumnSpecs(
-        timeIntervalsPath, rowChunkSize, addTagsColumn);
-  }
+      const bool addTagsColumn = false);
 
   /**
    * @brief Initializes the TimeIntervals table
@@ -96,7 +92,6 @@ public:
    * @param description The description of the table
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the column specs are invalid.
    */
   [[deprecated("Use TimeIntervals::initialize(const TimeIntervals::Spec&)")]]
   Status initialize(const std::string& description,

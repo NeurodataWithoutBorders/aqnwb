@@ -99,7 +99,6 @@ public:
    * @param columnSpecs Optional ordered specs of the columns to create. If
    *        empty, the default columns (createDefaultColumnSpecs) are created.
    * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the provided column specs are invalid.
    */
   [[deprecated("Use DynamicTable::initialize(const DynamicTable::Spec&)")]]
   Status initialize(const std::string& description,
@@ -156,10 +155,7 @@ public:
    */
   [[deprecated("use createDefaultColumnSpecs")]]
   static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
-      const SizeType rowChunkSize = 100)
-  {
-    return createDefaultColumnSpecs(rowChunkSize);
-  }
+      const SizeType rowChunkSize = 100);
 
   /**
    * @brief Finalizes writing the DynamicTable.
@@ -446,18 +442,6 @@ public:
       const std::string& objectName) const;
 
 protected:
-  /**
-   * @brief Throws if the column specs are invalid for this table type.
-   *
-   * Used by the deprecated positional `initialize` methods of the table types,
-   * which throw for invalid column specs, unlike initialize(const Spec&).
-   *
-   * @param columnSpecs The column specs to check (see validateColumnSpecs).
-   * @throw std::invalid_argument if the column specs are invalid.
-   */
-  void throwIfInvalidColumnSpecs(
-      const std::vector<ColumnSpecPtr>& columnSpecs) const;
-
   /**
    *  @brief Add a column name to m_colNames while preventing duplicates
    *
