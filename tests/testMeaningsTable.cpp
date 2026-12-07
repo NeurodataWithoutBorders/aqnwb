@@ -2,6 +2,7 @@
 #include <catch2/matchers/catch_matchers_all.hpp>
 
 #include "io/hdf5/HDF5IO.hpp"
+#include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "nwb/hdmf/table/MeaningsTable.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
 #include "testUtils.hpp"
@@ -302,9 +303,18 @@ TEST_CASE("MeaningsTable::Spec", "[table]")
                 ->initialize(NWB::MeaningsTable::Spec())
             == Status::Failure);
     REQUIRE_FALSE(io->objectExists("/bad_meanings"));
-    // The target of a MeaningsTable must be an existing dataset
+    // The target of a MeaningsTable must be an existing VectorData. Fails
+    // for a group, a dataset without a type, and a dataset of another type.
     io->createGroup("/a_group");
-    for (const std::string target : {"/missing", "/a_group"}) {
+    io->createArrayDataSet(
+        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}), "/untyped");
+    REQUIRE(NWB::ElementIdentifiers::create("/ids", io)
+                ->initialize(NWB::ElementIdentifiers::Spec().withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})))
+            == Status::Success);
+    for (const std::string target :
+         {"/missing", "/a_group", "/untyped", "/ids"})
+    {
       REQUIRE(NWB::MeaningsTable::create("/bad_meanings", io)
                   ->initialize(NWB::MeaningsTable::Spec()
                                    .withTargetPath(target)

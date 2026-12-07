@@ -96,13 +96,16 @@ Status VectorIndex::initialize(const Spec& spec)
     return Status::Failure;
   }
 
-  // The target must be an existing dataset (e.g., an earlier column of the
+  // The target must be an existing VectorData (e.g., an earlier column of the
   // table). Checked before anything is written.
   if (ioPtr->getStorageObjectType(spec.targetPath)
-      != AQNWB::Types::StorageObjectType::Dataset)
+          != AQNWB::Types::StorageObjectType::Dataset
+      || std::dynamic_pointer_cast<VectorData>(
+             RegisteredType::create(spec.targetPath, ioPtr))
+          == nullptr)
   {
     std::cerr << "VectorIndex::initialize: The target " << spec.targetPath
-              << " of " << m_path << " must be an existing dataset."
+              << " of " << m_path << " must be an existing VectorData."
               << std::endl;
     return Status::Failure;
   }
