@@ -6,6 +6,7 @@
 #include "io/BaseIO.hpp"
 #include "nwb/RegisteredType.hpp"
 #include "nwb/hdmf/table/DynamicTable.hpp"
+#include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
 #include "nwb/hdmf/table/VectorIndex.hpp"
 #include "testUtils.hpp"
@@ -580,21 +581,26 @@ TEST_CASE("VectorIndex::Spec", "[base]")
     REQUIRE(index.withTargetPath("/target").validate() == Status::Success);
   }
 
-  SECTION("targets that do not exist or are not datasets write nothing")
+  SECTION("targets that are not an existing VectorData write nothing")
   {
-    auto index = NWB::VectorIndex::create("/index", io);
-    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
-                                  .withData(indexConfig)
-                                  .withDescription("index")
-                                  .withTargetPath("/missing"))
-            == Status::Failure);
+    // A group, a dataset without a type, and a dataset of another type
     io->createGroup("/group");
-    REQUIRE(index->initialize(NWB::VectorIndex::Spec()
-                                  .withData(indexConfig)
-                                  .withDescription("index")
-                                  .withTargetPath("/group"))
-            == Status::Failure);
-    REQUIRE_FALSE(io->objectExists("/index"));
+    io->createArrayDataSet(
+        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}), "/untyped");
+    REQUIRE(NWB::ElementIdentifiers::create("/ids", io)
+                ->initialize(NWB::ElementIdentifiers::Spec().withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})))
+            == Status::Success);
+    auto index = NWB::VectorIndex::create("/index", io);
+    for (const std::string target : {"/missing", "/group", "/untyped", "/ids"})
+    {
+      REQUIRE(index->initialize(NWB::VectorIndex::Spec()
+                                    .withData(indexConfig)
+                                    .withDescription("index")
+                                    .withTargetPath(target))
+              == Status::Failure);
+      REQUIRE_FALSE(io->objectExists("/index"));
+    }
   }
   io->close();
 }
