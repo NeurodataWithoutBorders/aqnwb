@@ -114,13 +114,16 @@ Status MeaningsTable::initialize(const Spec& spec)
     return Status::Failure;
   }
 
-  // The target must be an existing dataset (the column described by this
+  // The target must be an existing VectorData (the column described by this
   // table). Checked before anything is written.
   if (ioPtr->getStorageObjectType(spec.targetPath)
-      != AQNWB::Types::StorageObjectType::Dataset)
+          != AQNWB::Types::StorageObjectType::Dataset
+      || std::dynamic_pointer_cast<VectorData>(
+             RegisteredType::create(spec.targetPath, ioPtr))
+          == nullptr)
   {
     std::cerr << "MeaningsTable::initialize: The target " << spec.targetPath
-              << " of " << m_path << " must be an existing dataset."
+              << " of " << m_path << " must be an existing VectorData."
               << std::endl;
     return Status::Failure;
   }
