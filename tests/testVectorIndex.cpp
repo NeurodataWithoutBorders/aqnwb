@@ -592,8 +592,14 @@ TEST_CASE("VectorIndex::Spec", "[base]")
                     IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})))
             == Status::Success);
     auto index = NWB::VectorIndex::create("/index", io);
-    for (const std::string target : {"/missing", "/group", "/untyped", "/ids"})
+    // An empty target is reported by the spec check
+    for (const std::string target :
+         {"", "/missing", "/group", "/untyped", "/ids"})
     {
+      REQUIRE(NWB::VectorIndex::Spec()
+                  .withTargetPath(target)
+                  .validateReferencedObjects(io)
+              == Status::Failure);
       REQUIRE(index->initialize(NWB::VectorIndex::Spec()
                                     .withData(indexConfig)
                                     .withDescription("index")

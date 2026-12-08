@@ -790,7 +790,17 @@ TEST_CASE("VectorData::Spec", "[base]")
 
   SECTION("validation")
   {
+    REQUIRE(NWB::VectorData::Spec()
+                .withData(floatConfig)
+                .withDescription("x")
+                .validate()
+            == Status::Success);
+    // The description is required, except for a link
     REQUIRE(NWB::VectorData::Spec().withData(floatConfig).validate()
+            == Status::Failure);
+    REQUIRE(NWB::VectorData::Spec()
+                .withData(IO::LinkArrayDataSetConfig("/some_data"))
+                .validate()
             == Status::Success);
   }
 

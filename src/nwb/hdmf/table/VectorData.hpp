@@ -32,11 +32,19 @@ public:
    */
   struct Spec : public Data::Spec
   {
-    /// @brief Description of what these vectors represent. Required.
+    /// @brief Description of what these vectors represent. Required, except
+    /// for a link, which uses the description of its target.
     DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")
 
     // Setters inherited from Data::Spec
     INHERIT_SPEC_SETTER(Spec, Data::Spec, data, withData)
+
+    /**
+     * @brief Validate the spec.
+     * @return Status::Success if the data is set and the description is not
+     * empty (or the data is a link), otherwise Status::Failure.
+     */
+    Status validate() const override;
   };
 
   /// @brief Deprecated name of the spec of a VectorData column.

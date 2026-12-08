@@ -62,8 +62,10 @@ public:
 
   /**
    * @brief Creates the default column specs for the TimeIntervals table.
-   * @param timeIntervalsPath Path of the TimeIntervals table. Need to construct
-   * target for VectorIndex
+   * @param timeIntervalsPath Path of the TimeIntervals table, used as the
+   * target of the tags_index column. The specs are for the table at this path
+   * only: used for another table, its tags_index refers to the tags column of
+   * this table.
    * @param rowChunkSize The chunk size for the rows of the table.
    * @param addTagsColumn Add the tags column to the spec
    * @return A vector of ColumnSpecPtr containing the default specs.
