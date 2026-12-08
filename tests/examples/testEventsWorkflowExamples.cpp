@@ -8,6 +8,7 @@
 #include "io/hdf5/HDF5IO.hpp"
 #include "nwb/NWBFile.hpp"
 #include "nwb/event/EventsTable.hpp"
+#include "nwb/event/TimestampVectorData.hpp"
 #include "nwb/hdmf/table/DynamicTable.hpp"
 #include "nwb/hdmf/table/MeaningsTable.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
@@ -202,9 +203,8 @@ TEST_CASE("eventsWorkflowExamples")
             .withData(IO::ArrayDataSetConfig(
                 BaseDataType::V_STR,  // variable-length string
                 SizeArray {0},  // initial size (0 = extensible)
-                SizeArray {100}))
-            .withDescription(  // chunk size
-                "Stimulus condition label."));
+                SizeArray {100}))  // chunk size
+            .withDescription("Stimulus condition label."));
     Status addColStatus = eventsTable->addColumn(conditionSpec);
     REQUIRE(addColStatus == Status::Success);
     // [example_events_colbased_addcolumn_snippet]
@@ -379,4 +379,51 @@ TEST_CASE("eventsWorkflowExamples")
     io->close();
     // [example_events_meanings_stop_snippet]
   }
+}
+
+TEST_CASE("eventsCustomizeDefaultColumnExample")
+{
+  std::string path = getTestFilePath("EventsCustomizeDefaultColumn.nwb");
+  std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  std::string currentTime = getCurrentTime();
+  REQUIRE(nwbfile->initialize(generateUuid(),
+                              "a recording session",
+                              "data collection info",
+                              currentTime,
+                              currentTime)
+          == Status::Success);
+
+  // [example_events_customize_default_column_snippet]
+  auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs();
+  // A column spec can't be changed once it is created. To change a default
+  // column (here, to store the timestamps as float64), replace its entry with
+  // a new column spec built from a copy of its spec.
+  for (auto& column : columnSpecs) {
+    if (column->name == "timestamp") {
+      // The default timestamp column is a TimestampVectorData
+      auto timestampSpec =
+          std::static_pointer_cast<NWB::ColumnSpec<NWB::TimestampVectorData>>(
+              column)
+              ->getSpec();
+      column = NWB::ColumnSpec<NWB::TimestampVectorData>::create(
+          column->name,
+          timestampSpec.withData(IO::ArrayDataSetConfig(
+              BaseDataType::F64, SizeArray {0}, SizeArray {100})));
+    }
+  }
+  auto eventsTable = nwbfile->createEventsTable(
+      "lick_events", "Lick events.", "Lick sensor", columnSpecs);
+  // [example_events_customize_default_column_snippet]
+  REQUIRE(eventsTable != nullptr);
+  // The new column spec keeps the other fields of the default spec
+  auto timestampColumn =
+      std::static_pointer_cast<NWB::ColumnSpec<NWB::TimestampVectorData>>(
+          columnSpecs[1]);
+  REQUIRE(timestampColumn->name == "timestamp");
+  REQUIRE(timestampColumn->getDataConfig()->getType() == BaseDataType::F64);
+  REQUIRE_FALSE(timestampColumn->getSpec().description.empty());
+  REQUIRE(eventsTable->readTimestampColumn() != nullptr);
+  io->close();
 }

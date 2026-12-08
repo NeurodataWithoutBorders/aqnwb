@@ -611,7 +611,10 @@ protected:
       found = true;
       if (!std::dynamic_pointer_cast<ColumnSpec<RequiredDataT>>(spec)) {
         std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' does not have the required type."
+                  << requiredName
+                  << "' was created as a ColumnSpec of the wrong class. Use "
+                     "the class of the column spec from "
+                     "createDefaultColumnSpecs of the table."
                   << std::endl;
         return Status::Failure;
       }
