@@ -65,6 +65,26 @@ public:
      * @return The referenced paths (empty by default).
      */
     virtual std::vector<std::string> getReferencedPaths() const { return {}; }
+
+    /**
+     * @brief Check that the objects in the file that the dataset references
+     * have the right type (e.g., that the target of a VectorIndex is a
+     * VectorData).
+     *
+     * Called by `initialize` and, for the columns whose referenced objects are
+     * not part of the table, by DynamicTable::initialize before anything is
+     * written. Specs with reference fields override it.
+     *
+     * @param io The IO object of the file.
+     * @return Status::Success if the referenced objects are valid (by default,
+     * always), otherwise Status::Failure.
+     */
+    virtual Status validateReferencedObjects(
+        const std::shared_ptr<IO::BaseIO>& io) const
+    {
+      (void)io;
+      return Status::Success;
+    }
   };
 
   /// @brief Deprecated name of ColumnSpecBase.
