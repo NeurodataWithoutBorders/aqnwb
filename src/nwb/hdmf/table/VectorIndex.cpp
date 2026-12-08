@@ -55,6 +55,23 @@ Status VectorIndex::Spec::validate() const
   return status;
 }
 
+Status VectorIndex::Spec::validateReferencedObjects(
+    const std::shared_ptr<IO::BaseIO>& io) const
+{
+  if (io == nullptr || targetPath.empty()
+      || io->getStorageObjectType(targetPath)
+          != AQNWB::Types::StorageObjectType::Dataset
+      || std::dynamic_pointer_cast<VectorData>(
+             RegisteredType::create(targetPath, io))
+          == nullptr)
+  {
+    std::cerr << "VectorIndex::Spec::validateReferencedObjects: The target "
+              << targetPath << " must be an existing VectorData." << std::endl;
+    return Status::Failure;
+  }
+  return Status::Success;
+}
+
 Status VectorIndex::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                                const std::string& description,
                                const std::string& targetPath)
@@ -82,16 +99,18 @@ Status VectorIndex::initialize(const Spec& spec)
     return Status::Failure;
   }
 
+  // Check the spec first, so that, e.g., a missing targetPath is reported as
+  // such
+  if (spec.validate() != Status::Success) {
+    std::cerr << "VectorIndex::initialize: Invalid spec for " << m_path
+              << std::endl;
+    return Status::Failure;
+  }
+
   // The target must be an existing VectorData (e.g., an earlier column of the
   // table). Checked before anything is written.
-  if (ioPtr->getStorageObjectType(spec.targetPath)
-          != AQNWB::Types::StorageObjectType::Dataset
-      || std::dynamic_pointer_cast<VectorData>(
-             RegisteredType::create(spec.targetPath, ioPtr))
-          == nullptr)
-  {
-    std::cerr << "VectorIndex::initialize: The target " << spec.targetPath
-              << " of " << m_path << " must be an existing VectorData."
+  if (spec.validateReferencedObjects(ioPtr) != Status::Success) {
+    std::cerr << "VectorIndex::initialize: Invalid target of " << m_path
               << std::endl;
     return Status::Failure;
   }

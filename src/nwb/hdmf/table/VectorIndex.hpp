@@ -75,6 +75,15 @@ public:
     {
       return {targetPath};
     }
+
+    /**
+     * @brief Check that the target is an existing VectorData in the file.
+     * @param io The IO object of the file.
+     * @return Status::Success if the target is a VectorData, otherwise
+     * Status::Failure.
+     */
+    Status validateReferencedObjects(
+        const std::shared_ptr<IO::BaseIO>& io) const override;
   };
 
   /// @brief Deprecated name of the spec of a VectorIndex column.

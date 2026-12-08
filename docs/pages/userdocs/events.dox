@@ -132,8 +132,9 @@
  * Custom columns that were not part of the original spec list can be added after
  * table creation but **before** `startRecording()` using
  * \ref AQNWB::NWB::DynamicTable::addColumn "addColumn".  Create a
- * \ref AQNWB::NWB::VectorData "VectorData" object, initialize it with an
- * \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig", and pass it to
+ * \ref AQNWB::NWB::ColumnSpec "ColumnSpec<VectorData>" with the column name and a
+ * \ref AQNWB::NWB::VectorData::Spec "VectorData::Spec" (with an
+ * \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig" and the description), and pass it to
  * `addColumn`:
  *
  * \snippet tests/examples/testEventsWorkflowExamples.cpp example_events_colbased_addcolumn_snippet
@@ -227,9 +228,14 @@
  *   small I/O operations and repeated updates to the same chunks in the file. 
  * - **Customize the column layout.** Call
  *   \ref AQNWB::NWB::EventsTable::createDefaultColumnSpecs "EventsTable::createDefaultColumnSpecs"
- *   to obtain the default spec vector, modify individual entries (e.g., change the
- *   chunk size of a specific column), and pass the modified vector to
+ *   to obtain the default spec vector, add or replace entries, and pass the vector to
  *   \ref AQNWB::NWB::NWBFile::createEventsTable "NWBFile::createEventsTable".
+ *   A column spec can't be changed once it is created. To change a default column (e.g., its
+ *   data type or chunk size), replace its entry with a new column spec built from a copy of
+ *   its spec:
+ *
+ *   \snippet tests/examples/testEventsWorkflowExamples.cpp example_events_customize_default_column_snippet
+ *
  * - **Add custom columns.** After table creation (but before `startRecording`), call
  *   \ref AQNWB::NWB::DynamicTable::addColumn "DynamicTable::addColumn" to attach
  *   additional \ref AQNWB::NWB::VectorData "VectorData" columns for any per-event

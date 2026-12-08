@@ -189,9 +189,8 @@ TEST_CASE("timeIntervalsWorkflowExamples")
             .withData(IO::ArrayDataSetConfig(
                 BaseDataType::V_STR,  // variable-length string
                 SizeArray {0},  // initial size (0 = extensible)
-                SizeArray {100}))
-            .withDescription(  // chunk size
-                "Epoch label."));
+                SizeArray {100}))  // chunk size
+            .withDescription("Epoch label."));
     Status addColStatus = epochsTable->addColumn(labelSpec);
     REQUIRE(addColStatus == Status::Success);
     // [example_timeintervals_colbased_addcolumn_snippet]
