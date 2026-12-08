@@ -388,16 +388,16 @@ TEST_CASE("eventsCustomizeDefaultColumnExample")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "a recording session",
-                              "data collection info",
-                              currentTime,
-                              currentTime,
-                              NWB::Subject::Spec()
-                                  .withSubjectId("mouse001")
-                                  .withSpecies("Mus musculus")
-                                  .withSex("M")
-                                  .withAge("P90D"))
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("a recording session")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(NWB::Subject::Spec()
+                                                   .withSubjectId("mouse001")
+                                                   .withSpecies("Mus musculus")
+                                                   .withSex("M")
+                                                   .withAge("P90D")))
           == Status::Success);
 
   // [example_events_customize_default_column_snippet]
