@@ -277,6 +277,16 @@ TEST_CASE("MeaningsTable::Spec", "[table]")
                 .withValueType(IO::BaseDataType::I32)
                 .validate()
             == Status::Success);
+    // A valueType set together with the columns must match the value column
+    auto columns =
+        NWB::MeaningsTable::createDefaultColumnSpecs(IO::BaseDataType::I32);
+    auto spec = NWB::MeaningsTable::Spec().withTargetPath("/codes").withColumns(
+        columns);
+    REQUIRE(spec.validate() == Status::Success);
+    REQUIRE(spec.withValueType(IO::BaseDataType::I32).validate()
+            == Status::Success);
+    REQUIRE(spec.withValueType(IO::BaseDataType::F32).validate()
+            == Status::Failure);
   }
 
   SECTION("initialize from a spec")

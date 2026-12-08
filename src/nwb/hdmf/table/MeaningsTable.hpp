@@ -58,7 +58,9 @@ public:
 
     /**
      * @brief Data type of the `value` column. Required if `columns` is empty,
-     * to create the default columns (createDefaultColumnSpecs).
+     * to create the default columns (createDefaultColumnSpecs). If `columns`
+     * is set, it is optional and, if set, must match the data type of the
+     * `value` column.
      */
     DEFINE_SPEC_FIELD(Spec,
                       std::optional<AQNWB::IO::BaseDataType>,
@@ -71,8 +73,9 @@ public:
     /**
      * @brief Validate the spec.
      *
-     * Checks that `targetPath` is set and that either `columns` or `valueType`
-     * is set.
+     * Checks that `targetPath` is set, that either `columns` or `valueType`
+     * is set, and that a `valueType` set together with `columns` matches the
+     * data type of the `value` column.
      *
      * @return Status::Success if the spec is valid, otherwise
      * Status::Failure.

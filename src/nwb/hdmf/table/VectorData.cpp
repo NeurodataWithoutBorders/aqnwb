@@ -43,6 +43,18 @@ std::shared_ptr<ColumnSpec<VectorData>> VectorData::createDataSpec(
       name, Spec().withData(dataConfig).withDescription(description));
 }
 
+Status VectorData::Spec::validate() const
+{
+  Status status = Data::Spec::validate();
+  // A linked dataset uses the description of its target
+  if (description.empty() && !(data != nullptr && data->isLink())) {
+    std::cerr << "VectorData::Spec::validate: description must not be empty."
+              << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 Status VectorData::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                               const std::string& description)
 {
