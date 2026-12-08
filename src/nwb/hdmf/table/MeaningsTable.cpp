@@ -82,6 +82,23 @@ Status MeaningsTable::Spec::validate() const
               << std::endl;
     status = Status::Failure;
   }
+  // A valueType given together with the columns must match the value column
+  if (!columns.empty() && valueType.has_value()) {
+    for (const auto& column : columns) {
+      if (column == nullptr || column->name != "value") {
+        continue;
+      }
+      const IO::ArrayDataSetConfig* valueConfig = column->getDataConfig();
+      if (valueConfig != nullptr
+          && !(valueConfig->getType() == valueType.value()))
+      {
+        std::cerr << "MeaningsTable::Spec::validate: The valueType does not "
+                     "match the data type of the value column."
+                  << std::endl;
+        status = Status::Failure;
+      }
+    }
+  }
   return status;
 }
 
