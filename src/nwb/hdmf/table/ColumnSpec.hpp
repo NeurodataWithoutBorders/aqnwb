@@ -3,6 +3,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "Types.hpp"
@@ -72,6 +73,17 @@ public:
    */
   virtual std::vector<std::string> getReferencedPaths() const = 0;
 
+  /**
+   * @brief Get the spec of the column object as a Data::Spec.
+   *
+   * Used by DynamicTable, e.g., to check that a column referenced by another
+   * column is a VectorData, and to check the referenced objects in the file
+   * (see Data::Spec::validateReferencedObjects).
+   *
+   * @return The spec of the column object.
+   */
+  virtual const Data::Spec& getBaseSpec() const = 0;
+
   /// @brief The name of the column, i.e., of the dataset relative to the table.
   std::string name;
 };
@@ -111,6 +123,21 @@ public:
   }
 
   /**
+   * @brief Deleted constructor for the spec of a subclass of DataT.
+   *
+   * Prevents that, e.g., a VectorIndex::Spec passed to ColumnSpec<VectorData>
+   * is silently cut down to a VectorData::Spec, which would drop its fields
+   * (e.g., the targetPath) and create a column of the wrong type. Use the
+   * ColumnSpec of the class of the spec instead (e.g., ColumnSpec<VectorIndex>
+   * for a VectorIndex::Spec).
+   */
+  template<typename S,
+           typename =
+               std::enable_if_t<std::is_base_of_v<SpecType, std::decay_t<S>>
+                                && !std::is_same_v<SpecType, std::decay_t<S>>>>
+  ColumnSpec(const std::string& columnName, S&& spec) = delete;
+
+  /**
    * @brief Constructor with the arguments of the deprecated `DataT::DataSpec`
    * constructors (e.g., `VectorData::DataSpec(name, config, description)`).
    *
@@ -145,6 +172,17 @@ public:
   {
     return std::make_shared<ColumnSpec>(columnName, std::move(spec));
   }
+
+  /**
+   * @brief Deleted create for the spec of a subclass of DataT. See the
+   * deleted constructor: use the ColumnSpec of the class of the spec instead.
+   */
+  template<typename S,
+           typename =
+               std::enable_if_t<std::is_base_of_v<SpecType, std::decay_t<S>>
+                                && !std::is_same_v<SpecType, std::decay_t<S>>>>
+  static std::shared_ptr<ColumnSpec> create(const std::string& columnName,
+                                            S&& spec) = delete;
 
   /**
    * @brief Get the spec of the column object.
@@ -223,6 +261,12 @@ public:
   {
     return m_spec.getReferencedPaths();
   }
+
+  /**
+   * @brief Get the spec of the column object as a Data::Spec.
+   * @return The spec of the column object.
+   */
+  const Data::Spec& getBaseSpec() const override { return m_spec; }
 
 private:
   /**
