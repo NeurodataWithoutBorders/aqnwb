@@ -9,6 +9,7 @@
 
 using namespace AQNWB::NWB;
 
+#include <unordered_map>
 #include <unordered_set>
 
 // DynamicTable
@@ -66,26 +67,47 @@ Status DynamicTable::initialize(const Spec& spec)
     return Status::Failure;
   }
   // The objects referenced by the columns (e.g., the target of a VectorIndex)
-  // must exist in the file or be earlier columns of the table
-  std::unordered_set<std::string> earlierObjects = {m_path};
+  // must be earlier VectorData columns of the table, the table itself, or
+  // valid objects in the file
+  std::unordered_map<std::string, const ColumnSpecBase*> earlierColumns;
   for (const auto& columnSpec : effectiveSpecs) {
-    const auto referencedPaths = columnSpec->getReferencedPaths();
-    auto missing =
-        std::find_if(referencedPaths.begin(),
-                     referencedPaths.end(),
-                     [&](const std::string& referencedPath)
-                     {
-                       return earlierObjects.count(referencedPath) == 0
-                           && !ioPtr->objectExists(referencedPath);
-                     });
-    if (missing != referencedPaths.end()) {
-      std::cerr << "DynamicTable::initialize: The object " << *missing
-                << " referenced by column '" << columnSpec->name
-                << "' does not exist and is not an earlier column of " << m_path
-                << std::endl;
+    bool referencesFile = false;
+    for (const auto& referencedPath : columnSpec->getReferencedPaths()) {
+      auto earlier = earlierColumns.find(referencedPath);
+      if (earlier != earlierColumns.end()) {
+        if (dynamic_cast<const VectorData::Spec*>(
+                &earlier->second->getBaseSpec())
+            == nullptr)
+        {
+          std::cerr << "DynamicTable::initialize: The column " << referencedPath
+                    << " referenced by column '" << columnSpec->name << "' of "
+                    << m_path << " must be a VectorData." << std::endl;
+          return Status::Failure;
+        }
+      } else if (referencedPath != m_path) {
+        if (!ioPtr->objectExists(referencedPath)) {
+          std::cerr << "DynamicTable::initialize: The object " << referencedPath
+                    << " referenced by column '" << columnSpec->name
+                    << "' does not exist and is not an earlier column of "
+                    << m_path << std::endl;
+          return Status::Failure;
+        }
+        referencesFile = true;
+      }
+    }
+    // Check the type of the referenced objects in the file (e.g., that the
+    // target of a VectorIndex is a VectorData)
+    if (referencesFile
+        && columnSpec->getBaseSpec().validateReferencedObjects(ioPtr)
+            != Status::Success)
+    {
+      std::cerr << "DynamicTable::initialize: Invalid object referenced by "
+                   "column '"
+                << columnSpec->name << "' of " << m_path << std::endl;
       return Status::Failure;
     }
-    earlierObjects.insert(AQNWB::mergePaths(m_path, columnSpec->name));
+    earlierColumns[AQNWB::mergePaths(m_path, columnSpec->name)] =
+        columnSpec.get();
   }
 
   // Validates the spec and creates the group
@@ -107,13 +129,21 @@ Status DynamicTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs) const
 {
   Status status = Status::Success;
+  std::unordered_set<std::string> names;
   for (const auto& spec : columnSpecs) {
     if (spec == nullptr) {
       std::cerr << "DynamicTable::validateColumnSpecs: null column spec."
                 << std::endl;
       status = Status::Failure;
-    } else if (spec->validate() != Status::Success) {
+      continue;
+    }
+    if (spec->validate() != Status::Success) {
       std::cerr << "DynamicTable::validateColumnSpecs: invalid spec of column '"
+                << spec->name << "'." << std::endl;
+      status = Status::Failure;
+    }
+    if (!names.insert(spec->name).second) {
+      std::cerr << "DynamicTable::validateColumnSpecs: duplicate column '"
                 << spec->name << "'." << std::endl;
       status = Status::Failure;
     }
@@ -186,6 +216,17 @@ Status DynamicTable::addColumn(const ColumnSpecPtr& columnSpec)
   if (columnSpec->validate() != Status::Success) {
     std::cerr << "DynamicTable::addColumn: invalid spec of column '"
               << columnSpec->name << "'." << std::endl;
+    return Status::Failure;
+  }
+  auto ioPtr = getIO();
+  if (ioPtr == nullptr) {
+    std::cerr << "DynamicTable::addColumn: IO object has been deleted."
+              << std::endl;
+    return Status::Failure;
+  }
+  if (ioPtr->objectExists(AQNWB::mergePaths(m_path, columnSpec->name))) {
+    std::cerr << "DynamicTable::addColumn: column '" << columnSpec->name
+              << "' already exists in " << m_path << std::endl;
     return Status::Failure;
   }
   return configureDataObject(*columnSpec);
