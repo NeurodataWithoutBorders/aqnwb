@@ -121,6 +121,8 @@ TEST_CASE("DynamicTable", "[table]")
     // Add the column using the ColumnSpecPtr overload
     status = table->addColumn(colSpec);
     REQUIRE(status == Status::Success);
+    // A column with the same name can't be added again
+    REQUIRE(table->addColumn(colSpec) == Status::Failure);
 
     // Verify the column name was registered
     auto colNames = table->readColNames()->values().data;
@@ -1621,11 +1623,95 @@ TEST_CASE("DynamicTable::Spec", "[table]")
                     columns))
         == Status::Success);
   }
+
+  SECTION("duplicate column names write nothing")
+  {
+    auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+    for (int i = 0; i < 2; ++i) {
+      columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+          "values",
+          NWB::VectorData::Spec().withData(floatConfig).withDescription("v")));
+    }
+    auto table = NWB::DynamicTable::create("/dup_table", io);
+    REQUIRE(table->validateColumnSpecs(columns) == Status::Failure);
+    REQUIRE(table->initialize(
+                NWB::DynamicTable::Spec().withDescription("table").withColumns(
+                    columns))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/dup_table"));
+  }
+
+  SECTION("references to objects that are not a VectorData write nothing")
+  {
+    io->createGroup("/some_group");
+    io->createArrayDataSet(floatConfig, "/untyped_data");
+    // The target of an index must be a VectorData: not the id column, not a
+    // group, and not an untyped dataset
+    for (const std::string& target : {std::string("/ref_table/id"),
+                                      std::string("/some_group"),
+                                      std::string("/untyped_data")})
+    {
+      auto columns = NWB::DynamicTable::createDefaultColumnSpecs();
+      columns.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+          "values",
+          NWB::VectorData::Spec().withData(floatConfig).withDescription("v")));
+      columns.push_back(NWB::ColumnSpec<NWB::VectorIndex>::create(
+          "values_index",
+          NWB::VectorIndex::Spec()
+              .withData(IO::ArrayDataSetConfig(
+                  IO::BaseDataType::U32, SizeArray {0}, SizeArray {10}))
+              .withDescription("index")
+              .withTargetPath(target)));
+      REQUIRE(NWB::DynamicTable::create("/ref_table", io)
+                  ->initialize(NWB::DynamicTable::Spec()
+                                   .withDescription("table")
+                                   .withColumns(columns))
+              == Status::Failure);
+      REQUIRE_FALSE(io->objectExists("/ref_table"));
+    }
+  }
   io->close();
 }
 
+namespace
+{
+/// Whether ColumnSpec<DataT>::create accepts a spec of type SpecT
+template<typename DataT, typename SpecT, typename = void>
+struct CanCreateColumnSpec : std::false_type
+{
+};
+template<typename DataT, typename SpecT>
+struct CanCreateColumnSpec<DataT,
+                           SpecT,
+                           std::void_t<decltype(NWB::ColumnSpec<DataT>::create(
+                               std::string(), std::declval<SpecT>()))>>
+    : std::true_type
+{
+};
+}  // namespace
+
 TEST_CASE("ColumnSpec", "[table]")
 {
+  // The spec of a subclass (e.g., a VectorIndex::Spec) is not cut down to the
+  // spec of the column class
+  STATIC_REQUIRE(std::is_constructible_v<NWB::ColumnSpec<NWB::VectorData>,
+                                         std::string,
+                                         NWB::VectorData::Spec>);
+  STATIC_REQUIRE_FALSE(std::is_constructible_v<NWB::ColumnSpec<NWB::VectorData>,
+                                               std::string,
+                                               NWB::VectorIndex::Spec>);
+  STATIC_REQUIRE_FALSE(std::is_constructible_v<NWB::ColumnSpec<NWB::VectorData>,
+                                               std::string,
+                                               const NWB::VectorIndex::Spec&>);
+  STATIC_REQUIRE(
+      CanCreateColumnSpec<NWB::VectorData, NWB::VectorData::Spec>::value);
+  STATIC_REQUIRE(CanCreateColumnSpec<NWB::VectorIndex,
+                                     const NWB::VectorIndex::Spec&>::value);
+  STATIC_REQUIRE_FALSE(
+      CanCreateColumnSpec<NWB::VectorData, NWB::VectorIndex::Spec>::value);
+  STATIC_REQUIRE_FALSE(
+      CanCreateColumnSpec<NWB::VectorData, NWB::VectorIndex::Spec&>::value);
+
   IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
   auto column = NWB::ColumnSpec<NWB::VectorData>::create(
       "col",
