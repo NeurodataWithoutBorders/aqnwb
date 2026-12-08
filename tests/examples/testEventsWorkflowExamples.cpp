@@ -388,11 +388,16 @@ TEST_CASE("eventsCustomizeDefaultColumnExample")
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
   std::string currentTime = getCurrentTime();
-  REQUIRE(nwbfile->initialize(generateUuid(),
-                              "a recording session",
-                              "data collection info",
-                              currentTime,
-                              currentTime)
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("a recording session")
+                                  .withSessionStartTime(currentTime)
+                                  .withTimestampsReferenceTime(currentTime)
+                                  .withSubject(NWB::Subject::Spec()
+                                                   .withSubjectId("mouse001")
+                                                   .withSpecies("Mus musculus")
+                                                   .withSex("M")
+                                                   .withAge("P90D")))
           == Status::Success);
 
   // [example_events_customize_default_column_snippet]
@@ -425,5 +430,10 @@ TEST_CASE("eventsCustomizeDefaultColumnExample")
   REQUIRE(timestampColumn->getDataConfig()->getType() == BaseDataType::F64);
   REQUIRE_FALSE(timestampColumn->getSpec().description.empty());
   REQUIRE(eventsTable->readTimestampColumn() != nullptr);
+
+  // Write a float64 timestamp
+  REQUIRE(io->startRecording() == Status::Success);
+  REQUIRE(eventsTable->addRow({{"timestamp", 0.5}}) == Status::Success);
+  io->stopRecording();
   io->close();
 }
