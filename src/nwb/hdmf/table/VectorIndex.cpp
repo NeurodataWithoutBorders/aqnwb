@@ -29,7 +29,8 @@ bool isValidIndexConfig(const AQNWB::IO::BaseDataType& dataType,
       || dataType.type == AQNWB::IO::BaseDataType::Type::T_U16
       || dataType.type == AQNWB::IO::BaseDataType::Type::T_U32
       || dataType.type == AQNWB::IO::BaseDataType::Type::T_U64;
-  return isUnsigned && shape.size() == 1;
+  // shape [null] in the schema
+  return isUnsigned && AQNWB::isShapeAllowed(shape, AQNWB::Types::VECTOR_SHAPE);
 }
 }  // namespace
 
