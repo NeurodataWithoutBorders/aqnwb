@@ -156,9 +156,9 @@ PlaneSegmentation::createVoxelMaskColumnSpecs(const std::string& tablePath,
 }
 
 Status PlaneSegmentation::validateColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   for (const auto& columnSpec : columnSpecs) {
     if (columnSpec != nullptr
         && (columnSpec->name == "pixel_mask"
