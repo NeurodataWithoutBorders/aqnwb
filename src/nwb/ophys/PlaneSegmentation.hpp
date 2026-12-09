@@ -106,10 +106,12 @@ public:
    * the image_mask column (if present) is a 3D or 4D float VectorData.
    *
    * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (see DynamicTable::validateColumnSpecs).
    * @return Status::Success if the specs are valid, otherwise Status::Failure.
    */
-  Status validateColumnSpecs(
-      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
+  Status validateColumnSpecs(const std::vector<ColumnSpecPtr>& columnSpecs,
+                             bool isSubset = false) const override;
 
   /**
    * @brief The data of a region of interest (ROI), i.e., of a row of the
