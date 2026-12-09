@@ -474,7 +474,8 @@
  * - an override of \ref AQNWB::NWB::DynamicTable::validateColumnSpecs "validateColumnSpecs" that calls the
  *   implementation of its base class (which validates each column spec) and then checks the columns defined by
  *   the schema via ``checkColumnSpec<DataT>(name, columnSpecs, allowedDataTypes, required)``. A required column
- *   must exist; an optional column is checked only if it exists.
+ *   must exist (pass ``required = !isSubset``, since ``addColumn`` checks only the new column with
+ *   ``isSubset = true``); an optional column is checked only if it exists.
  *
  * The table types themselves follow the Spec convention, too: \ref AQNWB::NWB::DynamicTable::Spec "DynamicTable::Spec"
  * holds the ``description`` and the ordered ``columns`` of the table. Columns are created in the order of the
