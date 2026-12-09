@@ -1488,10 +1488,13 @@ def render_spec_header(neurodata_type: Spec, all_types: Dict[str, Spec], type_to
     /**
      * @brief Validate the column specs of the table.
      * @param columnSpecs The column specs to validate.
+     * @param isSubset Whether the column specs are only a subset of the columns
+     * of the table (see DynamicTable::validateColumnSpecs).
      * @return Status::Success if the specs are valid, otherwise Status::Failure.
      */
     Status validateColumnSpecs(
-        const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs) const override;
+        const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs,
+        bool isSubset = false) const override;
 """
     if is_timeseries_type(class_name, all_types):
         src += "\n"
@@ -1688,9 +1691,9 @@ std::vector<AQNWB::NWB::ColumnSpecPtr> {class_name}::createDefaultColumnSpecs()
 
 // Validate the column specs of the table
 Status {class_name}::validateColumnSpecs(
-    const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs) const
+    const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {{
-{aqnwb_todo("table-columns", f"Check the columns via checkColumnSpec<T> (pass required=false for the optional columns). Required: {required}. Optional: {optional}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs);
+{aqnwb_todo("table-columns", f"Check the columns via checkColumnSpec<T> (pass required=!isSubset for the required columns and required=false for the optional columns). Required: {required}. Optional: {optional}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs, isSubset);
 }}
 """
     return src
