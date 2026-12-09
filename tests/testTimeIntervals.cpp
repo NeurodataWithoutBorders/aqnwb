@@ -108,6 +108,27 @@ TEST_CASE("TimeIntervals - column spec validation", "[TimeIntervals]")
   REQUIRE(timeIntervals->validateColumnSpecs(wrongStopTimeDataType)
           == Status::Failure);
 
+  // The optional columns are checked only if they exist.
+  auto withTags =
+      TimeIntervals::createDefaultColumnSpecs("/intervals/epochs", 100, true);
+  REQUIRE(timeIntervals->validateColumnSpecs(withTags) == Status::Success);
+  auto wrongTagsDataType = withTags;
+  wrongTagsDataType[3] = ColumnSpec<VectorData>::create(
+      "tags",
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::I32, {0}, {10}))
+          .withDescription("tags"));
+  auto wrongTagsIndexSpecType = withTags;
+  wrongTagsIndexSpecType[4] = ColumnSpec<VectorData>::create(
+      "tags_index",
+      VectorData::Spec()
+          .withData(ArrayDataSetConfig(BaseDataType::U64, {0}, {10}))
+          .withDescription("tags index"));
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongTagsDataType)
+          == Status::Failure);
+  REQUIRE(timeIntervals->validateColumnSpecs(wrongTagsIndexSpecType)
+          == Status::Failure);
+
   REQUIRE(timeIntervals->initialize(TimeIntervals::Spec()
                                         .withDescription("Test intervals")
                                         .withColumns(wrongStartTimeSpecType))
