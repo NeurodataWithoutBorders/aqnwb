@@ -29,11 +29,15 @@ Status EventsTable::validateColumnSpecs(
   }
 
   // dtype `float` in the schema: allow float32 and float64
-  return checkRequiredColumnSpec<TimestampVectorData>(
-      "timestamp",
-      columnSpecs,
-      std::vector<IO::BaseDataType> {IO::BaseDataType::F32,
-                                     IO::BaseDataType::F64});
+  const std::vector<IO::BaseDataType> floatDataTypes = {IO::BaseDataType::F32,
+                                                        IO::BaseDataType::F64};
+  // The optional columns are checked only if they exist
+  return checkColumnSpec<TimestampVectorData>(
+             "timestamp", columnSpecs, floatDataTypes)
+      && checkColumnSpec<DurationVectorData>(
+             "duration", columnSpecs, floatDataTypes, false)
+      && checkColumnSpec<VectorData>(
+             "annotation", columnSpecs, {IO::BaseDataType::V_STR}, false);
 }
 
 std::vector<DynamicTable::ColumnSpecPtr> EventsTable::createDefaultColumnSpecs(
