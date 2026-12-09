@@ -390,12 +390,7 @@
  * - **Names:** A spec describes the content of an object, not its name. The path, and with it the name,
  *   is given when the object is created via ``T::create(path, io)`` (or, e.g., by the name argument of a
  *   function that creates the object). This keeps specs consistent across types, avoids a name that could
- *   disagree with the path, fits datasets whose name is fixed by the schema (e.g., ``id``), and allows one
- *   spec to be used for several objects. Note that references in a spec are full paths (e.g., the
- *   ``targetPath`` of a \ref AQNWB::NWB::VectorIndex::Spec "VectorIndex::Spec"), so a spec that references
- *   an object of the table (e.g., the column specs from
- *   \ref AQNWB::NWB::TimeIntervals::createDefaultColumnSpecs "TimeIntervals::createDefaultColumnSpecs")
- *   refers to the same object when it is used for another table.
+ *   disagree with the path, fits datasets whose name is fixed by the schema (e.g., ``id``).
  * - **Fields:** Use the \ref DEFINE_SPEC_FIELD macro to define a field together with a setter method
  *   (e.g., ``withDescription``) that returns a reference to the spec, so that setters can be chained.
  *   Document the field with a regular Doxygen comment preceding the macro. The setter needs no doc comment:
@@ -477,8 +472,9 @@
  * - a static ``createDefaultColumnSpecs`` that returns the default columns (see
  *   \ref AQNWB::NWB::EventsTable::createDefaultColumnSpecs "EventsTable::createDefaultColumnSpecs"), and
  * - an override of \ref AQNWB::NWB::DynamicTable::validateColumnSpecs "validateColumnSpecs" that calls the
- *   implementation of its base class (which validates each column spec) and then checks the required columns
- *   via ``checkRequiredColumnSpec<DataT>(name, columnSpecs, allowedDataTypes)``.
+ *   implementation of its base class (which validates each column spec) and then checks the columns defined by
+ *   the schema via ``checkColumnSpec<DataT>(name, columnSpecs, allowedDataTypes, required)``. A required column
+ *   must exist; an optional column is checked only if it exists.
  *
  * The table types themselves follow the Spec convention, too: \ref AQNWB::NWB::DynamicTable::Spec "DynamicTable::Spec"
  * holds the ``description`` and the ordered ``columns`` of the table. Columns are created in the order of the
