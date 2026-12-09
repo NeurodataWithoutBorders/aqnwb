@@ -126,7 +126,7 @@ Status DynamicTable::initialize(const Spec& spec)
 }
 
 Status DynamicTable::validateColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
   Status status = Status::Success;
   std::unordered_set<std::string> names;
@@ -150,7 +150,7 @@ Status DynamicTable::validateColumnSpecs(
   }
   return status
       && checkColumnSpec<ElementIdentifiers>(
-             "id", columnSpecs, {IO::BaseDataType::I32});
+             "id", columnSpecs, {IO::BaseDataType::I32}, !isSubset);
 }
 
 std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultColumnSpecs(
@@ -213,7 +213,9 @@ Status DynamicTable::addColumn(const ColumnSpecPtr& columnSpec)
               << std::endl;
     return Status::Failure;
   }
-  if (columnSpec->validate() != Status::Success) {
+  // Check the column against the schema of the table. The other columns
+  // already exist, so the required columns are not checked.
+  if (validateColumnSpecs({columnSpec}, true) != Status::Success) {
     std::cerr << "DynamicTable::addColumn: invalid spec of column '"
               << columnSpec->name << "'." << std::endl;
     return Status::Failure;
