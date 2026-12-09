@@ -132,11 +132,15 @@ public:
    * their columns, and call the implementation of their base class first.
    *
    * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (e.g., the columns added via addColumn). The given columns
+   * are checked as usual, but missing required columns are not an error.
    * @return Status::Success if the specs are valid, otherwise
    * Status::Failure.
    */
   virtual Status validateColumnSpecs(
-      const std::vector<ColumnSpecPtr>& columnSpecs) const;
+      const std::vector<ColumnSpecPtr>& columnSpecs,
+      bool isSubset = false) const;
 
   /**
    * @brief Create the default column specs for a DynamicTable.
@@ -191,8 +195,10 @@ public:
    * It is consistent with the column specs used by initialize(): the spec
    * holds the column name and the spec of the column object, and the table
    * creates and initializes the column internally. It works for any
-   * VectorData subtype (see ColumnSpec). The spec is validated before anything
-   * is written.
+   * VectorData subtype (see ColumnSpec). Before anything is written, the spec
+   * is validated, and a column defined by the schema of the table (e.g.,
+   * `duration` of an EventsTable) is checked against it (see
+   * validateColumnSpecs with `isSubset = true`).
    *
    * @param columnSpec The spec of the column to add.
    * @return Status::Success if successful, otherwise Status::Failure.
