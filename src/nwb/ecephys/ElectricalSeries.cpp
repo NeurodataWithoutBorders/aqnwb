@@ -56,24 +56,41 @@ Status ElectricalSeries::initialize(
 
   this->m_channelVector = channelVector;
 
-  // get the number of electrodes from the electrode table
+  // Read the ids of the electrodes table. ElectrodesTable::addElectrodes uses
+  // the global index of a channel as the id of its row, but the rows are in
+  // the order in which the channels were added, so the row of a channel is not
+  // necessarily its global index (e.g., if the global indices of a
+  // ChannelVector are not contiguous or if the ChannelVectors are not added in
+  // the order of their global indices).
   std::string idPath =
       AQNWB::mergePaths(ElectrodesTable::electrodesTablePath, "id");
-  SizeArray elecTableDsetSize = ioPtr->getStorageObjectShape(idPath);
-  SizeType numElectrodes = elecTableDsetSize[0];
+  std::vector<int32_t> rowIds;
+  try {
+    rowIds =
+        IO::DataBlock<int32_t>::fromGeneric(ioPtr->readDataset(idPath)).data;
+  } catch (const std::exception& e) {
+    std::cerr << "ElectricalSeries::initialize: failed to read the ids of the "
+                 "electrodes table: "
+              << e.what() << std::endl;
+    return Status::Failure;
+  }
 
-  // setup variables based on number of channels
+  // setup variables based on number of channels. The electrodes dataset is a
+  // DynamicTableRegion and stores the row index of each channel in the
+  // electrodes table.
   std::vector<int> electrodeInds(channelVector.size());
   std::vector<float> channelConversions(channelVector.size());
   for (size_t i = 0; i < channelVector.size(); ++i) {
     SizeType globalIndex = channelVector[i].getGlobalIndex();
-    if (globalIndex >= numElectrodes) {
+    auto row = std::find(
+        rowIds.begin(), rowIds.end(), static_cast<int32_t>(globalIndex));
+    if (row == rowIds.end()) {
       std::cerr << "ElectricalSeries::initialize electrode index "
-                << globalIndex << " is out of range. Max index is "
-                << (numElectrodes - 1) << std::endl;
+                << globalIndex << " is not in the electrodes table."
+                << std::endl;
       return Status::Failure;
     }
-    electrodeInds[i] = static_cast<int>(channelVector[i].getGlobalIndex());
+    electrodeInds[i] = static_cast<int>(std::distance(rowIds.begin(), row));
     channelConversions[i] = channelVector[i].getConversion();
   }
   m_samplesRecorded = SizeArray(channelVector.size(), 0);

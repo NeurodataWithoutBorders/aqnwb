@@ -1465,3 +1465,84 @@ TEST_CASE("testAttributeAndDatasetFields", "[nwb]")
   // Finalize the file and close the io
   io->stopRecording();
 }
+
+TEST_CASE(
+    "createElectricalSeries maps channels to the rows of their electrodes",
+    "[nwb]")
+{
+  // The rows of the electrodes table are in the order in which the channels
+  // are added and have the global index of the channel as id. The electrodes
+  // region of an ElectricalSeries must store the row of each channel, also
+  // when the global indices of a ChannelVector are not contiguous or the
+  // ChannelVectors are not added in the order of their global indices.
+  auto check = [](const std::string& name,
+                  const std::vector<Types::ChannelVector>& arrays)
+  {
+    std::string filename = getTestFilePath(name);
+    std::shared_ptr<IO::HDF5::HDF5IO> io =
+        std::make_shared<IO::HDF5::HDF5IO>(filename);
+    io->open();
+    auto nwbfile = NWB::NWBFile::create(io);
+    nwbfile->initialize(generateUuid(),
+                        "Test electrodes region",
+                        "Test data collection",
+                        getCurrentTime(),
+                        getCurrentTime(),
+                        getTestSubjectSpec());
+    REQUIRE(nwbfile->createElectrodesTable(arrays) != nullptr);
+    std::vector<std::string> names =
+        getMockChannelArrayNames("esdata", arrays.size());
+    std::vector<SizeType> containerIndices = {};
+    REQUIRE(nwbfile->createElectricalSeries(
+                arrays, names, BaseDataType::I16, containerIndices)
+            == Status::Success);
+
+    auto ids = IO::DataBlock<int32_t>::fromGeneric(
+        io->readDataset("/general/extracellular_ephys/electrodes/id"));
+    for (size_t i = 0; i < arrays.size(); ++i) {
+      auto rows = IO::DataBlock<int32_t>::fromGeneric(
+          io->readDataset("/acquisition/" + names[i] + "/electrodes"));
+      REQUIRE(rows.data.size() == arrays[i].size());
+      for (size_t j = 0; j < arrays[i].size(); ++j) {
+        REQUIRE(ids.data[static_cast<size_t>(rows.data[j])]
+                == static_cast<int32_t>(arrays[i][j].getGlobalIndex()));
+      }
+    }
+
+    // write a few samples so that the series are valid for nwbinspector
+    const SizeType numSamples = 4;
+    const std::vector<int16_t> data = {1, 2, 3, 4};
+    const std::vector<double> timestamps = {0.1, 0.3, 0.4, 0.8};
+    REQUIRE(io->startRecording() == Status::Success);
+    auto recordingObjects = io->getRecordingObjects();
+    for (size_t i = 0; i < arrays.size(); ++i) {
+      auto es = std::dynamic_pointer_cast<NWB::ElectricalSeries>(
+          recordingObjects->getRecordingObject(containerIndices[i]));
+      REQUIRE(es != nullptr);
+      for (SizeType ch = 0; ch < arrays[i].size(); ++ch) {
+        REQUIRE(es->writeChannel(ch, numSamples, data.data(), timestamps.data())
+                == Status::Success);
+      }
+    }
+    io->stopRecording();
+    io->close();
+  };
+
+  SECTION("non-contiguous global indices")
+  {
+    Types::ChannelVector a = {Channel("a0", "tetA", 0, 0, 0),
+                              Channel("a1", "tetA", 0, 1, 2)};
+    Types::ChannelVector b = {Channel("b0", "tetB", 1, 0, 1),
+                              Channel("b1", "tetB", 1, 1, 3)};
+    check("electrodesRegionInterleaved.nwb", {a, b});
+  }
+
+  SECTION("arrays not in the order of their global indices")
+  {
+    Types::ChannelVector a = {Channel("a0", "tetA", 0, 0, 0),
+                              Channel("a1", "tetA", 0, 1, 1)};
+    Types::ChannelVector b = {Channel("b0", "tetB", 1, 0, 2),
+                              Channel("b1", "tetB", 1, 1, 3)};
+    check("electrodesRegionReversed.nwb", {b, a});
+  }
+}
