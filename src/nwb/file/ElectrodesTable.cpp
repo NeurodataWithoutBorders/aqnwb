@@ -73,17 +73,17 @@ ElectrodesTable::createDefaultDataSpecs(const SizeType rowChunkSize)
 }
 
 Status ElectrodesTable::validateColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
 
   status = checkColumnSpec<VectorData>(
-               "location", columnSpecs, {IO::BaseDataType::V_STR})
+               "location", columnSpecs, {IO::BaseDataType::V_STR}, !isSubset)
       && checkColumnSpec<VectorData>(
-               "group_name", columnSpecs, {IO::BaseDataType::V_STR});
+               "group_name", columnSpecs, {IO::BaseDataType::V_STR}, !isSubset);
   if (status != Status::Success) {
     return status;
   }

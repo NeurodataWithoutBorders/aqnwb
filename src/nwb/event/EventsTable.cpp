@@ -21,9 +21,9 @@ EventsTable::EventsTable(const std::string& path,
 }
 
 Status EventsTable::validateColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
@@ -33,7 +33,7 @@ Status EventsTable::validateColumnSpecs(
                                                         IO::BaseDataType::F64};
   // The optional columns are checked only if they exist
   return checkColumnSpec<TimestampVectorData>(
-             "timestamp", columnSpecs, floatDataTypes)
+             "timestamp", columnSpecs, floatDataTypes, !isSubset)
       && checkColumnSpec<DurationVectorData>(
              "duration", columnSpecs, floatDataTypes, false)
       && checkColumnSpec<VectorData>(

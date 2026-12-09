@@ -351,6 +351,45 @@ TEST_CASE("EventsTable", "[event]")
     io->close();
   }
 
+  SECTION("test EventsTable addColumn checks the optional columns")
+  {
+    std::string path = getTestFilePath("testEventsTableAddColumnCheck.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    auto eventsTable =
+        AQNWB::NWB::EventsTable::create("/events/test_events", io);
+    REQUIRE(eventsTable->initialize(
+                NWB::EventsTable::Spec().withDescription("Test events"))
+            == Status::Success);
+
+    auto wrongDuration = NWB::ColumnSpec<NWB::VectorData>::create(
+        "duration",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("duration"));
+    auto duration = NWB::ColumnSpec<NWB::DurationVectorData>::create(
+        "duration",
+        NWB::DurationVectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("duration"));
+
+    // A subset of the columns: the missing timestamp column is not an error
+    REQUIRE(eventsTable->validateColumnSpecs({duration}, true)
+            == Status::Success);
+    REQUIRE(eventsTable->validateColumnSpecs({duration}) == Status::Failure);
+    REQUIRE(eventsTable->validateColumnSpecs({wrongDuration}, true)
+            == Status::Failure);
+
+    // addColumn checks the column against the schema before writing
+    REQUIRE(eventsTable->addColumn(wrongDuration) == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/events/test_events/duration"));
+    REQUIRE(eventsTable->addColumn(duration) == Status::Success);
+    REQUIRE(io->objectExists("/events/test_events/duration"));
+
+    io->close();
+  }
+
   SECTION("test EventsTable initialize with defaulted columnSpecs")
   {
     std::string path = getTestFilePath("testEventsTableDefaultedSpecs.h5");
