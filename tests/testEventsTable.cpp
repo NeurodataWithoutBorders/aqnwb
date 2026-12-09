@@ -292,6 +292,46 @@ TEST_CASE("EventsTable", "[event]")
     REQUIRE(eventsTable->validateColumnSpecs(wrongTimestampDataType)
             == Status::Failure);
 
+    // 3. The optional columns are checked only if they exist.
+    auto withOptionalColumns = NWB::EventsTable::createDefaultColumnSpecs(
+        std::nullopt, true, std::nullopt, true);
+    REQUIRE(eventsTable->validateColumnSpecs(withOptionalColumns)
+            == Status::Success);
+    auto float64Duration = validSpecs;
+    float64Duration.push_back(NWB::ColumnSpec<NWB::DurationVectorData>::create(
+        "duration",
+        NWB::DurationVectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F64, {0}, {10}))
+            .withDescription("duration")));
+    REQUIRE(eventsTable->validateColumnSpecs(float64Duration)
+            == Status::Success);
+    auto wrongDurationSpecType = validSpecs;
+    wrongDurationSpecType.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "duration",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("duration")));
+    auto wrongDurationDataType = validSpecs;
+    wrongDurationDataType.push_back(
+        NWB::ColumnSpec<NWB::DurationVectorData>::create(
+            "duration",
+            NWB::DurationVectorData::Spec()
+                .withData(
+                    IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+                .withDescription("duration")));
+    auto wrongAnnotationDataType = validSpecs;
+    wrongAnnotationDataType.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "annotation",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("annotation")));
+    REQUIRE(eventsTable->validateColumnSpecs(wrongDurationSpecType)
+            == Status::Failure);
+    REQUIRE(eventsTable->validateColumnSpecs(wrongDurationDataType)
+            == Status::Failure);
+    REQUIRE(eventsTable->validateColumnSpecs(wrongAnnotationDataType)
+            == Status::Failure);
+
     REQUIRE(eventsTable->initialize(NWB::EventsTable::Spec()
                                         .withDescription("Test Events")
                                         .withSourceDescription("")
