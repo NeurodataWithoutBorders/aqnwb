@@ -1709,7 +1709,7 @@ std::vector<AQNWB::NWB::ColumnSpecPtr> {class_name}::createDefaultColumnSpecs()
 Status {class_name}::validateColumnSpecs(
     const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs) const
 {{
-{aqnwb_todo("table-columns", f"Check the required columns via checkRequiredColumnSpec<T>: {required}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs);
+{aqnwb_todo("table-columns", f"Check the columns via checkColumnSpec<T> (pass required=false for the optional columns). Required: {required}. Optional: {optional}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs);
 }}
 """
     return src
