@@ -90,8 +90,6 @@ std::vector<DynamicTable::ColumnSpecPtr> TimeIntervals::createDefaultDataSpecs(
 Status TimeIntervals::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  // shape [null] in the schema, i.e., a 1D column
-  const std::vector<Types::SchemaShape> vectorShape = {{std::nullopt}};
   Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
@@ -102,16 +100,25 @@ Status TimeIntervals::validateColumnSpecs(
                                                        IO::BaseDataType::F64};
   // The optional columns are checked only if they exist. The optional
   // `timeseries` column is not checked because AqNWB has no class for it yet.
-  return checkColumnSpec<VectorData>(
-             "start_time", columnSpecs, timeDataTypes, vectorShape, !isSubset)
-      && checkColumnSpec<VectorData>(
-             "stop_time", columnSpecs, timeDataTypes, vectorShape, !isSubset)
-      && checkColumnSpec<VectorData>(
-             "tags", columnSpecs, {IO::BaseDataType::V_STR}, vectorShape, false)
+  return checkColumnSpec<VectorData>("start_time",
+                                     columnSpecs,
+                                     timeDataTypes,
+                                     Types::VECTOR_SHAPE,
+                                     !isSubset)
+      && checkColumnSpec<VectorData>("stop_time",
+                                     columnSpecs,
+                                     timeDataTypes,
+                                     Types::VECTOR_SHAPE,
+                                     !isSubset)
+      && checkColumnSpec<VectorData>("tags",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     Types::VECTOR_SHAPE,
+                                     false)
       && checkColumnSpec<VectorIndex>(
-             "tags_index", columnSpecs, {}, vectorShape, false)
+             "tags_index", columnSpecs, {}, Types::VECTOR_SHAPE, false)
       && checkColumnSpec<VectorIndex>(
-             "timeseries_index", columnSpecs, {}, vectorShape, false);
+             "timeseries_index", columnSpecs, {}, Types::VECTOR_SHAPE, false);
 }
 
 // Initialize the object

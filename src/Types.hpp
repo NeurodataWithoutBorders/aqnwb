@@ -125,6 +125,12 @@ using SizeArray = std::vector<SizeType>;
 using SchemaShape = std::vector<std::optional<SizeType>>;
 
 /**
+ * @brief The allowed shapes of a one-dimensional dataset of any size, i.e.,
+ * `shape: [null]` in the schema (e.g., most columns of a table).
+ */
+inline const std::vector<SchemaShape> VECTOR_SHAPE = {{std::nullopt}};
+
+/**
  * @brief Alias for a vector of channels.
  */
 using ChannelVector = std::vector<Channel>;
