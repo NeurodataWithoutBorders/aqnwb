@@ -71,6 +71,10 @@ public:
     /**
      * @brief Ordered specs of the columns to create (see ColumnSpec). If
      * empty, the default columns of the table type are created.
+     *
+     * Columns are created in the order of the list; a column that references
+     * another column (e.g., a VectorIndex and its target VectorData) must come
+     * after it.
      */
     DEFINE_SPEC_FIELD(
         Spec, std::vector<ColumnSpecPtr>, columns, withColumns, {})
