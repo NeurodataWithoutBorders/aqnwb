@@ -617,6 +617,66 @@ def get_basedata_type(dtype: str) -> str:
         return "AQNWB::IO::BaseDataType::" + type_mapping.get(dtype, "F32")
 
 
+def get_schema_shapes_cpp(shape) -> Optional[str]:
+    """
+    Convert ``shape`` of the schema to the allowed shapes of AqNWB (``std::vector<Types::SchemaShape>``).
+
+    Parameters:
+    shape: The shape of the schema, e.g., ``[None]``, ``[None, 2]``, or alternatives
+        ``[[None, None], [None, None, 3]]``. ``None`` if the schema defines no shape.
+
+    Returns:
+    Optional[str]: The C++ expression for ``AQNWB::isShapeAllowed`` and ``checkColumnSpec``, or ``None``
+    if the schema defines no shape.
+    """
+    if shape is None:
+        return None
+    shape = list(shape)
+    alternatives = shape if shape and isinstance(shape[0], (list, tuple)) else [shape]
+    if [list(alt) for alt in alternatives] == [[None]]:
+        return "AQNWB::Types::VECTOR_SHAPE"
+    dims = ["{" + ", ".join("std::nullopt" if d is None else str(d) for d in alt) + "}"
+            for alt in alternatives]
+    return "std::vector<AQNWB::Types::SchemaShape> {" + ", ".join(dims) + "}"
+
+
+def get_column_data_types_cpp(dtype) -> Optional[str]:
+    """
+    Convert the dtype of a table column to the allowed data types of ``checkColumnSpec``.
+
+    The dtype of the schema is the minimum precision, so floats and integers allow the larger types
+    of the same kind (e.g., uint8 allows uint8 to uint64). Text is a variable-length string, as in the
+    tables of AqNWB.
+
+    Parameters:
+    dtype: The dtype of the schema.
+
+    Returns:
+    Optional[str]: The C++ expression (e.g., ``{AQNWB::IO::BaseDataType::F32, ...}``), ``"{}"`` if the
+    column has no dtype (e.g., it is defined by the type of the column), or ``None`` for dtypes that
+    cannot be checked this way (numeric, reference, or compound).
+    """
+    if dtype is None:
+        return "{}"
+    if not isinstance(dtype, str) or dtype == "numeric":
+        return None
+    if dtype in ("float", "float32"):
+        names = ["F32", "F64"]
+    elif dtype in ("double", "float64"):
+        names = ["F64"]
+    elif dtype in ("text", "ascii", "utf", "utf8", "utf-8", "isodatetime", "datetime"):
+        names = ["V_STR"]
+    elif dtype in ("int8", "int16", "int32", "int", "int64"):
+        signed = ["I8", "I16", "I32", "I64"]
+        names = signed[signed.index(get_basedata_type(dtype).split("::")[-1]):]
+    elif dtype in ("uint8", "uint16", "uint32", "uint", "uint64"):
+        unsigned = ["U8", "U16", "U32", "U64"]
+        names = unsigned[unsigned.index(get_basedata_type(dtype).split("::")[-1]):]
+    else:
+        names = [get_basedata_type(dtype).split("::")[-1]]
+    return "{" + ", ".join(f"AQNWB::IO::BaseDataType::{name}" for name in names) + "}"
+
+
 def get_cpp_type(dtype: str) -> str:
     """
     Convert NWB data type to C++ type.
@@ -1186,6 +1246,10 @@ def get_spec_fields(neurodata_type: Spec, type_to_namespace_map: Dict[str, str],
             else:
                 message = (f"{path} is inherited and redefined by this type (e.g., its dtype, shape, "
                            f"or doc). Check whether validate() needs additional checks")
+                shapes = get_schema_shapes_cpp(spec.shape) if isinstance(spec, DatasetSpec) else None
+                if shapes is not None:
+                    message += (f". Its shape in the schema is {json.dumps(spec.shape)}: check it via "
+                                f"AQNWB::isShapeAllowed(config->getShape(), {shapes})")
             field["todo"] = aqnwb_todo("override", message)
             fields.append(field)
             continue
@@ -1194,9 +1258,11 @@ def get_spec_fields(neurodata_type: Spec, type_to_namespace_map: Dict[str, str],
         if (isinstance(neurodata_type, DatasetSpec) and param["parent_spec"] is None and path == "data"
                 and isinstance(spec, DatasetSpec) and spec.data_type is None):
             if spec.dtype == "numeric" or isinstance(spec.dtype, (list, dict)):
-                field["kind"] = "data-check"
                 field["todo"] = aqnwb_todo(
                     "dtype", f"Check that the data type of data is valid for the schema dtype {spec.dtype!r}")
+            if field["todo"] or spec.shape is not None:
+                field["kind"] = "data-check"
+                field["shape_var"] = "data"
                 fields.append(field)
             continue
 
@@ -1232,7 +1298,7 @@ def get_spec_fields(neurodata_type: Spec, type_to_namespace_map: Dict[str, str],
                 and (spec.shape is not None or not is_simple_dtype)):
             field.update({"kind": "dataset-config", "var": var, "setter": setter,
                           "cpp_type": "std::shared_ptr<const AQNWB::IO::BaseArrayDataSetConfig>",
-                          "default": "nullptr"})
+                          "default": "nullptr", "shape_var": var})
             if spec.dtype in ("numeric", None) or isinstance(spec.dtype, (list, dict)):
                 field["todo"] = aqnwb_todo(
                     "dtype", f"Check that the data type of {var} is valid for the schema dtype {spec.dtype!r}")
@@ -1561,6 +1627,48 @@ def _render_field_init(field: Dict, class_name: str) -> str:
     return "".join(f"    {line}\n" if line else "\n" for line in src.rstrip("\n").split("\n")) if src else ""
 
 
+def render_column_checks(columns: List[Dict], all_types: Dict[str, Spec],
+                         type_to_namespace_map: Dict[str, str]) -> str:
+    """
+    Render the checks of the columns of a table type via ``checkColumnSpec`` in ``validateColumnSpecs``.
+
+    Each named column is checked for its class, data types, and shapes as defined by the schema. If the
+    column defines no shape, the shape of its type is used (e.g., ``[null]`` of ``VectorIndex``). Columns
+    whose dtype cannot be checked this way get an ``AQNWB-TODO(table-columns)``.
+
+    Parameters:
+    columns (List[Dict]): The fields of the columns (see get_spec_fields).
+    all_types (Dict[str, Spec]): A dictionary of all neurodata types.
+    type_to_namespace_map (Dict[str, str]): Mapping of types to their namespaces.
+
+    Returns:
+    str: The rendered C++ code.
+    """
+    src = ""
+    for field in columns:
+        spec = field["spec"]
+        if not spec.name:
+            src += aqnwb_todo("table-columns", f"Check the unnamed {spec.data_type} columns (quantity "
+                              f"{spec.quantity}) via checkColumnSpec<T>")
+            continue
+        cpp_class = resolve_cpp_type(spec.data_type, type_to_namespace_map)["cpp_class"]
+        data_types = get_column_data_types_cpp(spec.dtype)
+        if data_types is None:
+            src += aqnwb_todo("table-columns", f"Check the data type of column '{spec.name}' for the schema "
+                              f"dtype {spec.dtype!r}")
+            data_types = "{}"
+        shape = spec.shape
+        if shape is None and spec.data_type in all_types:
+            shape = all_types[spec.data_type].shape
+        shapes = get_schema_shapes_cpp(shape) or "{}"
+        required = "!isSubset" if field["required"] else "false"
+        src += (f"    // {'required' if field['required'] else 'optional'} column, shape "
+                f"{json.dumps(shape) if shape is not None else 'not defined'} in the schema\n"
+                f"    status = status && checkColumnSpec<{cpp_class}>(\n"
+                f"        \"{spec.name}\", columnSpecs, {data_types}, {shapes}, {required});\n")
+    return src
+
+
 def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_namespace_map: Dict[str, str]) -> str:
     """
     Render the implementation of Spec::validate and initialize(const Spec&) for a neurodata_type.
@@ -1606,6 +1714,18 @@ def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_na
     for field in fields:
         if field["kind"] in ("dataset-config", "data-check") and "AQNWB-TODO(dtype)" in field["todo"]:
             checks += field["todo"]
+        shapes = get_schema_shapes_cpp(field["spec"].shape) if field.get("shape_var") else None
+        if shapes is not None:
+            var = field["shape_var"]
+            # The shape of linked data is not known before the file is open, so only configs are checked
+            checks += f"""    // shape {json.dumps(field['spec'].shape)} in the schema
+    if (auto config = std::dynamic_pointer_cast<const AQNWB::IO::ArrayDataSetConfig>({var});
+        config != nullptr && !AQNWB::isShapeAllowed(config->getShape(), {shapes}))
+    {{
+        std::cerr << "{class_name}::Spec::validate: {var} has an invalid shape." << std::endl;
+        status = Status::Failure;
+    }}
+"""
     if class_name in ("Container", "Data"):
         base_validate = "Status status = Status::Success;"
     else:
@@ -1680,8 +1800,12 @@ Status {class_name}::initialize(const Spec& spec)
 """
     if is_table:
         columns = [f for f in fields if f["kind"] == "child" and isinstance(f["spec"], DatasetSpec)]
-        required = ", ".join(f"{f['spec'].name} ({f['spec'].data_type})" for f in columns if f["required"] and f["spec"].name) or "none"
-        optional = ", ".join(f"{f['spec'].name} ({f['spec'].data_type})" for f in columns if not f["required"] and f["spec"].name) or "none"
+        def column_desc(spec):
+            # The shape as in the schema (e.g., [null, 2]) for checkColumnSpec
+            shape = f", shape {json.dumps(spec.shape)}" if spec.shape is not None else ""
+            return f"{spec.name} ({spec.data_type}{shape})"
+        required = ", ".join(column_desc(f["spec"]) for f in columns if f["required"] and f["spec"].name) or "none"
+        optional = ", ".join(column_desc(f["spec"]) for f in columns if not f["required"] and f["spec"].name) or "none"
         src += f"""
 // Create the default columns of the table
 std::vector<AQNWB::NWB::ColumnSpecPtr> {class_name}::createDefaultColumnSpecs()
@@ -1693,7 +1817,8 @@ std::vector<AQNWB::NWB::ColumnSpecPtr> {class_name}::createDefaultColumnSpecs()
 Status {class_name}::validateColumnSpecs(
     const std::vector<AQNWB::NWB::ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {{
-{aqnwb_todo("table-columns", f"Check the columns via checkColumnSpec<T> (pass required=!isSubset for the required columns and required=false for the optional columns). Required: {required}. Optional: {optional}")}    return {parent['parent_class']}::validateColumnSpecs(columnSpecs, isSubset);
+    Status status = {parent['parent_class']}::validateColumnSpecs(columnSpecs, isSubset);
+{render_column_checks(columns, all_types, type_to_namespace_map)}    return status;
 }}
 """
     return src

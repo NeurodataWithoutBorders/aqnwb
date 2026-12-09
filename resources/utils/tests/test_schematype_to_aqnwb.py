@@ -109,6 +109,17 @@ EXTENSIONS_YAML = """groups:
     neurodata_type_inc: VectorData
     dtype: float32
     doc: The values
+datasets:
+- neurodata_type_def: TestPairs
+  neurodata_type_inc: VectorData
+  dtype: float64
+  dims:
+  - num_rows
+  - start|end
+  shape:
+  - null
+  - 2
+  doc: Pairs of values
 """
 
 
@@ -209,6 +220,15 @@ def test_initialize_and_validate(generated):
     assert 'ioPtr->createLink(AQNWB::mergePaths("/" + m_path, "parent_device")' in impl
     assert "AQNWB-TODO(child): Optional unnamed NWBContainer children" in impl
     assert '#include "nwb/device/Device.hpp"' in impl
+    # The shape of a dataset is checked as defined in the schema
+    assert "AQNWB::isShapeAllowed(config->getShape(), AQNWB::Types::VECTOR_SHAPE)" in impl
+    assert 'calibration has an invalid shape.' in impl
+
+
+def test_dataset_type_shape(generated):
+    impl = read(generated, "TestPairs", "cpp")
+    assert "std::dynamic_pointer_cast<const AQNWB::IO::ArrayDataSetConfig>(data)" in impl
+    assert "std::vector<AQNWB::Types::SchemaShape> {{std::nullopt, 2}}" in impl
 
 
 def test_timeseries_subtype(generated):
@@ -230,7 +250,10 @@ def test_dynamic_table_subtype(generated):
     assert "validateColumnSpecs(" in header
     impl = read(generated, "TestTable", "cpp")
     assert "tableSpec.columns = createDefaultColumnSpecs();" in impl
-    assert "AQNWB-TODO(table-columns): Add the specs of the required columns via ColumnSpec<T>::create: value (VectorData)" in impl
+    assert "AQNWB-TODO(table-columns): Add the specs of the required columns via ColumnSpec<T>::create: value (VectorData" in impl
+    # The columns are checked with the class, data types, and shapes of the schema
+    assert re.search(r'checkColumnSpec<AQNWB::NWB::VectorData>\(\s*"value", columnSpecs, '
+                     r'\{AQNWB::IO::BaseDataType::F32, AQNWB::IO::BaseDataType::F64\}, .*, !isSubset\);', impl)
     # Columns are not reported as children
     assert "AQNWB-TODO(child)" not in impl
 

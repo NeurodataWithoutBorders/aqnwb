@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    * Added `BaseArrayDataSetConfig::clone` to copy a dataset configuration, including the settings of the IO backend (e.g., HDF5 filters). A subclass that does not override it is not copied instead of losing its settings. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
    * Added `BaseIO::isLink` to check whether a location in the file is a link. `HDF5IO` detects soft and external links. (@claude, @oruebel, [#384](https://github.com/NeurodataWithoutBorders/aqnwb/pull/384))
 * **Updated the `schematype_to_aqnwb` utility to generate the Spec-based API:**
-   * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
+   * Generate a nested `Spec` and `initialize(const Spec&)` for group and dataset types, including links (which were ignored before), and check the shapes of datasets and the class, data types, and shapes of table columns as defined in the schema. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Reuse the types that AqNWB implements instead of generating them again (options `--aqnwb-src-dir` and `--no-reuse-aqnwb-types`). (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
    * Mark the code that needs a design decision with `AQNWB-TODO(<category>)` comments, including the table columns of `DynamicTable` subtypes. (@claude, @oruebel, [#386](https://github.com/NeurodataWithoutBorders/aqnwb/pull/386))
 
