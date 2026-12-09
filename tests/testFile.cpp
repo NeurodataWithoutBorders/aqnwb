@@ -189,6 +189,31 @@ TEST_CASE("ElectrodesTable", "[ecephys]")
     REQUIRE(electrodeTable->validateColumnSpecs(wrongGroupNameDataType)
             == Status::Failure);
 
+    // 3. The optional columns are checked only if they exist.
+    auto float64X = validSpecs;
+    float64X.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "x",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F64, {0}, {10}))
+            .withDescription("x")));
+    REQUIRE(electrodeTable->validateColumnSpecs(float64X) == Status::Success);
+    auto wrongXDataType = validSpecs;
+    wrongXDataType.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "x",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("x")));
+    auto wrongFilteringDataType = validSpecs;
+    wrongFilteringDataType.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "filtering",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}))
+            .withDescription("filtering")));
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongXDataType)
+            == Status::Failure);
+    REQUIRE(electrodeTable->validateColumnSpecs(wrongFilteringDataType)
+            == Status::Failure);
+
     REQUIRE(electrodeTable->initialize(NWB::ElectrodesTable::Spec()
                                            .withDescription("Test Table")
                                            .withColumns(wrongLocationSpecType))
