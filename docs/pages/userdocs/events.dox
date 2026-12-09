@@ -64,6 +64,7 @@
  * other \ref AQNWB::NWB::VectorData "VectorData" subtype) and push it onto the spec
  * vector before passing it to
  * \ref AQNWB::NWB::NWBFile::createEventsTable "NWBFile::createEventsTable".
+ * Columns are created in the order of the list; a column that references another column (e.g., a `VectorIndex` and its target `VectorData`) must come after it.
  * The column spec holds the column name and the
  * \ref AQNWB::NWB::VectorData::Spec "VectorData::Spec" with the dataset configuration
  * (data type, initial size, chunk size) and the description. Once the spec list is ready, pass it to
@@ -135,7 +136,8 @@
  * \ref AQNWB::NWB::ColumnSpec "ColumnSpec<VectorData>" with the column name and a
  * \ref AQNWB::NWB::VectorData::Spec "VectorData::Spec" (with an
  * \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig" and the description), and pass it to
- * `addColumn`:
+ * `addColumn`. Likewise, add a column that references another column (e.g., a `VectorIndex`)
+ * after that column:
  *
  * \snippet tests/examples/testEventsWorkflowExamples.cpp example_events_colbased_addcolumn_snippet
  *
