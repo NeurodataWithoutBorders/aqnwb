@@ -1048,10 +1048,30 @@ Status HDF5IO::createAttribute(const IO::BaseDataType& type,
 
   auto manage_attribute = [&](H5Object& loc)
   {
-    Attribute attr = loc.attrExists(name)
-        ? loc.openAttribute(name)
-        : loc.createAttribute(name, H5type, attr_dataspace);
-    attr.write(origType, data);
+    try {
+      // An existing attribute is overwritten in place only if it has the same
+      // number of elements and rank. Otherwise, writing would read more or
+      // fewer elements from data than the caller provided, so the attribute
+      // is replaced.
+      if (loc.attrExists(name)) {
+        Attribute existing = loc.openAttribute(name);
+        const bool sameLayout = existing.getSpace().getSimpleExtentNpoints()
+                == attr_dataspace.getSimpleExtentNpoints()
+            && existing.getSpace().getSimpleExtentNdims()
+                == attr_dataspace.getSimpleExtentNdims();
+        existing.close();
+        if (!sameLayout) {
+          loc.removeAttr(name);
+        }
+      }
+      Attribute attr = loc.attrExists(name)
+          ? loc.openAttribute(name)
+          : loc.createAttribute(name, H5type, attr_dataspace);
+      attr.write(origType, data);
+    } catch (const H5::Exception& error) {
+      error.printErrorStack();
+      return Status::Failure;
+    }
     return Status::Success;
   };
 

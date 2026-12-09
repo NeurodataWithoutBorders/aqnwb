@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+* Fixed `HDF5IO::createAttribute` for numeric data to replace an existing attribute with a different number of elements or rank instead of writing the size of the existing attribute, which read past the end of the data or silently dropped values, and to return `Status::Failure` instead of throwing if HDF5 fails. (@AxelNoun, [#N](https://github.com/NeurodataWithoutBorders/aqnwb/pull/N))
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 
 ## [0.5.1] - 2026-11-21

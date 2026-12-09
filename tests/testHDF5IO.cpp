@@ -2704,3 +2704,33 @@ TEST_CASE("HDF5IO; chunk cache", "[hdf5io]")
     REQUIRE(io.isOpen() == false);
   }
 }
+
+TEST_CASE("createAttribute replaces an existing attribute of another size",
+          "[hdf5io]")
+{
+  std::string path = getTestFilePath("testAttributeResize.h5");
+  IO::HDF5::HDF5IO hdf5io(path);
+  hdf5io.open();
+  const float three[3] = {1.0f, 2.0f, 3.0f};
+  float one = 42.0f;
+  REQUIRE(hdf5io.createAttribute(BaseDataType::F32, three, "/", "values", 3)
+          == Status::Success);
+  REQUIRE(hdf5io.createAttribute(BaseDataType::F32, &one, "/", "values", 1)
+          == Status::Success);
+  auto block =
+      IO::DataBlock<float>::fromGeneric(hdf5io.readAttribute("/values"));
+  REQUIRE(block.data == std::vector<float> {42.0f});
+  REQUIRE(hdf5io.createAttribute(BaseDataType::F32, three, "/", "values", 3)
+          == Status::Success);
+  auto block3 =
+      IO::DataBlock<float>::fromGeneric(hdf5io.readAttribute("/values"));
+  REQUIRE(block3.data == std::vector<float> {1.0f, 2.0f, 3.0f});
+  // an attribute of the same size keeps its data type, as before
+  const int32_t ints[3] = {4, 5, 6};
+  REQUIRE(hdf5io.createAttribute(BaseDataType::I32, ints, "/", "values", 3)
+          == Status::Success);
+  auto blockInt =
+      IO::DataBlock<float>::fromGeneric(hdf5io.readAttribute("/values"));
+  REQUIRE(blockInt.data == std::vector<float> {4.0f, 5.0f, 6.0f});
+  hdf5io.close();
+}
