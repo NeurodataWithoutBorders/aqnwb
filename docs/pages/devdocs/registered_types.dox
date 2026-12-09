@@ -454,7 +454,9 @@
  *   via ``checkRequiredColumnSpec<DataT>(name, columnSpecs, allowedDataTypes)``.
  *
  * The table types themselves follow the Spec convention, too: \ref AQNWB::NWB::DynamicTable::Spec "DynamicTable::Spec"
- * holds the ``description`` and the ordered ``columns`` of the table. A table type extends it with its own
+ * holds the ``description`` and the ordered ``columns`` of the table. Columns are created in the order of the
+ * list; a column that references another column (e.g., a ``VectorIndex`` and its target ``VectorData``) must come
+ * after it. A table type extends it with its own
  * fields (e.g., \ref AQNWB::NWB::EventsTable::Spec "EventsTable::Spec"), or uses it directly
  * (``using Spec = DynamicTable::Spec;``, e.g., \ref AQNWB::NWB::TimeIntervals "TimeIntervals") if it has none.
  * Its ``initialize(const Spec&)`` uses the default columns (``createDefaultColumnSpecs``) if ``spec.columns``
