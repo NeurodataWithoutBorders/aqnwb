@@ -70,6 +70,7 @@ endif()
 if(AQNWB_ENABLE_OPHYS)
   target_sources(aqnwb_test PRIVATE
       testOphys.cpp
+      testOphysRois.cpp
       examples/testOphysWorkflowExamples.cpp
   )
 endif()

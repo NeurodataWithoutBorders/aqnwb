@@ -1,3 +1,4 @@
+#include <cmath>
 #include <numeric>
 #include <vector>
 
@@ -10,6 +11,8 @@
 #include "nwb/NWBFile.hpp"
 #include "nwb/device/Device.hpp"
 #include "nwb/ophys/OphysUtils.hpp"
+#include "nwb/ophys/PlaneSegmentation.hpp"
+#include "nwb/ophys/RoiResponseSeries.hpp"
 #include "testUtils.hpp"
 
 using namespace AQNWB;
@@ -129,4 +132,129 @@ TEST_CASE("ophysWorkflowExamples", "[ophys]")
     REQUIRE(data.data[1] == 1);
     REQUIRE(indicator == "GCaMP6s");
   }
+}
+
+TEST_CASE("ophysRoiWorkflowExamples", "[ophys]")
+{
+  std::string path = getTestFilePath("exampleOphysRois.nwb");
+
+  // Create the NWBFile, the Device, and the ImagingPlane as in the two-photon
+  // imaging workflow
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  REQUIRE(nwbfile->initialize(NWB::NWBFile::Spec()
+                                  .withIdentifier(generateUuid())
+                                  .withSessionDescription("an ROI session")
+                                  .withSubject(getTestSubjectSpec()))
+          == Status::Success);
+  auto microscope = NWB::Device::create("/general/devices/microscope", io);
+  REQUIRE(microscope->initialize(
+              NWB::Device::Spec().withDescription("Two-photon microscope"))
+          == Status::Success);
+  auto imagingPlane = NWB::Ophys::createImagingPlane(
+      *nwbfile,
+      "imaging_plane",
+      NWB::ImagingPlane::Spec()
+          .withExcitationLambda(920.0f)
+          .withIndicator("GCaMP6s")
+          .withLocation("VISp")
+          .withDevice(microscope)
+          .withOpticalChannel("green",
+                              NWB::OpticalChannel::Spec()
+                                  .withDescription("Green channel")
+                                  .withEmissionLambda(510.0f)));
+  REQUIRE(imagingPlane != nullptr);
+
+  // [example_ophys_roi_plane]
+  // Create the PlaneSegmentation with an image_mask column for masks of
+  // 8 x 6 pixels (in /processing/ophys/ImageSegmentation)
+  const SizeArray maskShape = {8, 6};
+  auto columns = NWB::PlaneSegmentation::createDefaultColumnSpecs();
+  columns.push_back(
+      NWB::PlaneSegmentation::createImageMaskColumnSpec(maskShape));
+  auto planeSegmentation = NWB::Ophys::createPlaneSegmentation(
+      *nwbfile,
+      "PlaneSegmentation",
+      NWB::PlaneSegmentation::Spec()
+          .withDescription("ROIs detected during the acquisition")
+          .withColumns(columns)
+          .withImagingPlane(imagingPlane));
+  // [example_ophys_roi_plane]
+  REQUIRE(planeSegmentation != nullptr);
+
+  // [example_ophys_roi_add_snippet]
+  // Add three ROIs, each defined by a mask with the weight of each pixel
+  const SizeType numRois = 3;
+  std::vector<float> masks(numRois * 8 * 6, 0.0f);
+  for (SizeType roi = 0; roi < numRois; ++roi) {
+    masks[roi * 48 + roi * 7] = 1.0f;  // one pixel per ROI
+  }
+  Status status = planeSegmentation->addImageMasks(numRois, masks.data());
+  // [example_ophys_roi_add_snippet]
+  REQUIRE(status == Status::Success);
+
+  // [example_ophys_roi_response_series_snippet]
+  // Create a RoiResponseSeries with the fluorescence of the three ROIs (in
+  // /processing/ophys/Fluorescence) sampled at 30 Hz. The ROI indices are
+  // the rows of the PlaneSegmentation.
+  auto fluorescence = NWB::Ophys::createRoiResponseSeries(
+      *nwbfile,
+      NWB::Ophys::RoiResponseContainer::Fluorescence,
+      "RoiResponseSeries",
+      NWB::RoiResponseSeries::Spec()
+          .withData(IO::ArrayDataSetConfig(
+              IO::BaseDataType::F32, {0, numRois}, {300, numRois}))
+          .withUnit("n.a.")
+          .withDescription("Fluorescence of the ROIs")
+          .withStartingTime(0.0)
+          .withStartingTimeRate(30.0f)
+          .withPlaneSegmentation(planeSegmentation)
+          .withRoiIndices({0, 1, 2}));
+  // [example_ophys_roi_response_series_snippet]
+  REQUIRE(fluorescence != nullptr);
+
+  // [example_ophys_roi_record_snippet]
+  io->startRecording();
+
+  // Write the responses of all ROIs as they are computed, e.g., 100 samples
+  // per block (one row per sample, one column per ROI)
+  const SizeType numSamplesPerBlock = 100;
+  std::vector<float> samples(numSamplesPerBlock * numRois);
+  for (SizeType block = 0; block < 2; ++block) {
+    for (SizeType i = 0; i < samples.size(); ++i) {
+      samples[i] = static_cast<float>((i + block) % 17);
+    }
+    status = IO::appendTimeSeriesData(io->getRecordingObjects(),
+                                      fluorescence->getRecordingObjectIndex(),
+                                      numSamplesPerBlock,
+                                      samples.data());
+    REQUIRE(status == Status::Success);
+  }
+
+  io->stopRecording();
+  io->close();
+  // [example_ophys_roi_record_snippet]
+
+  // [example_ophys_roi_read_snippet]
+  // Read the masks of the ROIs
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readPlane = NWB::RegisteredType::create<NWB::PlaneSegmentation>(
+      "/processing/ophys/ImageSegmentation/PlaneSegmentation", readIO);
+  auto readMasks = readPlane->readImageMask()->readData<float>()->values();
+  // readMasks.shape is {number of ROIs, 8, 6}
+
+  // Read the responses and the rows of the PlaneSegmentation they refer to
+  auto readSeries = NWB::RegisteredType::create<NWB::RoiResponseSeries>(
+      "/processing/ophys/Fluorescence/RoiResponseSeries", readIO);
+  auto responses = readSeries->readData<float>()->values();
+  auto roiIndices = readSeries->readRois()->readData<int32_t>()->values();
+  readIO->close();
+  // [example_ophys_roi_read_snippet]
+
+  REQUIRE(readMasks.shape == SizeArray {3, 8, 6});
+  REQUIRE(std::abs(readMasks.data[48 + 7] - 1.0f) < 1e-6f);
+  REQUIRE(responses.shape == SizeArray {200, 3});
+  REQUIRE(roiIndices.data == std::vector<int32_t> {0, 1, 2});
 }
