@@ -59,6 +59,10 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
     }
 
     // Fast path for numeric data in datasets with at least one dimension
+    // A block with a zero-length dimension holds no data: write nothing
+    if (isEmptyBlock(dataShape, positionOffset)) {
+      return Status::Success;
+    }
     const hid_t memType = HDF5IO::getNativeNumericTypeId(type);
     if (memType != H5I_INVALID_HID && this->getNumDimensions() > 0) {
       if (writeNumericBlock(dataShape, positionOffset, memType, data)
@@ -106,6 +110,10 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
                  "exactly one string"
               << std::endl;
     return Status::Failure;
+  }
+  // A block with a zero-length dimension holds no data: write nothing
+  if (isEmptyBlock(dataShape, positionOffset)) {
+    return Status::Success;
   }
   try {
     const DataType& nativeType = getMemType(type);
@@ -159,6 +167,19 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
     return Status::Failure;
   }
   return Status::Success;
+}
+
+bool HDF5RecordingData::isEmptyBlock(const SizeArray& dataShape,
+                                     const SizeArray& positionOffset) const
+{
+  // Only a block with the dimensionality of the dataset counts as empty, so
+  // that a block or position with the wrong number of dimensions still fails
+  // in prepareWrite
+  return dataShape.size() == this->getNumDimensions()
+      && positionOffset.size() == this->getNumDimensions()
+      && std::any_of(dataShape.begin(),
+                     dataShape.end(),
+                     [](SizeType n) { return n == 0; });
 }
 
 Status HDF5RecordingData::writeNumericBlock(const SizeArray& dataShape,
@@ -215,7 +236,7 @@ Status HDF5RecordingData::prepareWrite(const SizeArray& dataShape,
   bool needsExtend = false;
   for (SizeType i = 0; i < numDimensions; ++i) {
     offset[i] = static_cast<hsize_t>(positionOffset[i]);
-    count[i] = dataShape[i] == 0 ? 1 : static_cast<hsize_t>(dataShape[i]);
+    count[i] = static_cast<hsize_t>(dataShape[i]);
     const hsize_t end = static_cast<hsize_t>(dataShape[i]) + offset[i];
     dims[i] = std::max(static_cast<hsize_t>(m_shape[i]), end);
     needsExtend = needsExtend || end > m_shape[i];
