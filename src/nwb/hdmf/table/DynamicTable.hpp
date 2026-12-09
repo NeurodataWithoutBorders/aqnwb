@@ -564,9 +564,10 @@ protected:
    * @brief Check the column spec of a column defined by the schema of the
    * table.
    *
-   * Checks that the column spec is a ColumnSpec<DataT>, that its dataset is
-   * one-dimensional, and that it has one of the allowed data types. A required
-   * column must exist; an optional column is checked only if it exists.
+   * Checks that the column spec is a ColumnSpec<DataT>, and that its dataset
+   * has one of the allowed data types and one of the allowed shapes. A
+   * required column must exist; an optional column is checked only if it
+   * exists.
    *
    * @tparam DataT The class of the column (e.g., VectorData), i.e., the column
    * spec must be a ColumnSpec<DataT>.
@@ -575,6 +576,10 @@ protected:
    * @param allowedDataTypes The allowed data types (e.g., float32 and float64
    * for columns with dtype `float` in the schema). If empty, the data type is
    * not checked.
+   * @param allowedShapes The allowed shapes as defined by `shape` in the
+   * schema (e.g., `{{std::nullopt}}` for `shape: [null]`, i.e., a 1D column).
+   * The dataset must have the number of dimensions of one of the shapes and
+   * the fixed sizes of its dimensions. If empty, the shape is not checked.
    * @param required Whether the column must exist.
    * @return Status::Success if the column follows the schema (or is optional
    * and does not exist), otherwise Status::Failure.
@@ -584,6 +589,7 @@ protected:
       const std::string& name,
       const std::vector<ColumnSpecPtr>& columnSpecs,
       const std::vector<IO::BaseDataType>& allowedDataTypes = {},
+      const std::vector<Types::SchemaShape>& allowedShapes = {},
       bool required = true) const
   {
     bool found = false;
@@ -607,9 +613,27 @@ protected:
                   << "' has no dataset configuration." << std::endl;
         return Status::Failure;
       }
-      if (dataConfig->getShape().size() != 1) {
+      const SizeArray& shape = dataConfig->getShape();
+      if (!allowedShapes.empty()
+          && std::none_of(allowedShapes.begin(),
+                          allowedShapes.end(),
+                          [&shape](const Types::SchemaShape& allowedShape)
+                          {
+                            if (allowedShape.size() != shape.size()) {
+                              return false;
+                            }
+                            for (size_t i = 0; i < shape.size(); ++i) {
+                              if (allowedShape[i].has_value()
+                                  && allowedShape[i].value() != shape[i])
+                              {
+                                return false;
+                              }
+                            }
+                            return true;
+                          }))
+      {
         std::cerr << "DynamicTable::checkColumnSpec: column '" << name
-                  << "' must be one-dimensional." << std::endl;
+                  << "' has an invalid shape." << std::endl;
         return Status::Failure;
       }
       if (!allowedDataTypes.empty()

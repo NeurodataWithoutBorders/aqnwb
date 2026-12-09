@@ -20,18 +20,24 @@ MeaningsTable::MeaningsTable(const std::string& path,
 Status MeaningsTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
+  // shape [null] in the schema, i.e., a 1D column
+  const std::vector<Types::SchemaShape> vectorShape = {{std::nullopt}};
   Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
 
-  status = checkColumnSpec<VectorData>("value", columnSpecs, {}, !isSubset);
+  status = checkColumnSpec<VectorData>(
+      "value", columnSpecs, {}, vectorShape, !isSubset);
   if (status != Status::Success) {
     return status;
   }
 
-  return checkColumnSpec<VectorData>(
-      "meaning", columnSpecs, {IO::BaseDataType::V_STR}, !isSubset);
+  return checkColumnSpec<VectorData>("meaning",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     vectorShape,
+                                     !isSubset);
 }
 
 std::vector<DynamicTable::ColumnSpecPtr>
