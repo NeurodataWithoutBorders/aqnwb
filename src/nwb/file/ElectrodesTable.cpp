@@ -75,8 +75,6 @@ ElectrodesTable::createDefaultDataSpecs(const SizeType rowChunkSize)
 Status ElectrodesTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  // shape [null] in the schema, i.e., a 1D column
-  const std::vector<Types::SchemaShape> vectorShape = {{std::nullopt}};
   Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
@@ -85,12 +83,12 @@ Status ElectrodesTable::validateColumnSpecs(
   status = checkColumnSpec<VectorData>("location",
                                        columnSpecs,
                                        {IO::BaseDataType::V_STR},
-                                       vectorShape,
+                                       Types::VECTOR_SHAPE,
                                        !isSubset)
       && checkColumnSpec<VectorData>("group_name",
                                      columnSpecs,
                                      {IO::BaseDataType::V_STR},
-                                     vectorShape,
+                                     Types::VECTOR_SHAPE,
                                      !isSubset);
   if (status != Status::Success) {
     return status;
@@ -106,18 +104,18 @@ Status ElectrodesTable::validateColumnSpecs(
   {
     status = status
         && checkColumnSpec<VectorData>(
-                 name, columnSpecs, floatDataTypes, vectorShape, false);
+                 name, columnSpecs, floatDataTypes, Types::VECTOR_SHAPE, false);
   }
   return status
       && checkColumnSpec<VectorData>("filtering",
                                      columnSpecs,
                                      {IO::BaseDataType::V_STR},
-                                     vectorShape,
+                                     Types::VECTOR_SHAPE,
                                      false)
       && checkColumnSpec<VectorData>("reference",
                                      columnSpecs,
                                      {IO::BaseDataType::V_STR},
-                                     vectorShape,
+                                     Types::VECTOR_SHAPE,
                                      false);
 }
 

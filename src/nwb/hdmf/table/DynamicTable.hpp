@@ -577,9 +577,8 @@ protected:
    * for columns with dtype `float` in the schema). If empty, the data type is
    * not checked.
    * @param allowedShapes The allowed shapes as defined by `shape` in the
-   * schema (e.g., `{{std::nullopt}}` for `shape: [null]`, i.e., a 1D column).
-   * The dataset must have the number of dimensions of one of the shapes and
-   * the fixed sizes of its dimensions. If empty, the shape is not checked.
+   * schema (e.g., Types::VECTOR_SHAPE for `shape: [null]`, i.e., a 1D column).
+   * See isShapeAllowed. If empty, the shape is not checked.
    * @param required Whether the column must exist.
    * @return Status::Success if the column follows the schema (or is optional
    * and does not exist), otherwise Status::Failure.
@@ -613,25 +612,7 @@ protected:
                   << "' has no dataset configuration." << std::endl;
         return Status::Failure;
       }
-      const SizeArray& shape = dataConfig->getShape();
-      if (!allowedShapes.empty()
-          && std::none_of(allowedShapes.begin(),
-                          allowedShapes.end(),
-                          [&shape](const Types::SchemaShape& allowedShape)
-                          {
-                            if (allowedShape.size() != shape.size()) {
-                              return false;
-                            }
-                            for (size_t i = 0; i < shape.size(); ++i) {
-                              if (allowedShape[i].has_value()
-                                  && allowedShape[i].value() != shape[i])
-                              {
-                                return false;
-                              }
-                            }
-                            return true;
-                          }))
-      {
+      if (!AQNWB::isShapeAllowed(dataConfig->getShape(), allowedShapes)) {
         std::cerr << "DynamicTable::checkColumnSpec: column '" << name
                   << "' has an invalid shape." << std::endl;
         return Status::Failure;

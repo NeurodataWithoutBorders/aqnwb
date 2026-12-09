@@ -1731,15 +1731,6 @@ TEST_CASE("ColumnSpec", "[table]")
   REQUIRE(linkColumn->validate() == Status::Failure);
 }
 
-// Disable deprecation warnings to test the deprecated methods
-#if defined(__clang__) || defined(__GNUC__)
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#elif defined(_MSC_VER)
-#  pragma warning(push)
-#  pragma warning(disable : 4996)
-#endif
-
 namespace
 {
 // Exposes the protected column check of DynamicTable for the tests
@@ -1773,45 +1764,32 @@ TEST_CASE("DynamicTable::checkColumnSpec", "[table]")
       makeColumn({0})};
   const std::vector<NWB::DynamicTable::ColumnSpecPtr> column2D = {
       makeColumn({0, 2})};
-  const std::vector<NWB::DynamicTable::ColumnSpecPtr> column2DWrongSize = {
-      makeColumn({0, 3})};
 
-  SECTION("the shape is not checked without allowed shapes")
+  SECTION("the shape is checked only with allowed shapes")
   {
     REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D)
             == Status::Success);
-  }
-
-  SECTION("shape [null]")
-  {
-    const std::vector<Types::SchemaShape> shape = {{std::nullopt}};
-    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shape)
-            == Status::Success);
-    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D, {}, shape)
-            == Status::Failure);
-  }
-
-  SECTION("shape [null, 2] with a fixed size")
-  {
-    const std::vector<Types::SchemaShape> shape = {{std::nullopt, 2}};
-    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D, {}, shape)
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "col", column1D, {}, Types::VECTOR_SHAPE)
             == Status::Success);
     REQUIRE(table.checkColumnSpec<NWB::VectorData>(
-                "col", column2DWrongSize, {}, shape)
+                "col", column2D, {}, Types::VECTOR_SHAPE)
             == Status::Failure);
-    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shape)
-            == Status::Failure);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "col", column2D, {}, {{std::nullopt, 2}})
+            == Status::Success);
   }
 
-  SECTION("alternative shapes [[null], [null, null]]")
+  SECTION("the class and data type of the column")
   {
-    const std::vector<Types::SchemaShape> shapes = {
-        {std::nullopt}, {std::nullopt, std::nullopt}};
-    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shapes)
+    REQUIRE(table.checkColumnSpec<NWB::VectorIndex>("col", column1D)
+            == Status::Failure);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "col", column1D, {IO::BaseDataType::F64})
             == Status::Success);
     REQUIRE(table.checkColumnSpec<NWB::VectorData>(
-                "col", column2DWrongSize, {}, shapes)
-            == Status::Success);
+                "col", column1D, {IO::BaseDataType::F32})
+            == Status::Failure);
   }
 
   SECTION("required and optional columns")
@@ -1825,6 +1803,15 @@ TEST_CASE("DynamicTable::checkColumnSpec", "[table]")
 
   io->close();
 }
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
 
 TEST_CASE("DynamicTable deprecated positional initialize", "[table]")
 {
