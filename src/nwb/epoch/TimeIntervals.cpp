@@ -88,9 +88,9 @@ std::vector<DynamicTable::ColumnSpecPtr> TimeIntervals::createDefaultDataSpecs(
 }
 
 Status TimeIntervals::validateColumnSpecs(
-    const std::vector<ColumnSpecPtr>& columnSpecs) const
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  Status status = DynamicTable::validateColumnSpecs(columnSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
@@ -100,8 +100,10 @@ Status TimeIntervals::validateColumnSpecs(
                                                        IO::BaseDataType::F64};
   // The optional columns are checked only if they exist. The optional
   // `timeseries` column is not checked because AqNWB has no class for it yet.
-  return checkColumnSpec<VectorData>("start_time", columnSpecs, timeDataTypes)
-      && checkColumnSpec<VectorData>("stop_time", columnSpecs, timeDataTypes)
+  return checkColumnSpec<VectorData>(
+             "start_time", columnSpecs, timeDataTypes, !isSubset)
+      && checkColumnSpec<VectorData>(
+             "stop_time", columnSpecs, timeDataTypes, !isSubset)
       && checkColumnSpec<VectorData>(
              "tags", columnSpecs, {IO::BaseDataType::V_STR}, false)
       && checkColumnSpec<VectorIndex>("tags_index", columnSpecs, {}, false)
