@@ -81,7 +81,7 @@ public:
   DataBlockGeneric(const std::any& inData,
                    const SizeArray& inShape,
                    const std::type_index& inTypeIndex,
-                   const IO::BaseDataType inBaseDataType)
+                   const IO::BaseDataType& inBaseDataType)
       : data(inData)
       , shape(inShape)
       , typeIndex(inTypeIndex)
@@ -94,7 +94,7 @@ public:
    *
    * @return The BaseDataType as stored in baseDataType member
    */
-  inline BaseDataType getBaseDataType() const { return baseDataType; }
+  inline const BaseDataType& getBaseDataType() const { return baseDataType; }
 
   /**
    * @brief Cast the data to an std::variant for convenient access.
