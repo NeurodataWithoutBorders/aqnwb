@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-* Fixed `HDF5RecordingData::writeDataBlock` writing one element, read from the data buffer, for a block with a dimension of length 0, e.g., `ElectricalSeries::writeChannel` with `numSamples = 0`. A block with a dimension of length 0 now writes nothing and does not extend the dataset. (@AxelNoun, [#N](https://github.com/NeurodataWithoutBorders/aqnwb/pull/N))
+* Fixed `HDF5RecordingData::writeDataBlock` writing one element, read from the data buffer, for a block with a dimension of length 0, e.g., `ElectricalSeries::writeChannel` with `numSamples = 0`. A block with a dimension of length 0 now writes nothing and does not extend the dataset. (@AxelNoun, [#407](https://github.com/NeurodataWithoutBorders/aqnwb/pull/407))
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 
 ## [0.5.1] - 2026-11-21
