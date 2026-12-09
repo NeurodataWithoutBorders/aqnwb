@@ -1740,6 +1740,92 @@ TEST_CASE("ColumnSpec", "[table]")
 #  pragma warning(disable : 4996)
 #endif
 
+namespace
+{
+// Exposes the protected column check of DynamicTable for the tests
+class ColumnCheckTable : public NWB::DynamicTable
+{
+public:
+  ColumnCheckTable(const std::string& path, std::shared_ptr<IO::BaseIO> io)
+      : DynamicTable(path, io)
+  {
+  }
+  using NWB::DynamicTable::checkColumnSpec;
+};
+}  // namespace
+
+TEST_CASE("DynamicTable::checkColumnSpec", "[table]")
+{
+  auto io = createIO("HDF5", getTestFilePath("testCheckColumnSpec.h5"));
+  io->open();
+  ColumnCheckTable table("/table", io);
+
+  auto makeColumn = [](const SizeArray& shape)
+  {
+    return NWB::ColumnSpec<NWB::VectorData>::create(
+        "col",
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::F64, shape, SizeArray(shape.size(), 1)))
+            .withDescription("column"));
+  };
+  const std::vector<NWB::DynamicTable::ColumnSpecPtr> column1D = {
+      makeColumn({0})};
+  const std::vector<NWB::DynamicTable::ColumnSpecPtr> column2D = {
+      makeColumn({0, 2})};
+  const std::vector<NWB::DynamicTable::ColumnSpecPtr> column2DWrongSize = {
+      makeColumn({0, 3})};
+
+  SECTION("the shape is not checked without allowed shapes")
+  {
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D)
+            == Status::Success);
+  }
+
+  SECTION("shape [null]")
+  {
+    const std::vector<Types::SchemaShape> shape = {{std::nullopt}};
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shape)
+            == Status::Success);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D, {}, shape)
+            == Status::Failure);
+  }
+
+  SECTION("shape [null, 2] with a fixed size")
+  {
+    const std::vector<Types::SchemaShape> shape = {{std::nullopt, 2}};
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column2D, {}, shape)
+            == Status::Success);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "col", column2DWrongSize, {}, shape)
+            == Status::Failure);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shape)
+            == Status::Failure);
+  }
+
+  SECTION("alternative shapes [[null], [null, null]]")
+  {
+    const std::vector<Types::SchemaShape> shapes = {
+        {std::nullopt}, {std::nullopt, std::nullopt}};
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("col", column1D, {}, shapes)
+            == Status::Success);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "col", column2DWrongSize, {}, shapes)
+            == Status::Success);
+  }
+
+  SECTION("required and optional columns")
+  {
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>("missing", column1D)
+            == Status::Failure);
+    REQUIRE(table.checkColumnSpec<NWB::VectorData>(
+                "missing", column1D, {}, {}, false)
+            == Status::Success);
+  }
+
+  io->close();
+}
+
 TEST_CASE("DynamicTable deprecated positional initialize", "[table]")
 {
   std::string path = getTestFilePath("testDynamicTableDeprecatedInitialize.h5");

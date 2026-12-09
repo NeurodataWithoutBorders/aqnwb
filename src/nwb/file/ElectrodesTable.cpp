@@ -75,15 +75,23 @@ ElectrodesTable::createDefaultDataSpecs(const SizeType rowChunkSize)
 Status ElectrodesTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
+  // shape [null] in the schema, i.e., a 1D column
+  const std::vector<Types::SchemaShape> vectorShape = {{std::nullopt}};
   Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
 
-  status = checkColumnSpec<VectorData>(
-               "location", columnSpecs, {IO::BaseDataType::V_STR}, !isSubset)
-      && checkColumnSpec<VectorData>(
-               "group_name", columnSpecs, {IO::BaseDataType::V_STR}, !isSubset);
+  status = checkColumnSpec<VectorData>("location",
+                                       columnSpecs,
+                                       {IO::BaseDataType::V_STR},
+                                       vectorShape,
+                                       !isSubset)
+      && checkColumnSpec<VectorData>("group_name",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     vectorShape,
+                                     !isSubset);
   if (status != Status::Success) {
     return status;
   }
@@ -98,13 +106,19 @@ Status ElectrodesTable::validateColumnSpecs(
   {
     status = status
         && checkColumnSpec<VectorData>(
-                 name, columnSpecs, floatDataTypes, false);
+                 name, columnSpecs, floatDataTypes, vectorShape, false);
   }
   return status
-      && checkColumnSpec<VectorData>(
-             "filtering", columnSpecs, {IO::BaseDataType::V_STR}, false)
-      && checkColumnSpec<VectorData>(
-             "reference", columnSpecs, {IO::BaseDataType::V_STR}, false);
+      && checkColumnSpec<VectorData>("filtering",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     vectorShape,
+                                     false)
+      && checkColumnSpec<VectorData>("reference",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     vectorShape,
+                                     false);
 }
 
 /** Initialization function*/

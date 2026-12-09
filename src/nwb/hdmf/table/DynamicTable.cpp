@@ -128,6 +128,8 @@ Status DynamicTable::initialize(const Spec& spec)
 Status DynamicTable::validateColumnSpecs(
     const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
+  // shape [null] in the schema, i.e., a 1D column
+  const std::vector<Types::SchemaShape> vectorShape = {{std::nullopt}};
   Status status = Status::Success;
   std::unordered_set<std::string> names;
   for (const auto& spec : columnSpecs) {
@@ -149,8 +151,11 @@ Status DynamicTable::validateColumnSpecs(
     }
   }
   return status
-      && checkColumnSpec<ElementIdentifiers>(
-             "id", columnSpecs, {IO::BaseDataType::I32}, !isSubset);
+      && checkColumnSpec<ElementIdentifiers>("id",
+                                             columnSpecs,
+                                             {IO::BaseDataType::I32},
+                                             vectorShape,
+                                             !isSubset);
 }
 
 std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultColumnSpecs(
