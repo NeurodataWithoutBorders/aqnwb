@@ -98,14 +98,15 @@ Status TimeIntervals::validateColumnSpecs(
   // dtype `float` in the schema: allow float32 and float64
   const std::vector<IO::BaseDataType> timeDataTypes = {IO::BaseDataType::F32,
                                                        IO::BaseDataType::F64};
-  status = checkRequiredColumnSpec<VectorData>(
-      "start_time", columnSpecs, timeDataTypes);
-  if (status != Status::Success) {
-    return status;
-  }
-
-  return checkRequiredColumnSpec<VectorData>(
-      "stop_time", columnSpecs, timeDataTypes);
+  // The optional columns are checked only if they exist. The optional
+  // `timeseries` column is not checked because AqNWB has no class for it yet.
+  return checkColumnSpec<VectorData>("start_time", columnSpecs, timeDataTypes)
+      && checkColumnSpec<VectorData>("stop_time", columnSpecs, timeDataTypes)
+      && checkColumnSpec<VectorData>(
+             "tags", columnSpecs, {IO::BaseDataType::V_STR}, false)
+      && checkColumnSpec<VectorIndex>("tags_index", columnSpecs, {}, false)
+      && checkColumnSpec<VectorIndex>(
+             "timeseries_index", columnSpecs, {}, false);
 }
 
 // Initialize the object

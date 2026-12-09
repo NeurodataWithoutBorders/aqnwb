@@ -149,8 +149,8 @@ Status DynamicTable::validateColumnSpecs(
     }
   }
   return status
-      && checkRequiredColumnSpec<ElementIdentifiers>(
-             "id", columnSpecs, IO::BaseDataType::I32);
+      && checkColumnSpec<ElementIdentifiers>(
+             "id", columnSpecs, {IO::BaseDataType::I32});
 }
 
 std::vector<DynamicTable::ColumnSpecPtr> DynamicTable::createDefaultColumnSpecs(

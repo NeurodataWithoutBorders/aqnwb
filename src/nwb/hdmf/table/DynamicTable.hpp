@@ -126,10 +126,10 @@ public:
    * @brief Validates the provided column specs for the table.
    *
    * Checks that each spec is valid (ColumnSpecBase::validate) and that the
-   * columns required by the table type exist. It can be called during
-   * initialization or separately by the user to validate a proposed schema.
-   * Table types override it to check their required columns, and call the
-   * implementation of their base class first.
+   * columns defined by the schema of the table type follow it (see
+   * checkColumnSpec). It can be called during initialization or separately by
+   * the user to validate a proposed schema. Table types override it to check
+   * their columns, and call the implementation of their base class first.
    *
    * @param columnSpecs The column specs to validate.
    * @return Status::Success if the specs are valid, otherwise
@@ -555,67 +555,40 @@ protected:
   Status loadConfiguredColumnsFromFile();
 
   /**
-   * @brief Validate the concrete specification, shape, and optionally data
-   * type of a required column.
+   * @brief Check the column spec of a column defined by the schema of the
+   * table.
    *
-   * @tparam RequiredDataT The class required for the column (e.g.,
-   * VectorData), i.e., the column spec must be a ColumnSpec<RequiredDataT>.
-   * @param requiredName Name of the required column.
-   * @param columnSpecs Column specs to inspect.
-   * @param expectedDataType Required data type, if the column has a fixed
-   * schema data type.
-   * @return Status::Success when every spec for the required column has the
-   * required concrete type, is one-dimensional, and has the expected data
-   * type when specified; otherwise Status::Failure.
-   */
-  template<typename RequiredDataT>
-  Status checkRequiredColumnSpec(const std::string& requiredName,
-                                 const std::vector<ColumnSpecPtr>& columnSpecs,
-                                 const std::optional<IO::BaseDataType>&
-                                     expectedDataType = std::nullopt) const
-  {
-    std::vector<IO::BaseDataType> allowedDataTypes;
-    if (expectedDataType.has_value()) {
-      allowedDataTypes.push_back(expectedDataType.value());
-    }
-    return checkRequiredColumnSpec<RequiredDataT>(
-        requiredName, columnSpecs, allowedDataTypes);
-  }
-
-  /**
-   * @brief Check that a required column spec exists and has one of the
-   * allowed data types.
+   * Checks that the column spec is a ColumnSpec<DataT>, that its dataset is
+   * one-dimensional, and that it has one of the allowed data types. A required
+   * column must exist; an optional column is checked only if it exists.
    *
-   * Same as checkRequiredColumnSpec() with a single expected data type, but
-   * accepts any of the given data types (e.g., float32 or float64 for columns
-   * with dtype `float` in the schema).
-   *
-   * @tparam RequiredDataT The class required for the column (e.g.,
-   * VectorData).
-   * @param requiredName The name of the required column.
+   * @tparam DataT The class of the column (e.g., VectorData), i.e., the column
+   * spec must be a ColumnSpec<DataT>.
+   * @param name The name of the column.
    * @param columnSpecs The column specs to check.
-   * @param allowedDataTypes The allowed data types. If empty, the data type is
+   * @param allowedDataTypes The allowed data types (e.g., float32 and float64
+   * for columns with dtype `float` in the schema). If empty, the data type is
    * not checked.
-   * @return Status::Success if the column exists, uses the required concrete
-   * type, is one-dimensional, and has one of the allowed data types;
-   * otherwise Status::Failure.
+   * @param required Whether the column must exist.
+   * @return Status::Success if the column follows the schema (or is optional
+   * and does not exist), otherwise Status::Failure.
    */
-  template<typename RequiredDataT>
-  Status checkRequiredColumnSpec(
-      const std::string& requiredName,
+  template<typename DataT>
+  Status checkColumnSpec(
+      const std::string& name,
       const std::vector<ColumnSpecPtr>& columnSpecs,
-      const std::vector<IO::BaseDataType>& allowedDataTypes) const
+      const std::vector<IO::BaseDataType>& allowedDataTypes = {},
+      bool required = true) const
   {
     bool found = false;
     for (const auto& spec : columnSpecs) {
-      if (!spec || spec->name != requiredName) {
+      if (!spec || spec->name != name) {
         continue;
       }
 
       found = true;
-      if (!std::dynamic_pointer_cast<ColumnSpec<RequiredDataT>>(spec)) {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName
+      if (!std::dynamic_pointer_cast<ColumnSpec<DataT>>(spec)) {
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
                   << "' was created as a ColumnSpec of the wrong class. Use "
                      "the class of the column spec from "
                      "createDefaultColumnSpecs of the table."
@@ -624,14 +597,13 @@ protected:
       }
       const IO::ArrayDataSetConfig* dataConfig = spec->getDataConfig();
       if (dataConfig == nullptr) {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' has no dataset configuration."
-                  << std::endl;
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' has no dataset configuration." << std::endl;
         return Status::Failure;
       }
       if (dataConfig->getShape().size() != 1) {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' must be one-dimensional." << std::endl;
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' must be one-dimensional." << std::endl;
         return Status::Failure;
       }
       if (!allowedDataTypes.empty()
@@ -640,15 +612,15 @@ protected:
                           [dataConfig](const IO::BaseDataType& dataType)
                           { return dataConfig->getType() == dataType; }))
       {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' has an invalid data type." << std::endl;
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' has an invalid data type." << std::endl;
         return Status::Failure;
       }
     }
 
-    if (!found) {
-      std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                << requiredName << "' not found." << std::endl;
+    if (!found && required) {
+      std::cerr << "DynamicTable::checkColumnSpec: required column '" << name
+                << "' not found." << std::endl;
       return Status::Failure;
     }
     return Status::Success;
