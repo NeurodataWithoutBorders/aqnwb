@@ -2704,3 +2704,19 @@ TEST_CASE("HDF5IO; chunk cache", "[hdf5io]")
     REQUIRE(io.isOpen() == false);
   }
 }
+
+TEST_CASE("createReferenceDataSet fails for a missing object", "[hdf5io]")
+{
+  std::string path = getTestFilePath("testReferenceDataSetMissing.h5");
+  IO::HDF5::HDF5IO hdf5io(path);
+  hdf5io.open();
+  REQUIRE(hdf5io.createGroup("/group") == Status::Success);
+  REQUIRE(hdf5io.createReferenceDataSet("/refs", {"/group"})
+          == Status::Success);
+  // A reference to an object that does not exist returns Failure instead of
+  // throwing, and no dataset is created
+  REQUIRE(hdf5io.createReferenceDataSet("/refs2", {"/group", "/missing"})
+          == Status::Failure);
+  REQUIRE_FALSE(hdf5io.objectExists("/refs2"));
+  hdf5io.close();
+}

@@ -1303,10 +1303,18 @@ Status HDF5IO::createReferenceDataSet(
 
   const hsize_t size = references.size();
 
-  hobj_ref_t* rdata = new hobj_ref_t[size * sizeof(hobj_ref_t)];
+  std::vector<hobj_ref_t> rdata(size);
 
-  for (SizeType i = 0; i < size; i++) {
-    m_file->reference(&rdata[i], references[i].c_str());
+  // H5Location::reference throws if a referenced object does not exist
+  try {
+    for (SizeType i = 0; i < size; i++) {
+      m_file->reference(&rdata[i], references[i].c_str());
+    }
+  } catch (const H5::Exception& error) {
+    std::cerr << "HDF5IO::createReferenceDataSet: cannot create the "
+                 "references of "
+              << path << ": " << error.getDetailMsg() << std::endl;
+    return Status::Failure;
   }
 
   hid_t space = H5Screate_simple(1, &size, NULL);
@@ -1324,9 +1332,7 @@ Status HDF5IO::createReferenceDataSet(
                                 H5S_ALL,
                                 H5S_ALL,
                                 H5P_DEFAULT,
-                                static_cast<const void*>(rdata));
-
-  delete[] rdata;
+                                static_cast<const void*>(rdata.data()));
 
   herr_t dsetStatus = H5Dclose(dset);
   if (intToStatus(dsetStatus) == Status::Failure) {

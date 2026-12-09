@@ -36,6 +36,43 @@ constexpr SizeType SPIKE_CHUNK_TARGET_BYTES =
 // Initialize the static registered_ member to trigger registration
 REGISTER_SUBCLASS_IMPL(NWBFile)
 
+namespace
+{
+/**
+ * @brief Create the Device and the ElectrodeGroup of every group of the
+ * channels that does not exist yet.
+ *
+ * The group name of a channel determines its ElectrodeGroup
+ * `/general/extracellular_ephys/<group name>` (referenced by the `group`
+ * column of the electrodes table) and the Device `/general/devices/<group
+ * name>`. A ChannelVector may contain channels of several groups (e.g., the
+ * shanks of a multi-shank probe recorded as one stream), so every group name
+ * is checked, not only the one of the first channel.
+ */
+void createMissingElectrodeGroups(
+    const std::shared_ptr<AQNWB::IO::BaseIO>& ioPtr,
+    const AQNWB::Types::ChannelVector& channelVector)
+{
+  std::unordered_set<std::string> seen;
+  for (const auto& channel : channelVector) {
+    const std::string& groupName = channel.getGroupName();
+    if (!seen.insert(groupName).second) {
+      continue;
+    }
+    std::string devicePath = AQNWB::mergePaths("/general/devices", groupName);
+    std::string electrodePath =
+        AQNWB::mergePaths("/general/extracellular_ephys", groupName);
+    if (!ioPtr->objectExists(devicePath)) {
+      auto device = AQNWB::NWB::Device::create(devicePath, ioPtr);
+      device->initialize("description", "unknown");
+
+      auto elecGroup = AQNWB::NWB::ElectrodeGroup::create(electrodePath, ioPtr);
+      elecGroup->initialize("description", "unknown", device);
+    }
+  }
+}
+}  // namespace
+
 NWBFile::NWBFile(std::shared_ptr<IO::BaseIO> io)
     : NWBContainer("/", io)
 {
@@ -458,6 +495,17 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
     return nullptr;
   }
 
+  if (std::any_of(recordingArrays.begin(),
+                  recordingArrays.end(),
+                  [](const Types::ChannelVector& channelVector)
+                  { return channelVector.empty(); }))
+  {
+    std::cerr << "NWBFile::createElectrodesTable: recordingArrays contains "
+                 "an empty ChannelVector."
+              << std::endl;
+    return nullptr;
+  }
+
   auto electrodeTable = NWB::ElectrodesTable::create(ioPtr);
   if (!electrodeTable) {
     std::cerr << "NWBFile::createElectrodesTable failed to create "
@@ -480,24 +528,9 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
     electrodeTable->addElectrodes(channelVector);
   }
 
-  for (size_t i = 0; i < recordingArrays.size(); ++i) {
-    const auto& channelVector = recordingArrays[i];
-
-    // Setup electrodes and devices
-    std::string groupName = channelVector[0].getGroupName();
-    std::string devicePath = AQNWB::mergePaths("/general/devices", groupName);
-    std::string electrodePath =
-        AQNWB::mergePaths("/general/extracellular_ephys", groupName);
-
-    // Check if device exists for groupName, create device and electrode group
-    // if it does not
-    if (!ioPtr->objectExists(devicePath)) {
-      auto device = NWB::Device::create(devicePath, ioPtr);
-      device->initialize("description", "unknown");
-
-      auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, ioPtr);
-      elecGroup->initialize("description", "unknown", device);
-    }
+  // Setup the devices and electrode groups of all channels
+  for (const auto& channelVector : recordingArrays) {
+    createMissingElectrodeGroups(ioPtr, channelVector);
   }
   if (finalizeTable) {
     Status finalizeStatus = electrodeTable->finalize();
@@ -847,21 +880,15 @@ Status NWBFile::createSpikeEventSeries(
     const auto& channelVector = recordingArrays[i];
     const std::string& recordingName = recordingNames[i];
 
-    // Setup electrodes and devices
-    std::string groupName = channelVector[0].getGroupName();
-    std::string devicePath = AQNWB::mergePaths("/general/devices", groupName);
-    std::string electrodePath =
-        AQNWB::mergePaths("/general/extracellular_ephys", groupName);
-
-    // Check if device exists for groupName, create device and electrode group
-    // if not
-    if (!ioPtr->objectExists(devicePath)) {
-      auto device = Device::create(devicePath, ioPtr);
-      device->initialize("description", "unknown");
-
-      auto elecGroup = ElectrodeGroup::create(electrodePath, ioPtr);
-      elecGroup->initialize("description", "unknown", device);
+    if (channelVector.empty()) {
+      std::cerr << "NWBFile::createSpikeEventSeries: the ChannelVector of "
+                << recordingName << " is empty." << std::endl;
+      overallStatus = Status::Failure;
+      continue;
     }
+
+    // Setup the devices and electrode groups of all channels
+    createMissingElectrodeGroups(ioPtr, channelVector);
 
     // Setup Spike Event Series datasets. All events have the same number of
     // channels and samples, so these dimensions have a fixed size (chunking 0)
