@@ -80,14 +80,31 @@ Status ElectrodesTable::validateColumnSpecs(
     return status;
   }
 
-  status = checkRequiredColumnSpec<VectorData>(
-      "location", columnSpecs, IO::BaseDataType(IO::BaseDataType::V_STR));
+  status = checkColumnSpec<VectorData>(
+               "location", columnSpecs, {IO::BaseDataType::V_STR})
+      && checkColumnSpec<VectorData>(
+               "group_name", columnSpecs, {IO::BaseDataType::V_STR});
   if (status != Status::Success) {
     return status;
   }
 
-  return checkRequiredColumnSpec<VectorData>(
-      "group_name", columnSpecs, IO::BaseDataType(IO::BaseDataType::V_STR));
+  // The optional columns are checked only if they exist. The `group` column
+  // is added by the table itself (see finalize).
+  // dtype `float32` in the schema: allow float32 and float64
+  const std::vector<IO::BaseDataType> floatDataTypes = {IO::BaseDataType::F32,
+                                                        IO::BaseDataType::F64};
+  for (const std::string name :
+       {"x", "y", "z", "imp", "rel_x", "rel_y", "rel_z"})
+  {
+    status = status
+        && checkColumnSpec<VectorData>(
+                 name, columnSpecs, floatDataTypes, false);
+  }
+  return status
+      && checkColumnSpec<VectorData>(
+             "filtering", columnSpecs, {IO::BaseDataType::V_STR}, false)
+      && checkColumnSpec<VectorData>(
+             "reference", columnSpecs, {IO::BaseDataType::V_STR}, false);
 }
 
 /** Initialization function*/

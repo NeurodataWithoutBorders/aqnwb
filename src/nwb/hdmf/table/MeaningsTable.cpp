@@ -25,13 +25,13 @@ Status MeaningsTable::validateColumnSpecs(
     return status;
   }
 
-  status = checkRequiredColumnSpec<VectorData>("value", columnSpecs);
+  status = checkColumnSpec<VectorData>("value", columnSpecs);
   if (status != Status::Success) {
     return status;
   }
 
-  return checkRequiredColumnSpec<VectorData>(
-      "meaning", columnSpecs, IO::BaseDataType(IO::BaseDataType::V_STR));
+  return checkColumnSpec<VectorData>(
+      "meaning", columnSpecs, {IO::BaseDataType::V_STR});
 }
 
 std::vector<DynamicTable::ColumnSpecPtr>

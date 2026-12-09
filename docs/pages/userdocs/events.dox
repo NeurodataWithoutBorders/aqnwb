@@ -238,12 +238,9 @@
  *
  *   \snippet tests/examples/testEventsWorkflowExamples.cpp example_events_customize_default_column_snippet
  *
- *   \note A changed default column must still follow the schema: keep its name and the class of
- *   its column spec (e.g., `ColumnSpec<TimestampVectorData>` for `timestamp`), keep it
- *   one-dimensional, and use a data type that the schema allows (e.g., float32 or float64 for
- *   `timestamp`). AqNWB checks this for the required columns (e.g., `timestamp`), and creating the
- *   table fails if they do not follow the schema. For the optional columns (e.g., `duration`),
- *   it is up to you. In practice, changing a default column is
+ *   \note A changed default column must still follow the schema (e.g., class, name, data type,
+ *   dimensions). AqNWB checks this for the columns defined by the schema, and creating the table
+ *   fails if they do not follow it. In practice, changing a default column is
  *   mainly about the data layout (e.g., chunking or compression via an
  *   \ref AQNWB::IO::HDF5::HDF5ArrayDataSetConfig "HDF5ArrayDataSetConfig") or, in special cases,
  *   a more precise data type allowed by the schema (e.g., float64 instead of float32).
