@@ -61,11 +61,13 @@ public:
   /**
    * @brief Validates the provided data specifications for the EventsTable.
    * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (see DynamicTable::validateColumnSpecs).
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateColumnSpecs(
-      const std::vector<ColumnSpecPtr>& columnSpecs) const override;
+  Status validateColumnSpecs(const std::vector<ColumnSpecPtr>& columnSpecs,
+                             bool isSubset = false) const override;
 
   /**
    * @brief Creates the default column specs for the EventsTable.
