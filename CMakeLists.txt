@@ -78,6 +78,33 @@ set_target_properties(
     OUTPUT_NAME aqnwb
 )
 
+# ---- Link the static library as a whole archive ----
+# Each neurodata_type class registers itself with the RegisteredType registry
+# via a static initializer. When linking a static library, the linker only
+# includes the object files of classes that the application references, so
+# the other types are not registered and cannot be created when reading a
+# file. Linking the whole archive includes all of them. Turn the option off to
+# link only the classes that the application uses (smaller applications);
+# other types are then read as generic Container or Data objects with
+# RegisteredType::create(path, io, true).
+option(AQNWB_LINK_WHOLE_ARCHIVE
+       "Link the static AqNWB library as a whole archive, such that all neurodata_types are registered"
+       ON)
+if(NOT BUILD_SHARED_LIBS AND AQNWB_LINK_WHOLE_ARCHIVE)
+  if(APPLE)
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "LINKER:-force_load,$<TARGET_FILE:aqnwb::aqnwb>")
+  elseif(MSVC)
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "/WHOLEARCHIVE:$<TARGET_FILE:aqnwb::aqnwb>")
+  else()
+    target_link_options(aqnwb_aqnwb INTERFACE
+        "LINKER:--whole-archive" "$<TARGET_FILE:aqnwb::aqnwb>"
+        "LINKER:--no-whole-archive")
+  endif()
+endif()
+message(STATUS "AqNWB whole-archive linking (AQNWB_LINK_WHOLE_ARCHIVE): ${AQNWB_LINK_WHOLE_ARCHIVE}")
+
 target_include_directories(
     aqnwb_aqnwb ${warning_guard}
     PUBLIC
@@ -112,6 +139,42 @@ set_target_properties(aqnwb_aqnwb PROPERTIES
 )
 
 target_compile_definitions(aqnwb_aqnwb PUBLIC AQNWB_CXX_STANDARD=${AQNWB_CXX_STANDARD})
+
+# ---- Optional modules for neurodata_types ----
+# Each module adds the classes of a group of neurodata_types (e.g., optical
+# physiology). Disabling a module removes its classes from the library and the
+# installed headers. Files with these types can still be read, but the objects
+# are represented by the generic Container and Data classes.
+option(AQNWB_ENABLE_IMAGE "Build support for image neurodata_types (nwb/image, e.g., ImageSeries)" ON)
+option(AQNWB_ENABLE_OPHYS "Build support for optical physiology (nwb/ophys, requires AQNWB_ENABLE_IMAGE)" ON)
+
+# The optical physiology types build on the image types
+if(AQNWB_ENABLE_OPHYS AND NOT AQNWB_ENABLE_IMAGE)
+  message(STATUS "AQNWB_ENABLE_OPHYS requires the image module, enabling AQNWB_ENABLE_IMAGE")
+  set(AQNWB_ENABLE_IMAGE ON)
+endif()
+
+if(AQNWB_ENABLE_IMAGE)
+  target_sources(
+      aqnwb_aqnwb PRIVATE
+      src/nwb/image/ImageSeries.cpp
+  )
+  target_compile_definitions(aqnwb_aqnwb PUBLIC AQNWB_HAS_IMAGE)
+endif()
+message(STATUS "AqNWB image module (AQNWB_ENABLE_IMAGE): ${AQNWB_ENABLE_IMAGE}")
+
+if(AQNWB_ENABLE_OPHYS)
+  target_sources(
+      aqnwb_aqnwb PRIVATE
+      src/nwb/ophys/ImagingPlane.cpp
+      src/nwb/ophys/OnePhotonSeries.cpp
+      src/nwb/ophys/OphysUtils.cpp
+      src/nwb/ophys/OpticalChannel.cpp
+      src/nwb/ophys/TwoPhotonSeries.cpp
+  )
+  target_compile_definitions(aqnwb_aqnwb PUBLIC AQNWB_HAS_OPHYS)
+endif()
+message(STATUS "AqNWB optical physiology module (AQNWB_ENABLE_OPHYS): ${AQNWB_ENABLE_OPHYS}")
 
 # ---- Optional remfile VFD for reading remote files over HTTP(S) ----
 # remfile provides an HDF5 virtual file driver that reads remote files with

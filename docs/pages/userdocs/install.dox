@@ -44,6 +44,35 @@
  *
  * Use the flag ``-DBUILD_SHARED_LIBS=ON`` to generate the shared library file.
  *
+ * AqNWB groups the classes of some neurodata_types in optional modules, which are enabled by default
+ * and can be disabled to reduce the size of the library and the installed headers:
+ *
+ * - `-DAQNWB_ENABLE_IMAGE=OFF` disables the image types in `nwb/image` (e.g., `ImageSeries`), which are also
+ *   used for behavior videos and visual stimuli. If the module is enabled, `AQNWB_HAS_IMAGE` is defined.
+ * - `-DAQNWB_ENABLE_OPHYS=OFF` disables the optical physiology types (e.g., `TwoPhotonSeries`, `ImagingPlane`,
+ *   see \ref ophys). If the module is enabled, `AQNWB_HAS_OPHYS` is defined. The module requires the image
+ *   module, i.e., enabling it also enables `AQNWB_ENABLE_IMAGE`.
+ *
+ * Files with types of disabled modules can still be read, but the objects are represented by the
+ * generic `Container` and `Data` classes (use `fallbackToBase=true` with `RegisteredType::create`).
+ *
+ * Each neurodata_type class registers itself, such that
+ * \ref AQNWB::NWB::RegisteredType::create "RegisteredType::create" can create the right class when reading
+ * a file. When linking the static library, the linker only includes the classes that the application
+ * uses, so the other types would not be registered. Therefore, CMake projects that link `aqnwb::aqnwb`
+ * link the static library as a whole archive, i.e., with all its classes
+ * (`-DAQNWB_LINK_WHOLE_ARCHIVE=ON`, the default):
+ *
+ * - Set `-DAQNWB_LINK_WHOLE_ARCHIVE=OFF` to link only the classes the application uses, e.g., for smaller
+ *   applications that only write. Types whose classes are not linked are then read as generic `Container`
+ *   or `Data` objects with `fallbackToBase=true`. `RegisteredType::create` without it, and the read methods
+ *   of the types, return `nullptr` for them.
+ * - Projects that link `libaqnwb.a` without CMake need the linker flag themselves:
+ *   `-Wl,--whole-archive libaqnwb.a -Wl,--no-whole-archive` (GCC and Clang on Linux),
+ *   `-Wl,-force_load,libaqnwb.a` (macOS), or `/WHOLEARCHIVE:aqnwb.lib` (MSVC).
+ * - Projects that compile the AqNWB source files directly, and the shared library, include all classes
+ *   anyway.
+ *
  * \note
  * If you are using a custom installation of **HDF5** that is not being detected
  * automatically by CMake, you can specify the `HDF5_ROOT` environment variable to

@@ -12,6 +12,7 @@ The developer docs are the source of truth. Read them first and follow them over
 - `docs/pages/devdocs/integrating_extensions.dox`: types from NWB extensions
 - `docs/pages/devdocs/testing.dox`: testing
 - `docs/pages/devdocs/nwb_schema.dox`: the schema version of AqNWB and how to update it
+- `docs/pages/devdocs/modules.dox`: optional modules and how to add one
 
 ## 1. Check the schema
 
@@ -48,7 +49,11 @@ uv run resources/utils/aqnwb_utils.py generate-types --generate-test-app <namesp
 - Change the namespace from the generated one (e.g., `CORE`) to `AQNWB::NWB`, and use `#include "nwb/..."`
   paths. Match the style of the neighboring files: Doxygen comments, `std::cerr` error messages,
   `Status` handling.
-- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`.
+- Add the `.cpp` file to `add_library(aqnwb_aqnwb ...)` in `CMakeLists.txt`. For a type of an optional
+  module (e.g., `src/nwb/ophys`), add it to the `target_sources` of that module's option instead.
+- If the type belongs to a module that AqNWB does not have yet (e.g., `icephys`), stop and ask a maintainer
+  whether the module gets its own CMake option, what it is called, and which modules it requires. Then follow
+  `docs/pages/devdocs/modules.dox`.
 - Keep the `REGISTER_SUBCLASS` / `REGISTER_SUBCLASS_IMPL` names equal to the schema type and namespace.
   `REGISTER_SUBCLASS_IMPL` also checks the Spec convention at compile time (see the rules in step 4).
 
@@ -58,16 +63,15 @@ List them via `grep -rn "AQNWB-TODO" src/nwb/<module>`. Resolve one category at 
 
 | Category | What to do | Reference |
 |---|---|---|
-| `child` | Owned neurodata_type objects (and optional untyped groups) are not in the Spec. Add nested specs for required children, or create them after `initialize` via `DEFINE_UNNAMED_REGISTERED_FIELD` create methods. | `src/nwb/NWBFile.hpp` |
+| `child` | Owned neurodata_type objects (and optional untyped groups) are not in the Spec. Add nested specs for required children, or create them after `initialize` via `DEFINE_UNNAMED_REGISTERED_FIELD` create methods. | `src/nwb/ophys/ImagingPlane.hpp`, `src/nwb/NWBFile.hpp` |
 | `table-columns` | Add the required columns to `createDefaultColumnSpecs` via `ColumnSpec<T>::create`, and check the columns of the schema with `checkColumnSpec<T>` in `validateColumnSpecs` (with `required = !isSubset` for the required columns, and `required = false` for the optional columns, which are checked only if they exist). For subtypes of AqNWB tables whose default columns need arguments (e.g., `TimeIntervals`), no stubs are generated: the parent's `initialize` creates its default columns only if `spec.columns` is empty, so add the parent's default columns plus the new ones to the spec, and override `validateColumnSpecs`. | `src/nwb/event/EventsTable.cpp` |
-| `dtype` | Compound, undefined, or `numeric` dtypes, and reference arrays. Restrict the allowed `BaseDataType`s in `validate()`. | `src/nwb/hdmf/table/VectorIndex.cpp` |
-| `scalar-dataset` | Numeric scalar datasets have to be created and written manually. | `src/nwb/base/TimeSeries.cpp` (`starting_time`) |
+| `dtype` | Compound, undefined, or `numeric` dtypes, reference arrays, and multi-dimensional datasets with a value. Restrict the allowed `BaseDataType`s in `validate()`. | `src/nwb/hdmf/table/VectorIndex.cpp` |
 | `override` | Inherited fields redefined by the type: set fixed or default values in the Spec constructor (check fixed values in `validate()`), and restrict dtypes or shapes in `validate()`. Renamed fields that collide with inherited setters. | `src/nwb/ecephys/ElectricalSeries.hpp` |
 | `parent-spec` | The parent class has no `Spec` (e.g., `Container` or `Data` were generated instead of reused). Derive from the AqNWB class, which has a `Spec` and `initialize(const Spec&)` like every registered type, and call `Parent::initialize(spec)`. | `src/nwb/hdmf/base/Container.cpp`, `src/nwb/hdmf/base/Data.cpp` |
 | `link` | Unnamed links need custom handling. | `src/nwb/NWBFile.hpp` (`DEFINE_UNNAMED_REGISTERED_FIELD`) |
-| `nwbfile-helper` | For acquisition types, add a function to create and initialize the objects. Prefer free functions in the module over new `NWBFile` members (see issue #213). | `src/nwb/NWBFile.cpp` (`createElectricalSeries`) |
-| `write-helper` | Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` (by recording index), so do not add type-specific helpers to `nwbio_utils.hpp`. Override `appendSamples` to add type-specific checks or to keep the state of the type's own writers in sync. Add a writer method only if the type writes differently than `appendSamples` (e.g., `ElectricalSeries::writeChannel` writes one channel at a time). | `src/nwb/base/TimeSeries.hpp`, `src/io/nwbio_utils.hpp`, `src/nwb/ecephys/ElectricalSeries.cpp` (`appendSamples`) |
-| `chunking` | Choose default chunking for acquisition datasets (e.g., one frame per chunk for images). | `src/nwb/NWBFile.cpp` (`createSpikeEventSeries`) |
+| `nwbfile-helper` | For acquisition types, add a function to create and initialize the objects. Prefer free functions in the module over new `NWBFile` members (see issue #213). | `src/nwb/ophys/OphysUtils.cpp` |
+| `write-helper` | Writing data is covered by `TimeSeries::appendSamples` and `IO::appendTimeSeriesData` (by recording index), so do not add type-specific helpers to `nwbio_utils.hpp`. Override `appendSamples` to add type-specific checks (e.g., `ImageSeries` for external files) or to keep the state of the type's own writers in sync. Add a writer method only if the type writes differently than `appendSamples` (e.g., `ElectricalSeries::writeChannel` writes one channel at a time). | `src/nwb/base/TimeSeries.hpp`, `src/io/nwbio_utils.hpp`, `src/nwb/image/ImageSeries.cpp` |
+| `chunking` | Choose default chunking for acquisition datasets (e.g., one frame per chunk for images). | `src/nwb/ophys/OphysUtils.cpp` (`getDefaultImageSeriesDataConfig`) |
 
 Rules for the Spec and `initialize` (see the developer docs for details):
 - Every registered type `T` has a nested `T::Spec` derived from `RegisteredTypeSpec` and a public
