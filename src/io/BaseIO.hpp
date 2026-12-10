@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <any>
 #include <cstdint>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <typeindex>
+#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 #include <variant>
@@ -288,6 +290,19 @@ public:
   virtual bool isLink() const { return false; }
 
   /**
+   * @brief Create a copy of the configuration with the same dynamic type.
+   *
+   * Used, e.g., by the setters of the specs (see DEFINE_SPEC_FIELD) to store
+   * a copy of a configuration without slicing backend-specific settings
+   * (e.g., the filters of an HDF5ArrayDataSetConfig). Every subclass must
+   * override this method via `return cloneAs<MyConfig>();`, also if it
+   * derives from another configuration class.
+   *
+   * @return The copy, or nullptr if a subclass does not override clone.
+   */
+  virtual std::shared_ptr<BaseArrayDataSetConfig> clone() const = 0;
+
+  /**
    * @brief Gets the shape, chunking, and data type from the configuration.
    *
    * This method provides a unified interface to retrieve configuration
@@ -307,6 +322,30 @@ public:
                                SizeArray& shape,
                                SizeArray& chunking,
                                BaseDataType& dataType) const = 0;
+
+protected:
+  /**
+   * @brief Copy the configuration as type T.
+   *
+   * Used by the overrides of clone. Returns nullptr if the object is of a
+   * subclass of T, since a copy as T would lose the settings of the subclass,
+   * i.e., the subclass does not override clone.
+   *
+   * @tparam T The class whose clone method calls this method.
+   * @return The copy, or nullptr if the object is not exactly of type T.
+   */
+  template<typename T>
+  std::shared_ptr<BaseArrayDataSetConfig> cloneAs() const
+  {
+    // Compare the names, since the type_info objects of the same type can
+    // differ across the boundary of the library (e.g., in optimized builds)
+    if (std::strcmp(typeid(*this).name(), typeid(T).name()) != 0) {
+      std::cerr << "BaseArrayDataSetConfig::clone: " << typeid(*this).name()
+                << " does not override clone()." << std::endl;
+      return nullptr;
+    }
+    return std::make_shared<T>(static_cast<const T&>(*this));
+  }
 };
 
 /**
@@ -320,6 +359,15 @@ public:
 class ArrayDataSetConfig : public BaseArrayDataSetConfig
 {
 public:
+  /**
+   * @brief Create a copy of the configuration.
+   * @return The copy.
+   */
+  std::shared_ptr<BaseArrayDataSetConfig> clone() const override
+  {
+    return cloneAs<ArrayDataSetConfig>();
+  }
+
   /**
    * @brief Constructs an ArrayDataSetConfig object with the specified type,
    * shape, and chunking.
@@ -399,6 +447,15 @@ protected:
 class LinkArrayDataSetConfig : public BaseArrayDataSetConfig
 {
 public:
+  /**
+   * @brief Create a copy of the configuration.
+   * @return The copy.
+   */
+  std::shared_ptr<BaseArrayDataSetConfig> clone() const override
+  {
+    return cloneAs<LinkArrayDataSetConfig>();
+  }
+
   /**
    * @brief Constructs a LinkArrayDataSetConfig object with the target path.
    * @param targetPath The path to the target dataset to link to.
@@ -618,6 +675,15 @@ public:
    * @return Whether the object exists.
    */
   virtual bool objectExists(const std::string& path) const = 0;
+
+  /**
+   * @brief Checks whether the location in the file is a link (e.g., a soft
+   * link created via createLink) rather than an object.
+   *
+   * @param path The location in the file.
+   * @return Whether the location is a link.
+   */
+  virtual bool isLink(const std::string& path) const = 0;
 
   /**
    * @brief Checks whether an Attribute exists at the
@@ -1060,9 +1126,9 @@ public:
   virtual ~BaseRecordingData();
 
   /**
-   * @brief Writes a block of data using the stored position information.
+   * @brief Appends a block of data at the stored position (see getPosition).
    * This is not intended to be overwritten by derived classes, but is a
-   * convenience function for writing data using the last recorded position.
+   * convenience function for appending data along the first dimension.
    * @param dataShape The size of the data block.
    * @param type The data type of the elements in the data block.
    * @param data A pointer to the data block.
@@ -1113,19 +1179,76 @@ public:
   inline const SizeArray& getShape() const { return m_shape; }
 
   /**
-   * @brief Get the current position in the dataset.
+   * @brief Get the position where the next append along the first dimension
+   * starts.
+   *
+   * The position starts at 0 in all dimensions when the recording object is
+   * created, also for a dataset that already contains data (e.g., after
+   * reopening a file); use setPosition to continue after existing data.
+   * After each write, the first dimension moves to the end of the written
+   * block if that is further along the first dimension, also for writes at
+   * an explicit offset. The other dimensions only change via setPosition.
+   *
+   * The writers of the neurodata types that append along the first dimension
+   * (e.g., TimeSeries::appendSamples) write at this position.
+   *
    * @return Vector containing the position in each dimension.
    */
   inline const SizeArray& getPosition() const { return m_position; }
 
+  /**
+   * @brief Set the position along the first dimension where the next append
+   * starts.
+   *
+   * E.g., to continue writing after the data of a dataset that already
+   * contains data (e.g., after reopening a file), set the position to the
+   * extent of the dataset: `setPosition(getShape()[0])`.
+   *
+   * @param position The index along the first dimension.
+   * @return Status::Failure for a scalar dataset, otherwise Status::Success.
+   */
+  Status setPosition(SizeType position);
+
+  /**
+   * @brief Set the complete position where the next append starts.
+   *
+   * Sets the index in every dimension, e.g., to append a block that covers
+   * only some of the columns of a 2D dataset via
+   * writeDataBlock(dataShape, type, data). Appends move only the first
+   * dimension, so the other dimensions keep the set value.
+   *
+   * @param position The index in each dimension of the dataset.
+   * @return Status::Failure for a scalar dataset or if the number of indices
+   * does not match the number of dimensions, otherwise Status::Success.
+   */
+  Status setPosition(const SizeArray& position);
+
 protected:
+  /**
+   * @brief Initialize the position to 0 for the dimensions of the dataset.
+   *
+   * Backends call this method once m_shape is set.
+   */
+  void initializePosition();
+
+  /**
+   * @brief Update the position after a successful write.
+   *
+   * Backends call this method after each successful write.
+   *
+   * @param dataShape The size of the written block.
+   * @param positionOffset The position of the written block.
+   */
+  void updatePosition(const SizeArray& dataShape,
+                      const SizeArray& positionOffset);
+
   /**
    * @brief The size of the dataset in each dimension.
    */
   SizeArray m_shape;
 
   /**
-   * @brief The current position in the dataset.
+   * @brief The position where the next append starts (see getPosition).
    */
   SizeArray m_position;
 };

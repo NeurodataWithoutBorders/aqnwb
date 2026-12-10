@@ -21,6 +21,20 @@ public:
                     DynamicTable,
                     AQNWB::SPEC::CORE::namespaceName)
 
+  /**
+   * @brief Specification for initializing an ElectrodesTable.
+   *
+   * Same fields as DynamicTable::Spec, with the default description
+   * "metadata about extracellular electrodes".
+   */
+  struct Spec : public DynamicTable::Spec
+  {
+    /// @brief Constructor. Sets the default description.
+    Spec() { description = "metadata about extracellular electrodes"; }
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
+  };
+
 protected:
   /**
    * @brief Constructor.
@@ -52,35 +66,59 @@ public:
 
   /**
    * @brief Validates the provided data specifications for the ElectrodesTable.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (see DynamicTable::validateColumnSpecs).
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(const std::vector<ColumnSpecPtr>& columnSpecs,
+                             bool isSubset = false) const override;
 
   /**
-   * @brief Creates the default data specs for the ElectrodesTable.
+   * @brief Creates the default column specs for the ElectrodesTable.
    * @param rowChunkSize The chunk size for the rows of the table.
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
+      const SizeType rowChunkSize = 100);
+
+  /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
       const SizeType rowChunkSize = 100);
 
   /**
    * @brief Initializes the ElectrodesTable.
    *
-   * Initializes the ElectrodesTable by creating NWB related attributes and
-   * adding required columns.
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param description The description of the table (default: "metadata about
    * extracellular electrodes")
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated(
+      "Use ElectrodesTable::initialize(const ElectrodesTable::Spec&)")]]
   Status initialize(const std::string& description =
                         "metadata about extracellular electrodes",
-                    const std::vector<DataSpecPtr>& columnSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initializes the ElectrodesTable from a spec.
+   *
+   * Initializes the ElectrodesTable by creating NWB related attributes and
+   * adding required columns.
+   *
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
 
   /**
    * @brief Finalizes the ElectrodesTable.

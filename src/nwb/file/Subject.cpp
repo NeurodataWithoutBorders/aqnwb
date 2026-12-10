@@ -31,8 +31,20 @@ std::shared_ptr<Subject> Subject::create(std::shared_ptr<IO::BaseIO> io)
       mergePaths(NWBFile::GENERAL_PATH, "subject"), io);
 }
 
+Status Subject::Spec::validate() const
+{
+  Status status = NWBContainer::Spec::validate();
+  if (dateOfBirth.has_value() && !isISO8601Date(dateOfBirth.value())) {
+    std::cerr << "Subject::Spec::validate: date_of_birth is not in ISO8601 "
+                 "format: "
+              << dateOfBirth.value() << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 // Initialize the object
-Status Subject::initialize(const SubjectSpec& subjectSpec)
+Status Subject::initialize(const Spec& subjectSpec)
 {
   // Get the IO object
   auto ioPtr = getIO();
@@ -44,10 +56,12 @@ Status Subject::initialize(const SubjectSpec& subjectSpec)
     return Status::Failure;
   }
 
-  // Call parent initialize method.
-  Status initStatus = Status::Success;
-  Status parentInitStatus = NWBContainer::initialize();
-  initStatus = initStatus && parentInitStatus;
+  // Call parent initialize method. This validates the spec before anything
+  // is written.
+  Status initStatus = NWBContainer::initialize(subjectSpec);
+  if (initStatus != Status::Success) {
+    return Status::Failure;
+  }
 
   // Initialize attributes, datasets, and groups
   // Initialize age dataset and age/reference attribute if age is provided
@@ -70,18 +84,12 @@ Status Subject::initialize(const SubjectSpec& subjectSpec)
 
   // Initialize date_of_birth dataset if date_of_birth is provided
   if (subjectSpec.dateOfBirth.has_value()) {
-    if (isISO8601Date(subjectSpec.dateOfBirth.value()) == false) {
-      std::cerr << "Warning: date_of_birth is not in ISO8601 format: "
-                << subjectSpec.dateOfBirth.value() << std::endl;
-      initStatus = Status::Failure;
-    } else {
-      Status dobStatus =
-          ioPtr->createStringDataSet(mergePaths(this->m_path, "date_of_birth"),
-                                     subjectSpec.dateOfBirth.value());
-      initStatus = initStatus && dobStatus;
-      if (dobStatus != Status::Success) {
-        std::cerr << "Failed to create date_of_birth dataset." << std::endl;
-      }
+    Status dobStatus =
+        ioPtr->createStringDataSet(mergePaths(this->m_path, "date_of_birth"),
+                                   subjectSpec.dateOfBirth.value());
+    initStatus = initStatus && dobStatus;
+    if (dobStatus != Status::Success) {
+      std::cerr << "Failed to create date_of_birth dataset." << std::endl;
     }
   }
   // Initialize description dataset if description is provided

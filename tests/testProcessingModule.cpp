@@ -30,17 +30,19 @@ TEST_CASE("createProcessingModule", "[processingmodule]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test processing module",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("Test processing module")
+                          .withSessionStartTime(getCurrentTime())
+                          .withTimestampsReferenceTime(getCurrentTime())
+                          .withSubject(getTestSubjectSpec()));
 
   // create and initialize a ProcessingModule
   auto processingModule = nwbfile->createProcessingModule("test_module");
   REQUIRE(processingModule != nullptr);
-  Status initStatus = processingModule->initialize("A test processing module");
+  Status initStatus = processingModule->initialize(
+      NWB::ProcessingModule::Spec().withDescription(
+          "A test processing module"));
   REQUIRE(initStatus == Status::Success);
 
   // verify the module path is correct
@@ -69,21 +71,25 @@ TEST_CASE("createMultipleProcessingModules", "[processingmodule]")
       std::make_shared<IO::HDF5::HDF5IO>(filename);
   io->open();
   auto nwbfile = NWB::NWBFile::create(io);
-  nwbfile->initialize(generateUuid(),
-                      "Test processing modules",
-                      "Test data collection",
-                      getCurrentTime(),
-                      getCurrentTime(),
-                      getTestSubjectSpec());
+  nwbfile->initialize(NWB::NWBFile::Spec()
+                          .withIdentifier(generateUuid())
+                          .withSessionDescription("Test processing modules")
+                          .withSessionStartTime(getCurrentTime())
+                          .withTimestampsReferenceTime(getCurrentTime())
+                          .withSubject(getTestSubjectSpec()));
 
   // create and initialize two ProcessingModules
   auto module1 = nwbfile->createProcessingModule("module1");
   REQUIRE(module1 != nullptr);
-  REQUIRE(module1->initialize("First processing module") == Status::Success);
+  REQUIRE(module1->initialize(NWB::ProcessingModule::Spec().withDescription(
+              "First processing module"))
+          == Status::Success);
 
   auto module2 = nwbfile->createProcessingModule("module2");
   REQUIRE(module2 != nullptr);
-  REQUIRE(module2->initialize("Second processing module") == Status::Success);
+  REQUIRE(module2->initialize(NWB::ProcessingModule::Spec().withDescription(
+              "Second processing module"))
+          == Status::Success);
 
   // verify paths
   REQUIRE(module1->getPath() == "/processing/module1");
@@ -114,17 +120,20 @@ TEST_CASE("ProcessingModule createNWBDataInterface and readNWBDataInterface",
         std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
-    nwbfile->initialize(generateUuid(),
-                        "Test processing module time series",
-                        "Test data collection",
-                        getCurrentTime(),
-                        getCurrentTime(),
-                        getTestSubjectSpec());
+    nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("Test processing module time series")
+            .withSessionStartTime(getCurrentTime())
+            .withTimestampsReferenceTime(getCurrentTime())
+            .withSubject(getTestSubjectSpec()));
 
     // create processing module
     auto processingModule = nwbfile->createProcessingModule("ecephys");
     REQUIRE(processingModule != nullptr);
-    REQUIRE(processingModule->initialize("Processed ecephys data")
+    REQUIRE(processingModule->initialize(
+                NWB::ProcessingModule::Spec().withDescription(
+                    "Processed ecephys data"))
             == Status::Success);
 
     // create a TimeSeries inside the module via createNWBDataInterface
@@ -136,7 +145,11 @@ TEST_CASE("ProcessingModule createNWBDataInterface and readNWBDataInterface",
     // initialize the TimeSeries
     IO::ArrayDataSetConfig config(
         BaseDataType::F32, SizeArray {0}, SizeArray {numSamples});
-    Status tsStatus = ts->initialize(config, "volts", "Filtered LFP signal");
+    Status tsStatus =
+        ts->initialize(NWB::TimeSeries::Spec()
+                           .withData(config)
+                           .withUnit("volts")
+                           .withDescription("Filtered LFP signal"));
     REQUIRE(tsStatus == Status::Success);
 
     // write data
@@ -206,18 +219,21 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
         std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
     auto nwbfile = NWB::NWBFile::create(io);
-    nwbfile->initialize(generateUuid(),
-                        "Test processing module dynamic table",
-                        "Test data collection",
-                        getCurrentTime(),
-                        getCurrentTime(),
-                        getTestSubjectSpec());
+    nwbfile->initialize(
+        NWB::NWBFile::Spec()
+            .withIdentifier(generateUuid())
+            .withSessionDescription("Test processing module dynamic table")
+            .withSessionStartTime(getCurrentTime())
+            .withTimestampsReferenceTime(getCurrentTime())
+            .withSubject(getTestSubjectSpec()));
 
     // create processing module
     auto processingModule = nwbfile->createProcessingModule("analysis_module");
     REQUIRE(processingModule != nullptr);
-    REQUIRE(processingModule->initialize("Analysis results")
-            == Status::Success);
+    REQUIRE(
+        processingModule->initialize(
+            NWB::ProcessingModule::Spec().withDescription("Analysis results"))
+        == Status::Success);
 
     // create a DynamicTable inside the module via createDynamicTable
     auto table = processingModule->createDynamicTable("summary_table");
@@ -225,7 +241,8 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     REQUIRE(table->getPath() == tablePath);
 
     // initialize the table
-    Status tableStatus = table->initialize("Summary statistics table");
+    Status tableStatus = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Summary statistics table"));
     REQUIRE(tableStatus == Status::Success);
 
     // add a string column
@@ -233,7 +250,9 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     SizeArray dataShape = {colValues.size()};
     IO::ArrayDataSetConfig config(BaseDataType::V_STR, dataShape, dataShape);
     auto vectorData = NWB::VectorData::create(tablePath + "/label", io);
-    vectorData->initialize(config, "Label column");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(
+            "Label column"));
     Status colStatus = table->addColumn(vectorData, colValues);
     REQUIRE(colStatus == Status::Success);
 
@@ -295,6 +314,55 @@ TEST_CASE("ProcessingModule initialize fails when IO is deleted",
   }
 
   // initialize should return Failure since the IO object has been deleted
-  Status result = processingModule->initialize("should fail");
+  Status result = processingModule->initialize(
+      NWB::ProcessingModule::Spec().withDescription("should fail"));
   REQUIRE(result == Status::Failure);
 }
+
+TEST_CASE("ProcessingModule::Spec", "[processingmodule]")
+{
+  std::string path = getTestFilePath("testProcessingModuleSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto module = NWB::ProcessingModule::create("/processing_module", io);
+  REQUIRE(module != nullptr);
+  REQUIRE(module->initialize(
+              NWB::ProcessingModule::Spec().withDescription("processed data"))
+          == Status::Success);
+  REQUIRE(module->getPath() == "/processing_module");
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readModule = NWB::RegisteredType::create<NWB::ProcessingModule>(
+      "/processing_module", readIO);
+  REQUIRE(readModule->readDescription()->values().data[0] == "processed data");
+  readIO->close();
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("ProcessingModule deprecated positional initialize",
+          "[processingmodule]")
+{
+  std::string path =
+      getTestFilePath("testProcessingModuleDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto module = NWB::ProcessingModule::create("/module", io);
+  REQUIRE(module->initialize("module") == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

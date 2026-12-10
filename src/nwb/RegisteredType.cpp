@@ -72,6 +72,32 @@ std::string RegisteredType::getNamespace() const
   return "";
 }
 
+Status RegisteredType::checkLinkTarget(
+    const std::shared_ptr<const RegisteredType>& target,
+    const std::string& linkName) const
+{
+  if (target == nullptr) {
+    return Status::Success;
+  }
+  auto ioPtr = getIO();
+  auto targetIO = target->getIO();
+  if (ioPtr == nullptr || targetIO == nullptr
+      || (targetIO != ioPtr && targetIO->getFileName() != ioPtr->getFileName()))
+  {
+    std::cerr << getTypeName() << "::initialize: The target of " << linkName
+              << " (" << target->getPath() << ") must be in the same file as "
+              << m_path << std::endl;
+    return Status::Failure;
+  }
+  if (!ioPtr->objectExists(target->getPath())) {
+    std::cerr << getTypeName() << "::initialize: The target of " << linkName
+              << " (" << target->getPath() << ") must be initialized before "
+              << m_path << std::endl;
+    return Status::Failure;
+  }
+  return Status::Success;
+}
+
 std::shared_ptr<RegisteredType> RegisteredType::getExistingRecordingObject(
     const std::string& path, std::shared_ptr<AQNWB::IO::BaseIO> io)
 {

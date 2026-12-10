@@ -5,6 +5,7 @@
 #include "Utils.hpp"
 #include "io/BaseIO.hpp"
 #include "io/hdf5/HDF5RecordingData.hpp"
+#include "io/nwbio_utils.hpp"
 #include "nwb/RegisteredType.hpp"
 #include "nwb/base/TimeSeries.hpp"
 #include "testUtils.hpp"
@@ -50,18 +51,19 @@ TEST_CASE("TimeSeries", "[base]")
 
     IO::ArrayDataSetConfig config(dataType, SizeArray {0}, SizeArray {1});
     ts->initialize(
-        config,
-        unit,
-        description,
-        comments,
-        conversion,
-        resolution,
-        offset,
-        continuity,
-        -1.0,  // don't use starting time
-        1.0,  // starting time rate. Not used since starting time is -1
-        emptyControlDescription  // empty to NOT use a control and
-                                 // control_description dataset
+        NWB::TimeSeries::Spec()
+            .withData(config)
+            .withUnit(unit)
+            .withDescription(description)
+            .withComments(comments)
+            .withConversion(conversion)
+            .withResolution(resolution)
+            .withOffset(offset)
+            .withContinuity(continuity)
+            // no startingTime, i.e., use timestamps
+            .withControlDescription(
+                emptyControlDescription)  // empty to NOT use a control and
+                                          // control_description dataset
     );
     REQUIRE(ts->readTimestamps()->exists() == true);
     REQUIRE(ts->readStartingTime()->exists() == false);
@@ -188,17 +190,18 @@ TEST_CASE("TimeSeries", "[base]")
     float startingTimeRate = 1.0;
 
     IO::ArrayDataSetConfig config(dataType, SizeArray {0}, SizeArray {1});
-    ts->initialize(config,
-                   unit,
-                   description,
-                   comments,
-                   conversion,
-                   resolution,
-                   offset,
-                   continuity,
-                   startingTime,
-                   startingTimeRate,
-                   controlDescription);
+    ts->initialize(NWB::TimeSeries::Spec()
+                       .withData(config)
+                       .withUnit(unit)
+                       .withDescription(description)
+                       .withComments(comments)
+                       .withConversion(conversion)
+                       .withResolution(resolution)
+                       .withOffset(offset)
+                       .withContinuity(continuity)
+                       .withStartingTime(startingTime)
+                       .withStartingTimeRate(startingTimeRate)
+                       .withControlDescription(controlDescription));
     REQUIRE(ts->readTimestamps()->exists() == false);
     REQUIRE(ts->readStartingTime()->exists() == true);
     REQUIRE(ts->readControl()->exists() == true);
@@ -293,17 +296,18 @@ TEST_CASE("TimeSeries", "[base]")
 
     IO::ArrayDataSetConfig config(dataType, SizeArray {0}, SizeArray {1});
     ts->initialize(
-        config,
-        unit,
-        description,
-        comments,
-        conversion,
-        resolution,
-        offset,
-        continuity,
-        -1.0,  // don't use starting time
-        1.0,  // starting time rate. Not used since starting time is -1
-        controlDescription  // use control and control_description
+        NWB::TimeSeries::Spec()
+            .withData(config)
+            .withUnit(unit)
+            .withDescription(description)
+            .withComments(comments)
+            .withConversion(conversion)
+            .withResolution(resolution)
+            .withOffset(offset)
+            .withContinuity(continuity)
+            // no startingTime, i.e., use timestamps
+            .withControlDescription(
+                controlDescription)  // use control and control_description
     );
 
     // Test recordData method
@@ -324,17 +328,18 @@ TEST_CASE("TimeSeries", "[base]")
 
     // Initialize a second TimeSeries with starting_time
     auto ts2 = NWB::TimeSeries::create(dataPath + "/ts2", io);
-    ts2->initialize(config,
-                    unit,
-                    description,
-                    comments,
-                    conversion,
-                    resolution,
-                    offset,
-                    continuity,
-                    0.0,  // use starting time
-                    1.0,  // starting time rate
-                    emptyControlDescription);
+    ts2->initialize(NWB::TimeSeries::Spec()
+                        .withData(config)
+                        .withUnit(unit)
+                        .withDescription(description)
+                        .withComments(comments)
+                        .withConversion(conversion)
+                        .withResolution(resolution)
+                        .withOffset(offset)
+                        .withContinuity(continuity)
+                        .withStartingTime(0.0)  // use starting time
+                        .withStartingTimeRate(1.0f)  // starting time rate
+                        .withControlDescription(emptyControlDescription));
 
     // Test recordStartingTime method
     auto startingTimeRecorder = ts2->recordStartingTime();
@@ -342,6 +347,35 @@ TEST_CASE("TimeSeries", "[base]")
 
     io->close();
   }
+}
+
+TEST_CASE("TimeSeries writes with the data type of the file after reopening",
+          "[base]")
+{
+  std::string path = getTestFilePath("TimeSeriesReopenWrite.h5");
+  {
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                               .withData(IO::ArrayDataSetConfig(
+                                   IO::BaseDataType::F32, {0}, {10}))
+                               .withUnit("volts")
+                               .withStartingTime(0.0)
+                               .withStartingTimeRate(10.0f))
+            == Status::Success);
+    io->close();
+  }
+
+  std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+  io->open(FileMode::ReadWrite);
+  auto ts = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", io);
+  // The series was not initialized in this session, i.e., the data type is
+  // read from the file instead of interpreting the values as int32
+  std::vector<float> values = {0.5f, 1.5f, 2.5f};
+  REQUIRE(ts->writeData({3}, {0}, values.data()) == Status::Success);
+  REQUIRE(ts->readData<float>()->values().data == values);
+  io->close();
 }
 
 TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
@@ -376,17 +410,15 @@ TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
         AQNWB::NWB::TimeSeries::Continuous;
 
     IO::ArrayDataSetConfig config1(dataType, SizeArray {0}, SizeArray {1});
-    Status status_ts1 = ts1->initialize(config1,
-                                        unit,
-                                        description,
-                                        "Original comments",
-                                        conversion,
-                                        resolution,
-                                        offset,
-                                        continuity,
-                                        -1.0,
-                                        1.0,
-                                        {});
+    Status status_ts1 = ts1->initialize(NWB::TimeSeries::Spec()
+                                            .withData(config1)
+                                            .withUnit(unit)
+                                            .withDescription(description)
+                                            .withComments("Original comments")
+                                            .withConversion(conversion)
+                                            .withResolution(resolution)
+                                            .withOffset(offset)
+                                            .withContinuity(continuity));
     REQUIRE(status_ts1 == Status::Success);
 
     // Write data to first TimeSeries
@@ -403,17 +435,16 @@ TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
     REQUIRE(linkConfig.isLink() == true);
     REQUIRE(linkConfig.getTargetPath() == linkTarget);
 
-    Status status_ts2 = ts2->initialize(linkConfig,
-                                        unit,
-                                        "Linked TimeSeries with same data",
-                                        "Linked comments",
-                                        conversion,
-                                        resolution,
-                                        offset,
-                                        continuity,
-                                        -1.0,
-                                        1.0,
-                                        {});
+    Status status_ts2 =
+        ts2->initialize(NWB::TimeSeries::Spec()
+                            .withData(linkConfig)
+                            .withUnit(unit)
+                            .withDescription("Linked TimeSeries with same data")
+                            .withComments("Linked comments")
+                            .withConversion(conversion)
+                            .withResolution(resolution)
+                            .withOffset(offset)
+                            .withContinuity(continuity));
     REQUIRE(status_ts2 == Status::Success);
 
     // Write only timestamps to second TimeSeries (data is linked)
@@ -492,7 +523,11 @@ TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
     // Create a dummy dataset first
     auto ts1 = NWB::TimeSeries::create(dataPath1, io);
     IO::ArrayDataSetConfig config1(dataType, SizeArray {0}, SizeArray {1});
-    ts1->initialize(config1, "volts", "Test", "comments", 1.0f, -1.0f, 0.0f);
+    ts1->initialize(NWB::TimeSeries::Spec()
+                        .withData(config1)
+                        .withUnit("volts")
+                        .withDescription("Test")
+                        .withComments("comments"));
 
     // Try to create a link
     std::string linkTarget = dataPath1 + "/data";
@@ -524,9 +559,273 @@ TEST_CASE("LinkArrayDataSetConfig for TimeSeries data", "[base][link]")
     // Linking to this target should fail because it lacks required attributes
     auto ts2 = NWB::TimeSeries::create("/linked_timeseries2", io);
     IO::LinkArrayDataSetConfig linkConfig(bareDatasetPath);
-    Status status = ts2->initialize(linkConfig, "volts", "Linked", "comments");
+    Status status = ts2->initialize(NWB::TimeSeries::Spec()
+                                        .withData(linkConfig)
+                                        .withUnit("volts")
+                                        .withDescription("Linked")
+                                        .withComments("comments"));
     REQUIRE(status == Status::Failure);
 
     io->close();
   }
 }
+
+TEST_CASE("TimeSeries::appendSamples", "[base]")
+{
+  std::string path = getTestFilePath("testAppendSamples.h5");
+  {
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto rate = NWB::TimeSeries::create("/rate", io);
+    REQUIRE(rate->initialize(NWB::TimeSeries::Spec()
+                                 .withData(IO::ArrayDataSetConfig(
+                                     IO::BaseDataType::F32, {0, 2}, {10, 2}))
+                                 .withUnit("volts")
+                                 .withStartingTime(0.0)
+                                 .withStartingTimeRate(10.0f))
+            == Status::Success);
+    auto stamped = NWB::TimeSeries::create("/stamped", io);
+    REQUIRE(stamped->initialize(NWB::TimeSeries::Spec()
+                                    .withData(IO::ArrayDataSetConfig(
+                                        IO::BaseDataType::F32, {0}, {10}))
+                                    .withUnit("volts"))
+            == Status::Success);
+    auto linked = NWB::TimeSeries::create("/linked", io);
+    REQUIRE(linked->initialize(
+                NWB::TimeSeries::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/stamped/data"))
+                    .withUnit("volts"))
+            == Status::Success);
+
+    std::vector<float> values = {1.0f, 2.0f, 3.0f, 4.0f};
+    std::vector<double> timestamps = {0.0, 0.1};
+    REQUIRE(rate->appendSamples(2, values.data()) == Status::Success);
+    // The generic helper appends to any TimeSeries recording object
+    REQUIRE(IO::appendTimeSeriesData(io->getRecordingObjects(),
+                                     rate->getRecordingObjectIndex(),
+                                     1,
+                                     values.data())
+            == Status::Success);
+    Status nullStatus = IO::appendTimeSeriesData(nullptr, 0, 1, values.data());
+    // cppcheck-suppress knownConditionTrueFalse
+    REQUIRE(nullStatus == Status::Failure);
+    // Timing mode mismatches fail instead of writing inconsistent data
+    REQUIRE(rate->appendSamples(2, values.data(), timestamps.data())
+            == Status::Failure);
+    REQUIRE(rate->writeData({1, 2}, {2, 0}, values.data(), timestamps.data())
+            == Status::Failure);  // no timestamps dataset
+    REQUIRE(
+        rate->writeData({1, 2}, {2, 0}, values.data(), nullptr, values.data())
+        == Status::Failure);  // no control dataset
+    REQUIRE(stamped->appendSamples(2, values.data()) == Status::Failure);
+    REQUIRE(stamped->appendSamples(2, values.data(), timestamps.data())
+            == Status::Success);
+    // Writing to linked data is refused
+    REQUIRE(linked->appendSamples(1, values.data(), timestamps.data())
+            == Status::Failure);
+    io->close();
+  }
+
+  // Append after reopening the file. The position of the data starts at 0,
+  // i.e., set it to the end of the data to continue after it
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open(IO::FileMode::ReadWrite);
+  auto rate = NWB::RegisteredType::create<NWB::TimeSeries>("/rate", io);
+  REQUIRE(rate->recordData()->getPosition()[0] == 0);
+  REQUIRE(rate->recordData()->setPosition(rate->recordData()->getShape()[0])
+          == Status::Success);
+  std::vector<float> values = {5.0f, 6.0f};
+  REQUIRE(rate->appendSamples(1, values.data()) == Status::Success);
+  // The timing mode is determined from the file after reopening
+  auto stamped = NWB::RegisteredType::create<NWB::TimeSeries>("/stamped", io);
+  REQUIRE(stamped->recordData()->setPosition(2) == Status::Success);
+  std::vector<double> timestamps = {0.2};
+  REQUIRE(stamped->appendSamples(1, values.data()) == Status::Failure);
+  REQUIRE(stamped->appendSamples(1, values.data(), timestamps.data())
+          == Status::Success);
+  // Linked data is also detected after reopening the file
+  REQUIRE(io->isLink("/linked/data"));
+  REQUIRE_FALSE(io->isLink("/stamped/data"));
+  auto linked = NWB::RegisteredType::create<NWB::TimeSeries>("/linked", io);
+  REQUIRE(linked->appendSamples(1, values.data(), timestamps.data())
+          == Status::Failure);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readRate = NWB::RegisteredType::create<NWB::TimeSeries>("/rate", readIO);
+  auto data = readRate->readData<float>()->values();
+  REQUIRE(data.shape == SizeArray {4, 2});
+  REQUIRE(
+      data.data
+      == std::vector<float> {1.0f, 2.0f, 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f});
+  auto readStamped =
+      NWB::RegisteredType::create<NWB::TimeSeries>("/stamped", readIO);
+  REQUIRE(readStamped->readData<float>()->values().shape == SizeArray {3});
+  REQUIRE(readStamped->readTimestamps()->values().data
+          == std::vector<double> {0.0, 0.1, 0.2});
+  readIO->close();
+}
+
+TEST_CASE("appendSamples writes at the position of the data", "[base]")
+{
+  std::string path = getTestFilePath("testAppendSamplesPosition.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  // The data is created with an initial extent of 4 samples
+  auto ts = NWB::TimeSeries::create("/ts", io);
+  REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                             .withData(IO::ArrayDataSetConfig(
+                                 IO::BaseDataType::F32, {4}, {10}))
+                             .withUnit("volts"))
+          == Status::Success);
+  std::vector<float> values = {1.0f, 2.0f, 3.0f};
+  std::vector<double> timestamps = {0.0, 0.1, 0.2};
+
+  // Writing starts at the first sample, not after the initial extent
+  REQUIRE(ts->appendSamples(2, values.data(), timestamps.data())
+          == Status::Success);
+  REQUIRE(ts->recordData()->getPosition()[0] == 2);
+  // The position can be set, e.g., to skip a sample
+  REQUIRE(ts->recordData()->setPosition(3) == Status::Success);
+  REQUIRE(ts->appendSamples(1, values.data() + 2, timestamps.data() + 2)
+          == Status::Success);
+  REQUIRE(ts->recordData()->getPosition()[0] == 4);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+  // The skipped sample keeps the fill value
+  REQUIRE(readTs->readData<float>()->values().data
+          == std::vector<float> {1.0f, 2.0f, 0.0f, 3.0f});
+  REQUIRE(readTs->readTimestamps()->values().data
+          == std::vector<double> {0.0, 0.1, 0.0, 0.2});
+  readIO->close();
+}
+
+TEST_CASE("TimeSeries::Spec", "[base]")
+{
+  IO::ArrayDataSetConfig config(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("default values")
+  {
+    NWB::TimeSeries::Spec spec;
+    REQUIRE(spec.data == nullptr);
+    REQUIRE(spec.unit.empty());
+    REQUIRE(spec.description == "no description");
+    REQUIRE(spec.comments == "no comments");
+    REQUIRE(spec.continuity == NWB::TimeSeries::ContinuityType::Undefined);
+    REQUIRE_FALSE(spec.startingTime.has_value());
+    REQUIRE(spec.controlDescription.empty());
+  }
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::TimeSeries::Spec().withUnit("volts").validate()
+            == Status::Failure);  // missing data
+    REQUIRE(NWB::TimeSeries::Spec().withData(config).validate()
+            == Status::Failure);  // missing unit
+    REQUIRE(NWB::TimeSeries::Spec()
+                .withData(config)
+                .withUnit("volts")
+                .withStartingTime(-1.0)
+                .validate()
+            == Status::Failure);  // negative starting time
+    REQUIRE(NWB::TimeSeries::Spec()
+                .withData(config)
+                .withUnit("volts")
+                .withStartingTime(0.0)
+                .withStartingTimeRate(0.0f)
+                .validate()
+            == Status::Failure);  // invalid rate
+    REQUIRE(
+        NWB::TimeSeries::Spec().withData(config).withUnit("volts").validate()
+        == Status::Success);
+  }
+
+  SECTION("failed checks in initialize write nothing")
+  {
+    std::string path = getTestFilePath("testTimeSeriesSpecInvalid.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec().withUnit("volts"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/ts"));
+    // linked data with a missing target
+    auto series = NWB::TimeSeries::create("/series", io);
+    REQUIRE(series->initialize(
+                NWB::TimeSeries::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/missing/data"))
+                    .withUnit("volts"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/series"));
+    io->close();
+  }
+
+  SECTION("regular sampling rate")
+  {
+    std::string path = getTestFilePath("testTimeSeriesSpecRate.h5");
+    std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create("/ts", io);
+    REQUIRE(ts->initialize(NWB::TimeSeries::Spec()
+                               .withData(config)
+                               .withUnit("m/s")
+                               .withStartingTime(2.0)
+                               .withStartingTimeRate(100.0f))
+            == Status::Success);
+    io->close();
+
+    std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+    readIO->open(IO::FileMode::ReadOnly);
+    auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+    REQUIRE(readTs->readStartingTime()->exists());
+    REQUIRE_FALSE(readTs->readTimestamps()->exists());
+    REQUIRE(readTs->readStartingTimeRate()->values().data[0] > 99.0f);
+    readIO->close();
+  }
+}
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("TimeSeries deprecated positional initialize", "[base]")
+{
+  std::string path = getTestFilePath("testTimeSeriesDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig tsConfig(IO::BaseDataType::F32, {0}, {10});
+  auto ts = NWB::TimeSeries::create("/ts", io);
+  REQUIRE(ts->initialize(tsConfig,
+                         "m/s",
+                         "description",
+                         "comments",
+                         1.0f,
+                         -1.0f,
+                         0.0f,
+                         NWB::TimeSeries::ContinuityType::Continuous,
+                         0.0,  // starting time
+                         10.0f)
+          == Status::Success);
+  io->close();
+
+  std::shared_ptr<IO::BaseIO> readIO = createIO("HDF5", path);
+  readIO->open(IO::FileMode::ReadOnly);
+  auto readTs = NWB::RegisteredType::create<NWB::TimeSeries>("/ts", readIO);
+  REQUIRE(readTs->readStartingTime()->exists());
+  readIO->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

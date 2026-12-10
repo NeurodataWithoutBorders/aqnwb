@@ -53,14 +53,84 @@ NWBFile::NWBFile(const std::string& path, std::shared_ptr<IO::BaseIO> io)
 
 NWBFile::~NWBFile() {}
 
+Status NWBFile::GeneralMetadataSpec::validate() const
+{
+  if (sourceScript.has_value() != sourceScriptFileName.has_value()) {
+    std::cerr << "NWBFile::GeneralMetadataSpec::validate: sourceScript and "
+                 "sourceScriptFileName must be set together."
+              << std::endl;
+    return Status::Failure;
+  }
+  return Status::Success;
+}
+
+Status NWBFile::Spec::validate() const
+{
+  Status status = NWBContainer::Spec::validate();
+  if (identifier.empty()) {
+    std::cerr << "NWBFile::Spec::validate: The identifier must not be empty."
+              << std::endl;
+    status = Status::Failure;
+  }
+  if (sessionStartTime.has_value() && !isISO8601Date(sessionStartTime.value()))
+  {
+    std::cerr << "NWBFile::Spec::validate: sessionStartTime not in ISO8601 "
+                 "format: "
+              << sessionStartTime.value() << std::endl;
+    status = Status::Failure;
+  }
+  if (timestampsReferenceTime.has_value()
+      && !isISO8601Date(timestampsReferenceTime.value()))
+  {
+    std::cerr << "NWBFile::Spec::validate: timestampsReferenceTime not in "
+                 "ISO8601 format: "
+              << timestampsReferenceTime.value() << std::endl;
+    status = Status::Failure;
+  }
+  if (subject.has_value()) {
+    status = status && subject->validate();
+  }
+  if (generalMetadata.has_value()) {
+    status = status && generalMetadata->validate();
+  }
+  return status;
+}
+
 Status NWBFile::initialize(
     const std::string& identifierText,
     const std::string& description,
     const std::string& dataCollection,
     const std::string& sessionStartTime,
     const std::string& timestampsReferenceTime,
-    const std::optional<AQNWB::NWB::Subject::SubjectSpec>& subjectSpec,
+    const std::optional<AQNWB::NWB::Subject::Spec>& subjectSpec,
     const std::optional<GeneralMetadataSpec>& generalMetadataSpec)
+{
+  // Empty strings meant "not set" in the positional arguments
+  const auto optionalText = [](const std::string& value)
+  { return value.empty() ? std::nullopt : std::optional<std::string>(value); };
+  // The data collection is part of the general metadata, unless the general
+  // metadata already sets it
+  std::optional<GeneralMetadataSpec> generalMetadata = generalMetadataSpec;
+  if (!dataCollection.empty()
+      && !(generalMetadata.has_value()
+           && generalMetadata->dataCollection.has_value()))
+  {
+    if (!generalMetadata.has_value()) {
+      generalMetadata.emplace();
+    }
+    generalMetadata->withDataCollection(dataCollection);
+  }
+  return initialize(
+      Spec()
+          .withIdentifier(identifierText)
+          .withSessionDescription(description)
+          .withSessionStartTime(optionalText(sessionStartTime))
+          .withTimestampsReferenceTime(optionalText(timestampsReferenceTime))
+          .withSubject(subjectSpec)
+          .withGeneralMetadata(generalMetadata));
+}
+
+Status NWBFile::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -71,42 +141,28 @@ Status NWBFile::initialize(
     std::cerr << "NWBFile::initialize IO object is not open." << std::endl;
     return Status::Failure;
   }
-
-  std::string currentTime = getCurrentTime();
-  // use the current time if sessionStartTime is empty
-  std::string useSessionStartTime =
-      (!sessionStartTime.empty()) ? sessionStartTime : currentTime;
-  // use the current time if timestampsReferenceTime is empty
-  std::string useTimestampsReferenceTime = (!timestampsReferenceTime.empty())
-      ? timestampsReferenceTime
-      : currentTime;
-  // check that sessionStartTime and timestampsReferenceTime are ISO8601
-  if (!isISO8601Date(useSessionStartTime)) {
-    std::cerr << "NWBFile::initialize sessionStartTime not in ISO8601 format: "
-              << useSessionStartTime << std::endl;
-    return Status::Failure;
-  }
-  if (!isISO8601Date(useTimestampsReferenceTime)) {
-    std::cerr
-        << "NWBFile::initialize timestampsReferenceTime not in ISO8601 format: "
-        << useTimestampsReferenceTime << std::endl;
+  if (spec.validate() != Status::Success) {
     return Status::Failure;
   }
 
-  // Check that the file is empty and initialize if it is
-  bool fileInitialized = isInitialized();
+  // use the current time if a time is not set
+  const std::string currentTime = getCurrentTime();
+  const std::string sessionStartTime =
+      spec.sessionStartTime.value_or(currentTime);
+  const std::string timestampsReferenceTime =
+      spec.timestampsReferenceTime.value_or(currentTime);
+
+  // Initialize the file structure if the file is empty
   Status initStatus = Status::Success;
-  if (!fileInitialized) {
-    Status createStatus = createFileStructure(identifierText,
-                                              description,
-                                              dataCollection,
-                                              useSessionStartTime,
-                                              useTimestampsReferenceTime);
-    initStatus = initStatus && createStatus;
+  if (!isInitialized()) {
+    initStatus = createFileStructure(spec.identifier,
+                                     spec.sessionDescription,
+                                     sessionStartTime,
+                                     timestampsReferenceTime);
   }
 
   // Create subject group and its contents if subject metadata is provided
-  if (subjectSpec.has_value()) {
+  if (spec.subject.has_value()) {
     const std::string subjectPath =
         mergePaths(NWBFile::GENERAL_PATH, "subject");
     if (!ioPtr->objectExists(subjectPath)) {
@@ -116,7 +172,7 @@ Status NWBFile::initialize(
                   << subjectPath << "." << std::endl;
         return Status::Failure;
       }
-      Status subjectInitStatus = subject->initialize(subjectSpec.value());
+      Status subjectInitStatus = subject->initialize(spec.subject.value());
       initStatus = initStatus && subjectInitStatus;
     } else {
       std::cerr << "Subject group already exists in the file. Skipping "
@@ -126,8 +182,8 @@ Status NWBFile::initialize(
   }
 
   // Create the datasets of the /general metadata if provided
-  if (generalMetadataSpec.has_value()) {
-    Status generalStatus = createGeneralMetadata(generalMetadataSpec.value());
+  if (spec.generalMetadata.has_value()) {
+    Status generalStatus = createGeneralMetadata(spec.generalMetadata.value());
     initStatus = initStatus && generalStatus;
   }
   return initStatus;
@@ -141,10 +197,7 @@ Status NWBFile::createGeneralMetadata(const GeneralMetadataSpec& spec)
               << std::endl;
     return Status::Failure;
   }
-  if (spec.sourceScript.has_value() != spec.sourceScriptFileName.has_value()) {
-    std::cerr << "NWBFile::createGeneralMetadata sourceScript and "
-                 "sourceScriptFileName must be set together."
-              << std::endl;
+  if (spec.validate() != Status::Success) {
     return Status::Failure;
   }
   if (!ioPtr->canModifyObjects()) {
@@ -157,6 +210,9 @@ Status NWBFile::createGeneralMetadata(const GeneralMetadataSpec& spec)
   // Status && evaluates both operands, so all fields are written even if one
   // of them fails
   Status status = Status::Success;
+  status = status
+      && createOptionalTextDataSet(generalPath("data_collection"),
+                                   spec.dataCollection);
   status = status
       && createOptionalTextDataSet(generalPath("experiment_description"),
                                    spec.experimentDescription);
@@ -365,7 +421,6 @@ bool NWBFile::isInitialized() const
 
 Status NWBFile::createFileStructure(const std::string& identifierText,
                                     const std::string& description,
-                                    const std::string& dataCollection,
                                     const std::string& sessionStartTime,
                                     const std::string& timestampsReferenceTime)
 {
@@ -401,10 +456,6 @@ Status NWBFile::createFileStructure(const std::string& identifierText,
   // Status && evaluates both operands, so all datasets are created even if one
   // of them fails
   Status datasetsStatus = Status::Success;
-  if (dataCollection != "") {
-    datasetsStatus = ioPtr->createStringDataSet(
-        mergePaths(NWBFile::GENERAL_PATH, "/data_collection"), dataCollection);
-  }
 
   // Setup the specifications cache in the file
   ioPtr->createGroup(NWBFile::SPECIFICATIONS_PATH);
@@ -466,9 +517,9 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
     return nullptr;
   }
 
-  auto specs = ElectrodesTable::createDefaultDataSpecs(rowChunkSize);
-  Status initStatus = electrodeTable->initialize(
-      "metadata about extracellular electrodes", specs);
+  auto specs = ElectrodesTable::createDefaultColumnSpecs(rowChunkSize);
+  Status initStatus =
+      electrodeTable->initialize(ElectrodesTable::Spec().withColumns(specs));
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createElectrodesTable failed to initialize "
                  "ElectrodesTable."
@@ -493,10 +544,15 @@ std::shared_ptr<ElectrodesTable> NWBFile::createElectrodesTable(
     // if it does not
     if (!ioPtr->objectExists(devicePath)) {
       auto device = NWB::Device::create(devicePath, ioPtr);
-      device->initialize("description", "unknown");
+      device->initialize(NWB::Device::Spec()
+                             .withDescription("description")
+                             .withManufacturer("unknown"));
 
       auto elecGroup = NWB::ElectrodeGroup::create(electrodePath, ioPtr);
-      elecGroup->initialize("description", "unknown", device);
+      elecGroup->initialize(NWB::ElectrodeGroup::Spec()
+                                .withDescription("description")
+                                .withLocation("unknown")
+                                .withDevice(device));
     }
   }
   if (finalizeTable) {
@@ -572,13 +628,16 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
     return nullptr;
   }
 
-  auto specs = EventsTable::createDefaultDataSpecs(timestampResolution,
-                                                   createDurationColumn,
-                                                   durationResolution,
-                                                   createAnnotationColumn,
-                                                   rowChunkSize);
+  auto specs = EventsTable::createDefaultColumnSpecs(timestampResolution,
+                                                     createDurationColumn,
+                                                     durationResolution,
+                                                     createAnnotationColumn,
+                                                     rowChunkSize);
   Status initStatus =
-      eventsTable->initialize(description, sourceDescription, specs);
+      eventsTable->initialize(EventsTable::Spec()
+                                  .withDescription(description)
+                                  .withSourceDescription(sourceDescription)
+                                  .withColumns(specs));
 
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createEventsTable failed to initialize EventsTable."
@@ -593,7 +652,7 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
     const std::string& name,
     const std::string& description,
     const std::string& sourceDescription,
-    const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs)
+    const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -618,7 +677,10 @@ std::shared_ptr<EventsTable> NWBFile::createEventsTable(
   }
 
   Status initStatus =
-      eventsTable->initialize(description, sourceDescription, columnSpecs);
+      eventsTable->initialize(EventsTable::Spec()
+                                  .withDescription(description)
+                                  .withSourceDescription(sourceDescription)
+                                  .withColumns(columnSpecs));
 
   if (initStatus != Status::Success) {
     std::cerr << "NWBFile::createEventsTable failed to initialize EventsTable."
@@ -688,9 +750,10 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     return nullptr;
   }
 
-  auto specs = TimeIntervals::createDefaultDataSpecs(
+  auto specs = TimeIntervals::createDefaultColumnSpecs(
       tablePath, rowChunkSize, createTagsColumn);
-  Status initStatus = timeIntervals->initialize(description, specs);
+  Status initStatus = timeIntervals->initialize(
+      TimeIntervals::Spec().withDescription(description).withColumns(specs));
 
   if (initStatus != Status::Success) {
     std::cerr
@@ -705,7 +768,7 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
 std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     const std::string& name,
     const std::string& description,
-    const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs)
+    const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs)
 {
   auto ioPtr = getIO();
   if (!ioPtr) {
@@ -729,7 +792,10 @@ std::shared_ptr<TimeIntervals> NWBFile::createTimeIntervals(
     return nullptr;
   }
 
-  Status initStatus = timeIntervals->initialize(description, columnSpecs);
+  Status initStatus =
+      timeIntervals->initialize(TimeIntervals::Spec()
+                                    .withDescription(description)
+                                    .withColumns(columnSpecs));
 
   if (initStatus != Status::Success) {
     std::cerr
@@ -788,10 +854,14 @@ Status NWBFile::createElectricalSeries(
     auto electricalSeries =
         this->createAquisitionSeries<ElectricalSeries>(recordingName);
     Status esStatus = electricalSeries->initialize(
-        config,
-        channelVector,
-        "Stores continuously sampled voltage data from an "
-        "extracellular ephys recording");
+        ElectricalSeries::Spec()
+            .withData(config)
+            .withChannelVector(channelVector)
+            .withDescription("Stores continuously sampled voltage data from an "
+                             "extracellular ephys recording")
+            .withComments(channelVector.empty()
+                              ? std::string("no comments")
+                              : channelVector[0].getComments()));
     overallStatus = overallStatus && esStatus;
     containerIndexes.push_back(electricalSeries->getRecordingObjectIndex());
   }
@@ -857,10 +927,15 @@ Status NWBFile::createSpikeEventSeries(
     // if not
     if (!ioPtr->objectExists(devicePath)) {
       auto device = Device::create(devicePath, ioPtr);
-      device->initialize("description", "unknown");
+      device->initialize(Device::Spec()
+                             .withDescription("description")
+                             .withManufacturer("unknown"));
 
       auto elecGroup = ElectrodeGroup::create(electrodePath, ioPtr);
-      elecGroup->initialize("description", "unknown", device);
+      elecGroup->initialize(ElectrodeGroup::Spec()
+                                .withDescription("description")
+                                .withLocation("unknown")
+                                .withDevice(device));
     }
 
     // Setup Spike Event Series datasets. All events have the same number of
@@ -885,13 +960,15 @@ Status NWBFile::createSpikeEventSeries(
     auto spikeEventSeries =
         this->createAquisitionSeries<SpikeEventSeries>(recordingName);
     Status sesStatus = spikeEventSeries->initialize(
-        config,
-        channelVector,
-        "Stores spike waveforms from an extracellular ephys recording",
-        useChannelConversion ? 1.0f : channelVector[0].getConversion(),
-        -1.0f,
-        0.0f,
-        useChannelConversion);
+        SpikeEventSeries::Spec()
+            .withData(config)
+            .withChannelVector(channelVector)
+            .withDescription(
+                "Stores spike waveforms from an extracellular ephys recording")
+            .withComments(channelVector[0].getComments())
+            .withConversion(
+                useChannelConversion ? 1.0f : channelVector[0].getConversion())
+            .withUseChannelConversion(useChannelConversion));
     overallStatus = overallStatus && sesStatus;
     containerIndexes.push_back(spikeEventSeries->getRecordingObjectIndex());
   }
@@ -926,9 +1003,11 @@ Status NWBFile::createAnnotationSeries(
     auto annotationSeries =
         this->createAquisitionSeries<AnnotationSeries>(recordingName);
     annotationSeries->initialize(
-        "Stores user annotations made during an experiment",
-        "no comments",
-        config);
+        AnnotationSeries::Spec()
+            .withData(config)
+            .withDescription(
+                "Stores user annotations made during an experiment")
+            .withComments("no comments"));
     containerIndexes.push_back(annotationSeries->getRecordingObjectIndex());
   }
 
