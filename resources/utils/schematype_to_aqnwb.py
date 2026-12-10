@@ -1715,6 +1715,11 @@ def render_spec_cpp(neurodata_type: Spec, all_types: Dict[str, Spec], type_to_na
         if field["kind"] in ("dataset-config", "data-check") and "AQNWB-TODO(dtype)" in field["todo"]:
             checks += field["todo"]
         shapes = get_schema_shapes_cpp(field["spec"].shape) if field.get("shape_var") else None
+        if shapes is not None and field["kind"] == "data-check" and "withData" not in ctx["inherited_setters"]:
+            # The Spec of the parent has no data (e.g., Data was generated instead of reused)
+            checks += aqnwb_todo("parent-spec", f"Check the shape of data via AQNWB::isShapeAllowed with {shapes} "
+                                 f"(shape {json.dumps(field['spec'].shape)} in the schema)")
+            shapes = None
         if shapes is not None:
             var = field["shape_var"]
             # The shape of linked data is not known before the file is open, so only configs are checked

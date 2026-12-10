@@ -277,6 +277,10 @@ def test_no_reuse_aqnwb_types(tmp_path):
     header = read(output_dir, "TestDevice", "hpp")
     assert "class TestDevice : public CORE::Device" in header
     assert "struct Spec : public CORE::Device::Spec" in header
+    # The generated Data has no data in its Spec, so the shape of data is only a TODO
+    impl = read(output_dir, "TestPairs", "cpp")
+    assert "dynamic_pointer_cast<const AQNWB::IO::ArrayDataSetConfig>(data)" not in impl
+    assert "AQNWB-TODO(parent-spec): Check the shape of data" in impl
 
 
 # Extension with edge cases for the generator. The CI also compiles the generated code (see
