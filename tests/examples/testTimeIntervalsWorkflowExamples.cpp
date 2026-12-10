@@ -31,7 +31,7 @@ TEST_CASE("timeIntervalsWorkflowExamples")
     // [example_timeintervals_rowbased_nwbfile_snippet]
     auto nwbfile = NWB::NWBFile::create(io);
     auto subjectSpec =
-        AQNWB::NWB::Subject::SubjectSpec()
+        AQNWB::NWB::Subject::Spec()
             .withSubjectId("mouse001")
             .withSpecies("Mus musculus")
             .withSex("M")
@@ -39,12 +39,17 @@ TEST_CASE("timeIntervalsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus = nwbfile->initialize(generateUuid(),
-                                            "a recording session",
-                                            "data collection info",
-                                            currentTime,
-                                            currentTime,
-                                            subjectSpec);
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "data collection info");
+    Status initStatus =
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("a recording session")
+                                .withSessionStartTime(currentTime)
+                                .withTimestampsReferenceTime(currentTime)
+                                .withSubject(subjectSpec)
+                                .withGeneralMetadata(generalMetadataSpec));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_timeintervals_rowbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
@@ -53,7 +58,7 @@ TEST_CASE("timeIntervalsWorkflowExamples")
     // Create a TimeIntervals table for trials. The table will live at
     // /intervals/trials inside the NWB file. We request the optional tags
     // column.
-    auto columnSpecs = NWB::TimeIntervals::createDefaultDataSpecs(
+    auto columnSpecs = NWB::TimeIntervals::createDefaultColumnSpecs(
         NWB::NWBFile::INTERVALS_PATH + "/trials",
         100,  // number of rows in a chunk (chunked storage is required to
               // support append when the total number of rows is not known in
@@ -67,8 +72,11 @@ TEST_CASE("timeIntervalsWorkflowExamples")
         BaseDataType::V_STR,  // data type
         SizeArray {0},  // initial size (0 = extensible)
         SizeArray {100});  // chunk size
-    columnSpecs.push_back(NWB::VectorData::createDataSpec(
-        "condition", conditionConfig, "Trial condition label."));
+    columnSpecs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "condition",
+        NWB::VectorData::Spec()
+            .withData(conditionConfig)
+            .withDescription("Trial condition label.")));
 
     auto trialsTable = nwbfile->createTimeIntervals(
         "trials",  // name of the table
@@ -134,7 +142,7 @@ TEST_CASE("timeIntervalsWorkflowExamples")
     // [example_timeintervals_colbased_nwbfile_snippet]
     auto nwbfile = NWB::NWBFile::create(io);
     auto subjectSpec =
-        AQNWB::NWB::Subject::SubjectSpec()
+        AQNWB::NWB::Subject::Spec()
             .withSubjectId("mouse001")
             .withSpecies("Mus musculus")
             .withSex("M")
@@ -142,19 +150,24 @@ TEST_CASE("timeIntervalsWorkflowExamples")
             .withDescription(
                 "Wild type mouse used for electrophysiology study");
     std::string currentTime = getCurrentTime();
-    Status initStatus = nwbfile->initialize(generateUuid(),
-                                            "a recording session",
-                                            "data collection info",
-                                            currentTime,
-                                            currentTime,
-                                            subjectSpec);
+    auto generalMetadataSpec =
+        NWB::NWBFile::GeneralMetadataSpec().withDataCollection(
+            "data collection info");
+    Status initStatus =
+        nwbfile->initialize(NWB::NWBFile::Spec()
+                                .withIdentifier(generateUuid())
+                                .withSessionDescription("a recording session")
+                                .withSessionStartTime(currentTime)
+                                .withTimestampsReferenceTime(currentTime)
+                                .withSubject(subjectSpec)
+                                .withGeneralMetadata(generalMetadataSpec));
     AQNWB::checkStatus(initStatus, "NWBFile initialization");
     // [example_timeintervals_colbased_nwbfile_snippet]
     REQUIRE(initStatus == Status::Success);
 
     // [example_timeintervals_colbased_create_table_snippet]
     // Create a TimeIntervals table for epochs.
-    auto columnSpecs = NWB::TimeIntervals::createDefaultDataSpecs(
+    auto columnSpecs = NWB::TimeIntervals::createDefaultColumnSpecs(
         NWB::NWBFile::INTERVALS_PATH + "/epochs",
         100,  // row chunk size
         false);  // no tags column
@@ -166,16 +179,18 @@ TEST_CASE("timeIntervalsWorkflowExamples")
 
     // [example_timeintervals_colbased_addcolumn_snippet]
     // Custom columns can also be added after table creation but before
-    // startRecording() using addColumn(DataSpecPtr).  This is the recommended
-    // approach and is consistent with the DataSpec-based approach used by
+    // startRecording() using addColumn(ColumnSpecPtr).  This is the recommended
+    // approach and is consistent with the column specs used by
     // initialize(). The alternative approach would be to create VectorData
     // columns directly and then adding them via addColumn().
-    auto labelSpec = NWB::VectorData::createDataSpec(
+    auto labelSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "label",
-        IO::ArrayDataSetConfig(BaseDataType::V_STR,  // variable-length string
-                               SizeArray {0},  // initial size (0 = extensible)
-                               SizeArray {100}),  // chunk size
-        "Epoch label.");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                BaseDataType::V_STR,  // variable-length string
+                SizeArray {0},  // initial size (0 = extensible)
+                SizeArray {100}))  // chunk size
+            .withDescription("Epoch label."));
     Status addColStatus = epochsTable->addColumn(labelSpec);
     REQUIRE(addColStatus == Status::Success);
     // [example_timeintervals_colbased_addcolumn_snippet]

@@ -69,264 +69,213 @@ public:
   /**
    * @brief Optional metadata of the experiment in `/general`.
    *
-   * All fields are optional; only the fields that are set are written. Pass an
-   * instance of this struct to NWBFile::initialize(). Field names follow
-   * PyNWB's `NWBFile` arguments (e.g., `stimulusNotes` for
-   * `/general/stimulus`). `data_collection` is set with the `dataCollection`
-   * argument of NWBFile::initialize().
+   * All fields are optional; only the fields that are set are written. Set it
+   * via NWBFile::Spec::withGeneralMetadata. Field names follow PyNWB's
+   * `NWBFile` arguments (e.g., `stimulusNotes` for `/general/stimulus`).
    */
   struct GeneralMetadataSpec
   {
+    /// @brief Information about the data collection methods
+    /// (`data_collection`).
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      dataCollection,
+                      withDataCollection,
+                      std::nullopt)
     /// @brief General description of the experiment (`experiment_description`).
-    std::optional<std::string> experimentDescription = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      experimentDescription,
+                      withExperimentDescription,
+                      std::nullopt)
     /// @brief Name of person(s) who performed the experiment (`experimenter`),
     /// e.g., "Last, First".
-    std::optional<std::vector<std::string>> experimenter = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::vector<std::string>>,
+                      experimenter,
+                      withExperimenter,
+                      std::nullopt)
     /// @brief Institution(s) where the experiment was performed
     /// (`institution`).
-    std::optional<std::string> institution = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      institution,
+                      withInstitution,
+                      std::nullopt)
     /// @brief Terms to search over (`keywords`).
-    std::optional<std::vector<std::string>> keywords = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::vector<std::string>>,
+                      keywords,
+                      withKeywords,
+                      std::nullopt)
     /// @brief Laboratory where the experiment was performed (`lab`).
-    std::optional<std::string> lab = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      lab,
+                      withLab,
+                      std::nullopt)
     /// @brief Notes about the experiment (`notes`).
-    std::optional<std::string> notes = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      notes,
+                      withNotes,
+                      std::nullopt)
     /// @brief Description of drugs used, including how and when they were
     /// administered (`pharmacology`).
-    std::optional<std::string> pharmacology = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      pharmacology,
+                      withPharmacology,
+                      std::nullopt)
     /// @brief Experimental protocol, e.g., the IACUC protocol number
     /// (`protocol`).
-    std::optional<std::string> protocol = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      protocol,
+                      withProtocol,
+                      std::nullopt)
     /// @brief Publication information, e.g., PMID, DOI, URL
     /// (`related_publications`).
-    std::optional<std::vector<std::string>> relatedPublications = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::vector<std::string>>,
+                      relatedPublications,
+                      withRelatedPublications,
+                      std::nullopt)
     /// @brief Lab-specific ID for the session (`session_id`).
-    std::optional<std::string> sessionId = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      sessionId,
+                      withSessionId,
+                      std::nullopt)
     /// @brief Description of slices, including preparation thickness,
     /// orientation, temperature, and bath solution (`slices`).
-    std::optional<std::string> slices = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      slices,
+                      withSlices,
+                      std::nullopt)
     /// @brief Script file or link to public source code used to create this NWB
     /// file (`source_script`). Requires sourceScriptFileName.
-    std::optional<std::string> sourceScript = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      sourceScript,
+                      withSourceScript,
+                      std::nullopt)
     /// @brief Name of the script file (`file_name` attribute of
     /// `source_script`). Required if sourceScript is set.
-    std::optional<std::string> sourceScriptFileName = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      sourceScriptFileName,
+                      withSourceScriptFileName,
+                      std::nullopt)
     /// @brief Notes about stimuli, such as how and where they were presented
     /// (`/general/stimulus`).
-    std::optional<std::string> stimulusNotes = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      stimulusNotes,
+                      withStimulusNotes,
+                      std::nullopt)
     /// @brief Narrative description about surgery/surgeries, including date(s)
     /// and who performed surgery (`surgery`).
-    std::optional<std::string> surgery = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      surgery,
+                      withSurgery,
+                      std::nullopt)
     /// @brief Information about virus(es) used in experiments, including virus
     /// ID, source, date made, injection location, volume (`virus`).
-    std::optional<std::string> virus = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      std::optional<std::string>,
+                      virus,
+                      withVirus,
+                      std::nullopt)
+    /// @brief Names and versions of software packages (`was_generated_by`).
+    using SoftwareVersions =
+        std::optional<std::vector<std::pair<std::string, std::string>>>;
     /// @brief Name and version of the software package(s) used to generate the
     /// data in this file (`was_generated_by`), e.g., {{"Open Ephys GUI",
     /// "1.1.0"}}.
-    std::optional<std::vector<std::pair<std::string, std::string>>>
-        wasGeneratedBy = std::nullopt;
+    DEFINE_SPEC_FIELD(GeneralMetadataSpec,
+                      SoftwareVersions,
+                      wasGeneratedBy,
+                      withWasGeneratedBy,
+                      std::nullopt)
 
     /**
-     * @brief Set the experimentDescription field.
-     * @param value General description of the experiment
-     * (`experiment_description`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
+     * @brief Validate the metadata.
+     * @return Status::Success if `sourceScript` and `sourceScriptFileName` are
+     * either both set or both unset, otherwise Status::Failure.
      */
-    GeneralMetadataSpec& withExperimentDescription(std::string value)
-    {
-      experimentDescription = std::move(value);
-      return *this;
-    }
+    Status validate() const;
+  };
+
+  /**
+   * @brief Specification for initializing an NWBFile.
+   *
+   * Field names follow PyNWB's `NWBFile` arguments (e.g., `sessionDescription`
+   * for `session_description`).
+   *
+   * \snippet examples/testWorkflowExamples.cpp example_workflow_nwbfile_snippet
+   */
+  struct Spec : public NWBContainer::Spec
+  {
+    /// @brief Unique identifier of the file (`identifier`). Required.
+    DEFINE_SPEC_FIELD(Spec, std::string, identifier, withIdentifier, "")
+    /// @brief Description of the session (`session_description`).
+    DEFINE_SPEC_FIELD(Spec,
+                      std::string,
+                      sessionDescription,
+                      withSessionDescription,
+                      "a recording session")
+    /**
+     * @brief ISO 8601 start time of the session (`session_start_time`).
+     * Optional; the current time is used if it is not set.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      sessionStartTime,
+                      withSessionStartTime,
+                      std::nullopt)
+    /**
+     * @brief ISO 8601 time zero of the timestamps in the file
+     * (`timestamps_reference_time`). Optional; the current time is used if it
+     * is not set.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<std::string>,
+                      timestampsReferenceTime,
+                      withTimestampsReferenceTime,
+                      std::nullopt)
+    /**
+     * @brief Metadata of the subject (`/general/subject`). Optional; no
+     * Subject group is created if it is not set. For DANDI validation, the
+     * Subject::Spec must include subjectId, species, sex, and either age or
+     * dateOfBirth.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<AQNWB::NWB::Subject::Spec>,
+                      subject,
+                      withSubject,
+                      std::nullopt)
+    /**
+     * @brief Metadata of the experiment in `/general` (e.g., experimenter,
+     * institution, keywords). Optional.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<GeneralMetadataSpec>,
+                      generalMetadata,
+                      withGeneralMetadata,
+                      std::nullopt)
 
     /**
-     * @brief Set the experimenter field.
-     * @param value Name of person(s) who performed the experiment
-     * (`experimenter`), e.g., "Last, First".
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
+     * @brief Validate the spec.
+     *
+     * Checks that the identifier is set, that the times are ISO 8601 if they
+     * are set, and validates the subject and the general metadata.
+     *
+     * @return Status::Success if the spec is valid, otherwise Status::Failure.
      */
-    GeneralMetadataSpec& withExperimenter(std::vector<std::string> value)
-    {
-      experimenter = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the institution field.
-     * @param value Institution(s) where the experiment was performed
-     * (`institution`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withInstitution(std::string value)
-    {
-      institution = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the keywords field.
-     * @param value Terms to search over (`keywords`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withKeywords(std::vector<std::string> value)
-    {
-      keywords = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the lab field.
-     * @param value Laboratory where the experiment was performed (`lab`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withLab(std::string value)
-    {
-      lab = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the notes field.
-     * @param value Notes about the experiment (`notes`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withNotes(std::string value)
-    {
-      notes = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the pharmacology field.
-     * @param value Description of drugs used, including how and when they were
-     * administered (`pharmacology`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withPharmacology(std::string value)
-    {
-      pharmacology = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the protocol field.
-     * @param value Experimental protocol, e.g., the IACUC protocol number
-     * (`protocol`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withProtocol(std::string value)
-    {
-      protocol = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the relatedPublications field.
-     * @param value Publication information, e.g., PMID, DOI, URL
-     * (`related_publications`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withRelatedPublications(std::vector<std::string> value)
-    {
-      relatedPublications = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the sessionId field.
-     * @param value Lab-specific ID for the session (`session_id`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withSessionId(std::string value)
-    {
-      sessionId = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the slices field.
-     * @param value Description of slices, including preparation thickness,
-     * orientation, temperature, and bath solution (`slices`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withSlices(std::string value)
-    {
-      slices = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the sourceScript field.
-     * @param value Script file or link to public source code used to create
-     * this NWB file (`source_script`). Requires sourceScriptFileName.
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withSourceScript(std::string value)
-    {
-      sourceScript = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the sourceScriptFileName field.
-     * @param value Name of the script file (`file_name` attribute of
-     * `source_script`). Required if sourceScript is set.
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withSourceScriptFileName(std::string value)
-    {
-      sourceScriptFileName = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the stimulusNotes field.
-     * @param value Notes about stimuli, such as how and where they were
-     * presented (`/general/stimulus`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withStimulusNotes(std::string value)
-    {
-      stimulusNotes = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the surgery field.
-     * @param value Narrative description about surgery/surgeries, including
-     * date(s) and who performed surgery (`surgery`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withSurgery(std::string value)
-    {
-      surgery = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the virus field.
-     * @param value Information about virus(es) used in experiments, including
-     * virus ID, source, date made, injection location, volume (`virus`).
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withVirus(std::string value)
-    {
-      virus = std::move(value);
-      return *this;
-    }
-
-    /**
-     * @brief Set the wasGeneratedBy field.
-     * @param value Name and version of the software package(s) used to generate
-     * the data in this file (`was_generated_by`), e.g., {{"Open Ephys GUI",
-     * "1.1.0"}}.
-     * @return Reference to this GeneralMetadataSpec, to allow method chaining.
-     */
-    GeneralMetadataSpec& withWasGeneratedBy(
-        std::vector<std::pair<std::string, std::string>> value)
-    {
-      wasGeneratedBy = std::move(value);
-      return *this;
-    }
+    Status validate() const override;
   };
 
   /** \brief Convenience factor method since the path is fixed to '/'
@@ -368,7 +317,25 @@ public:
   ~NWBFile() override;
 
   /**
+   * @brief Initializes the NWB file from a spec.
+   *
+   * Validates the spec and checks that the file can be modified, then creates
+   * the file structure, the subject, and the general metadata. Nothing is
+   * written if a check fails.
+   *
+   * If the file is already initialized, the file structure is not changed and
+   * only the subject (if `/general/subject` does not exist) and the general
+   * metadata fields whose datasets do not exist are written.
+   *
+   * @param spec The specification of the file.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    * @brief Initializes the NWB file by setting up the file structure.
+   *
+   * @deprecated Use initialize(const NWBFile::Spec&) instead.
    *
    * If the file is already initialized then no action will be performed.
    *
@@ -380,21 +347,23 @@ public:
    * @param timestampsReferenceTime ISO formatted time string with the timestamp
    * reference time. If empty (default), then the getCurrentTime() will be used.
    * @param subjectSpec Optional subject metadata. Defaults to @c std::nullopt,
-   * so no Subject group is created unless a SubjectSpec is supplied. For DANDI
-   * validation, the supplied SubjectSpec must include subjectId, species, sex,
-   * and either age or dateOfBirth.
+   * so no Subject group is created unless a Subject::Spec is supplied. For
+   * DANDI validation, the supplied Subject::Spec must include subjectId,
+   * species, sex, and either age or dateOfBirth.
    * @param generalMetadataSpec Optional metadata of the experiment in
    * `/general` (e.g., experimenter, institution, keywords). Defaults to @c
    * std::nullopt. Fields whose dataset already exists in the file are not
    * changed. Fails if `sourceScript` is set without `sourceScriptFileName`.
+   * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("use initialize(const NWBFile::Spec&)")]]
   Status initialize(
       const std::string& identifierText,
       const std::string& description = "a recording session",
       const std::string& dataCollection = "",
       const std::string& sessionStartTime = "",
       const std::string& timestampsReferenceTime = "",
-      const std::optional<AQNWB::NWB::Subject::SubjectSpec>& subjectSpec =
+      const std::optional<AQNWB::NWB::Subject::Spec>& subjectSpec =
           std::nullopt,
       const std::optional<GeneralMetadataSpec>& generalMetadataSpec =
           std::nullopt);
@@ -518,7 +487,7 @@ public:
    * column spec list.
    *
    * This overload is useful when the caller has already constructed a column
-   * spec vector (e.g. via EventsTable::createDefaultDataSpecs() followed by
+   * spec vector (e.g. via EventsTable::createDefaultColumnSpecs() followed by
    * push_back() calls to add custom columns) and wants to pass it directly
    * instead of using the individual resolution/flag parameters.
    *
@@ -530,7 +499,7 @@ public:
    * @param sourceDescription Optional short text description of where the
    * events came from.
    * @param columnSpecs Pre-built vector of column specs (e.g. from
-   * EventsTable::createDefaultDataSpecs() with additional custom specs
+   * EventsTable::createDefaultColumnSpecs() with additional custom specs
    * appended).
    * @return The generated EventsTable or nullptr if failed.
    */
@@ -538,7 +507,7 @@ public:
       const std::string& name,
       const std::string& description,
       const std::string& sourceDescription,
-      const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs);
+      const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs);
 
   /**
    * @brief Create the Epochs table in the INTERVALS_PATH group.
@@ -590,7 +559,7 @@ public:
    * pre-built column spec list.
    *
    * This overload is useful when the caller has already constructed a column
-   * spec vector (e.g. via TimeIntervals::createDefaultDataSpecs() followed by
+   * spec vector (e.g. via TimeIntervals::createDefaultColumnSpecs() followed by
    * push_back() calls to add custom columns) and wants to pass it directly.
    *
    * Note, this function will fail if the file is in a mode where
@@ -604,7 +573,7 @@ public:
   std::shared_ptr<TimeIntervals> createTimeIntervals(
       const std::string& name,
       const std::string& description,
-      const std::vector<NWB::DynamicTable::DataSpecPtr>& columnSpecs);
+      const std::vector<NWB::DynamicTable::ColumnSpecPtr>& columnSpecs);
 
   /**
    * @brief Create ElectricalSeries objects to record data into.
@@ -878,7 +847,6 @@ protected:
    *
    * @param identifierText The identifier text for the NWBFile.
    * @param description A description of the NWBFile session.
-   * @param dataCollection Information about the data collection methods.
    * @param sessionStartTime ISO formatted time string with the session start
    * time
    * @param timestampsReferenceTime ISO formatted time string with the timestamp
@@ -887,7 +855,6 @@ protected:
    */
   Status createFileStructure(const std::string& identifierText,
                              const std::string& description,
-                             const std::string& dataCollection,
                              const std::string& sessionStartTime,
                              const std::string& timestampsReferenceTime);
 

@@ -1,6 +1,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -38,7 +39,7 @@ TEST_CASE("Subject", "[file]")
 
   SECTION("setting parameters via with function chaining")
   {
-    NWB::Subject::SubjectSpec subjectSpec;
+    NWB::Subject::Spec subjectSpec;
     subjectSpec.withAge("P90D")
         .withAgeReference("gestational")
         .withDateOfBirth("2024-01-15T00:00:00.000000+00:00")
@@ -69,7 +70,7 @@ TEST_CASE("Subject", "[file]")
     io->open();
     io->createGroup("/general");
 
-    NWB::Subject::SubjectSpec subjectSpec;
+    NWB::Subject::Spec subjectSpec;
     subjectSpec.age = "P90D";
     subjectSpec.ageReference = "gestational";
     subjectSpec.dateOfBirth = "2024-01-15T00:00:00.000000+00:00";
@@ -122,7 +123,7 @@ TEST_CASE("Subject", "[file]")
     io->open();
     io->createGroup("/general");
 
-    NWB::Subject::SubjectSpec subjectSpec;
+    NWB::Subject::Spec subjectSpec;
     subjectSpec.age = "P7D";
     auto subject = NWB::Subject::create("/general/subject", io);
 
@@ -142,13 +143,15 @@ TEST_CASE("Subject", "[file]")
     io->open();
     io->createGroup("/general");
 
-    NWB::Subject::SubjectSpec subjectSpec;
+    NWB::Subject::Spec subjectSpec;
     subjectSpec.dateOfBirth = "January 15, 2024";
     auto subject = NWB::Subject::create("/general/subject", io);
 
+    REQUIRE(subjectSpec.validate() == Status::Failure);
     REQUIRE(subject->initialize(subjectSpec) == Status::Failure);
     REQUIRE_FALSE(subject->readDateOfBirth()->exists());
-    REQUIRE_FALSE(io->objectExists("/general/subject/date_of_birth"));
+    // The spec is checked before anything is written
+    REQUIRE_FALSE(io->objectExists("/general/subject"));
 
     io->close();
   }
@@ -159,7 +162,7 @@ TEST_CASE("Subject", "[file]")
     auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
     io->open();
 
-    NWB::Subject::SubjectSpec subjectSpec;
+    NWB::Subject::Spec subjectSpec;
     subjectSpec.age = "P90D";
     subjectSpec.ageReference = "gestational";
     subjectSpec.dateOfBirth = "2024-01-15T00:00:00.000000+00:00";
@@ -172,12 +175,13 @@ TEST_CASE("Subject", "[file]")
     subjectSpec.weight = "25 g";
     auto currentTime = getCurrentTime();
     auto nwbFile = NWB::NWBFile::create(io);
-    REQUIRE(nwbFile->initialize(generateUuid(),
-                                "Subject integration test",
-                                "Subject test data collection",
-                                currentTime,
-                                currentTime,
-                                std::optional(subjectSpec))
+    REQUIRE(nwbFile->initialize(
+                NWB::NWBFile::Spec()
+                    .withIdentifier(generateUuid())
+                    .withSessionDescription("Subject integration test")
+                    .withSessionStartTime(currentTime)
+                    .withTimestampsReferenceTime(currentTime)
+                    .withSubject(std::optional(subjectSpec)))
             == Status::Success);
     REQUIRE(io->objectExists("/general/subject"));
     REQUIRE(io->objectExists("/general/subject/subject_id"));
@@ -185,3 +189,28 @@ TEST_CASE("Subject", "[file]")
     io->close();
   }
 }
+
+// Disable deprecation warnings to test the deprecated positional initialize
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("Subject::SubjectSpec is a deprecated alias of Subject::Spec",
+          "[file]")
+{
+  NWB::Subject::SubjectSpec subjectSpec;
+  subjectSpec.withSubjectId("subject");
+  REQUIRE(subjectSpec.subjectId == "subject");
+  static_assert(std::is_same_v<NWB::Subject::SubjectSpec, NWB::Subject::Spec>,
+                "SubjectSpec must be an alias of Subject::Spec");
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

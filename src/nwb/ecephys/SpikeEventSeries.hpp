@@ -23,6 +23,57 @@ public:
                     ElectricalSeries,
                     AQNWB::SPEC::CORE::namespaceName)
 
+  /**
+   * @brief Specification for initializing a SpikeEventSeries.
+   *
+   * SpikeEventSeries does not define additional fields compared to
+   * ElectricalSeries::Spec. The data must be 2D [num_events, num_samples] for
+   * a single channel or 3D [num_events, num_channels, num_samples].
+   */
+  struct Spec : public ElectricalSeries::Spec
+  {
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, unit, withUnit)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        description,
+                        withDescription)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, comments, withComments)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        conversion,
+                        withConversion)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        resolution,
+                        withResolution)
+    INHERIT_SPEC_SETTER(Spec, ElectricalSeries::Spec, offset, withOffset)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        continuity,
+                        withContinuity)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        startingTime,
+                        withStartingTime)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        startingTimeRate,
+                        withStartingTimeRate)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        controlDescription,
+                        withControlDescription)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        channelVector,
+                        withChannelVector)
+    INHERIT_SPEC_SETTER(Spec,
+                        ElectricalSeries::Spec,
+                        useChannelConversion,
+                        withUseChannelConversion)
+  };
+
 protected:
   /**
    * @brief Constructor.
@@ -60,6 +111,9 @@ public:
    *               dataset. See ElectricalSeries::initialize() for details.
    * @return The status of the initialization operation.
    */
+  [[deprecated(
+      "Use SpikeEventSeries::initialize(const SpikeEventSeries::Spec&) "
+      "instead")]]
   Status initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                     const Types::ChannelVector& channelVector,
                     const std::string& description,
@@ -69,7 +123,24 @@ public:
                     const bool useChannelConversion = true);
 
   /**
+   * @brief Initializes the SpikeEventSeries from a spec.
+   *
+   * See ElectricalSeries::initialize(const ElectricalSeries::Spec&) for
+   * details.
+   *
+   * @param spec The specification of the SpikeEventSeries.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    * @brief Write a single spike series event
+   *
+   * The event is written at the position of the data
+   * (IO::BaseRecordingData::getPosition), i.e., after the events already
+   * written by this recording object. The position starts at 0, also after
+   * reopening a file; to continue after the events in the file, set it first
+   * via `recordData()->setPosition(...)`.
    *
    * Timestamp and controlInput values are only written if the channel index is
    * 0.
@@ -93,11 +164,5 @@ public:
                         "data/unit",
                         Unit of measurement for waveforms.
                         This is fixed to volts)
-
-private:
-  /**
-   * @brief The number of events already written.
-   */
-  SizeType m_eventsRecorded = 0;
 };
 }  // namespace AQNWB::NWB

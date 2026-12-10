@@ -219,3 +219,40 @@ TEST_CASE("Test endian conversion", "[utils]")
     REQUIRE(converted == 0x3412);
   }
 }
+
+TEST_CASE("isShapeAllowed", "[utils]")
+{
+  using AQNWB::isShapeAllowed;
+  using AQNWB::Types::SchemaShape;
+
+  SECTION("no allowed shapes")
+  {
+    REQUIRE(isShapeAllowed({0, 2, 3}, {}));
+  }
+
+  SECTION("shape [null]")
+  {
+    REQUIRE(isShapeAllowed({0}, AQNWB::Types::VECTOR_SHAPE));
+    REQUIRE(isShapeAllowed({10}, AQNWB::Types::VECTOR_SHAPE));
+    REQUIRE_FALSE(isShapeAllowed({0, 2}, AQNWB::Types::VECTOR_SHAPE));
+    REQUIRE_FALSE(isShapeAllowed({}, AQNWB::Types::VECTOR_SHAPE));
+  }
+
+  SECTION("shape [null, 2] with a fixed size")
+  {
+    const std::vector<SchemaShape> shape = {{std::nullopt, 2}};
+    REQUIRE(isShapeAllowed({0, 2}, shape));
+    REQUIRE_FALSE(isShapeAllowed({0, 3}, shape));
+    REQUIRE_FALSE(isShapeAllowed({0}, shape));
+  }
+
+  SECTION("alternative shapes [[null, null], [null, null, 3]]")
+  {
+    const std::vector<SchemaShape> shapes = {{std::nullopt, std::nullopt},
+                                             {std::nullopt, std::nullopt, 3}};
+    REQUIRE(isShapeAllowed({5, 6}, shapes));
+    REQUIRE(isShapeAllowed({5, 6, 3}, shapes));
+    REQUIRE_FALSE(isShapeAllowed({5, 6, 4}, shapes));
+    REQUIRE_FALSE(isShapeAllowed({5}, shapes));
+  }
+}

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <stdexcept>
 
 #include "io/BaseIO.hpp"
 
@@ -437,4 +438,39 @@ Status BaseRecordingData::writeDataBlock(const SizeArray& dataShape,
                                          const void* data)
 {
   return writeDataBlock(dataShape, m_position, type, data);
+}
+
+void BaseRecordingData::initializePosition()
+{
+  m_position = SizeArray(m_shape.size(), 0);
+}
+
+Status BaseRecordingData::setPosition(SizeType position)
+{
+  // Scalar datasets have no position
+  if (m_position.empty()) {
+    return Status::Failure;
+  }
+  m_position[0] = position;
+  return Status::Success;
+}
+
+Status BaseRecordingData::setPosition(const SizeArray& position)
+{
+  // The position has one index per dimension; scalar datasets have none
+  if (m_position.empty() || position.size() != m_position.size()) {
+    return Status::Failure;
+  }
+  m_position = position;
+  return Status::Success;
+}
+
+void BaseRecordingData::updatePosition(const SizeArray& dataShape,
+                                       const SizeArray& positionOffset)
+{
+  // Scalar datasets have no position
+  if (m_position.empty() || dataShape.empty() || positionOffset.empty()) {
+    return;
+  }
+  m_position[0] = std::max(m_position[0], positionOffset[0] + dataShape[0]);
 }

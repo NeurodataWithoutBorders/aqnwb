@@ -39,9 +39,10 @@
  * \note
  * Chunked storage is **required** for when the total number of rows is not known in advance
  * and we need to expand the columns at runtime. The `rowChunkSize` parameter of the 
- * `createDefaultDataSpecs` controls how many rows are stored per HDF5 chunk. In practice,
+ * `createDefaultColumnSpecs` controls how many rows are stored per HDF5 chunk. In practice,
  * the number of rows per chunk should typically be the same for all columns of a table. 
- * The chunking behavior can also be customized via the individual `DataSpec` of the columns. 
+ * The chunking behavior can also be customized via the individual column specs (see the
+ * \ref events_tips "tips for EventsTable" for how to change a default column). 
  * Avoid creating too small chunks (e.g,. single rows) as well as too large chunks 
  * (e.g., millions of rows per chunk).
  *
@@ -64,18 +65,26 @@
  * \subsection time_intervals_configure_table 3. Configure and create the TimeIntervals table
  *
  * Before creating the table, build a list of column specifications using
- * \ref AQNWB::NWB::TimeIntervals::createDefaultDataSpecs "TimeIntervals::createDefaultDataSpecs".
+ * \ref AQNWB::NWB::TimeIntervals::createDefaultColumnSpecs "TimeIntervals::createDefaultColumnSpecs".
  * This factory returns the default set of columns (always including the `id`, `start_time`,
  * and `stop_time` columns) and allows you to decide to include the optional `tags`
  * column and control the HDF5 chunk size used for each column.
  *
+ * \warning
+ * The `tags_index` column spec refers to the `tags` column by its full path, i.e., the
+ * path of the table passed to `createDefaultColumnSpecs`. Create the column specs for
+ * each table separately and do not use them for a table at another path. Otherwise, the
+ * `tags_index` column of the new table refers to the `tags` column of the other table.
+ *
  * To add a **custom column** to the table, create a
- * \ref AQNWB::NWB::VectorData::DataSpec "VectorData::DataSpec" (or a spec for any
+ * \ref AQNWB::NWB::ColumnSpec "ColumnSpec<VectorData>" (or a column spec for any
  * other \ref AQNWB::NWB::VectorData "VectorData" subtype) and push it onto the spec
  * vector before passing it to
  * \ref AQNWB::NWB::NWBFile::createTimeIntervals "NWBFile::createTimeIntervals".
- * The spec bundles the column name, dataset configuration (data type, initial size,
- * chunk size), and description in one object. Once the spec list is ready, pass it to
+ * Columns are created in the order of the list; a column that references another column (e.g., a `VectorIndex` and its target `VectorData`) must come after it.
+ * The column spec holds the column name and the
+ * \ref AQNWB::NWB::VectorData::Spec "VectorData::Spec" with the dataset configuration
+ * (data type, initial size, chunk size) and the description. Once the spec list is ready, pass it to
  * \ref AQNWB::NWB::NWBFile::createTimeIntervals "NWBFile::createTimeIntervals" together
  * with the table name and description:
  *
@@ -143,9 +152,11 @@
  * Custom columns that were not part of the original spec list can be added after
  * table creation but **before** `startRecording()` using
  * \ref AQNWB::NWB::DynamicTable::addColumn "addColumn".  Create a
- * \ref AQNWB::NWB::VectorData "VectorData" object, initialize it with an
- * \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig", and pass it to
- * `addColumn`:
+ * \ref AQNWB::NWB::ColumnSpec "ColumnSpec<VectorData>" with the column name and a
+ * \ref AQNWB::NWB::VectorData::Spec "VectorData::Spec" (with an
+ * \ref AQNWB::IO::ArrayDataSetConfig "ArrayDataSetConfig" and the description), and pass it to
+ * `addColumn`. Likewise, add a column that references another column (e.g., a `VectorIndex`)
+ * after that column:
  *
  * \snippet tests/examples/testTimeIntervalsWorkflowExamples.cpp example_timeintervals_colbased_addcolumn_snippet
  *

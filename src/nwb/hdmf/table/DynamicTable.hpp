@@ -11,6 +11,7 @@
 #include "io/ReadIO.hpp"
 #include "io/RecordingObjects.hpp"
 #include "nwb/hdmf/base/Container.hpp"
+#include "nwb/hdmf/table/ColumnSpec.hpp"
 #include "nwb/hdmf/table/ElementIdentifiers.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
 #include "spec/hdmf_common.hpp"
@@ -32,8 +33,14 @@ namespace AQNWB::NWB
 class DynamicTable : public Container
 {
 public:
-  using DataSpec = Data::DataSpecBase;
-  using DataSpecPtr = std::shared_ptr<DataSpec>;
+  /// @brief Shared pointer to the spec of a column (see ColumnSpec).
+  using ColumnSpecPtr = AQNWB::NWB::ColumnSpecPtr;
+
+  /// @brief Deprecated name of ColumnSpecBase.
+  using DataSpec [[deprecated("use ColumnSpecBase")]] = ColumnSpecBase;
+
+  /// @brief Deprecated name of ColumnSpecPtr.
+  using DataSpecPtr [[deprecated("use ColumnSpecPtr")]] = ColumnSpecPtr;
 
 public:
   using CellValue = AQNWB::NWB::CellValue;
@@ -43,6 +50,34 @@ public:
   REGISTER_SUBCLASS(DynamicTable,
                     Container,
                     AQNWB::SPEC::HDMF_COMMON::namespaceName)
+
+  /**
+   * @brief Specification for initializing a DynamicTable.
+   *
+   * Table types extend this spec with their additional fields, or use it
+   * directly (`using Spec = DynamicTable::Spec;`) if they have none. They
+   * also provide a `createDefaultColumnSpecs` method to create their default
+   * columns.
+   */
+  struct Spec : public Container::Spec
+  {
+    /**
+     * @brief Description of what is in this dynamic table. The description
+     * attribute is not written if empty.
+     */
+    DEFINE_SPEC_FIELD(Spec, std::string, description, withDescription, "")
+
+    /**
+     * @brief Ordered specs of the columns to create (see ColumnSpec). If
+     * empty, the default columns of the table type are created.
+     *
+     * Columns are created in the order of the list; a column that references
+     * another column (e.g., a VectorIndex and its target VectorData) must come
+     * after it.
+     */
+    DEFINE_SPEC_FIELD(
+        Spec, std::vector<ColumnSpecPtr>, columns, withColumns, {})
+  };
 
 protected:
   /**
@@ -62,41 +97,72 @@ public:
    * @brief Initializes the `DynamicTable` object by creating NWB attributes and
    * optional configured data columns.
    *
-   * @param description The description of the table (optional).
-   * @param dataSpecs Optional ordered configuration for the data objects to
-   *        create. If empty, only the default id column is created.
-   * @return Status::Success if successful, otherwise Status::Failure.
-   * @throw std::invalid_argument if the provided dataSpecs are invalid.
+   * @deprecated Use initialize(const Spec&) instead.
    *
+   * @param description The description of the table (optional).
+   * @param columnSpecs Optional ordered specs of the columns to create. If
+   *        empty, the default columns (createDefaultColumnSpecs) are created.
+   * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("Use DynamicTable::initialize(const DynamicTable::Spec&)")]]
   Status initialize(const std::string& description,
-                    const std::vector<DataSpecPtr>& dataSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
 
   /**
-   * @brief Validates the provided data specifications for the table.
+   * @brief Initializes the `DynamicTable` object from a spec.
    *
-   * This method checks whether the provided data specifications are valid
-   * for the current table type. It can be called during initialization or
-   * separately by the user to validate a proposed schema.
+   * Checks the spec and the column specs (see validateColumnSpecs) before
+   * anything is written, and then creates the group, the description
+   * attribute, and the columns.
    *
-   * @param dataSpecs The data specifications to validate.
-   * @return Status::Success if the specifications are valid, otherwise
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   *        the default columns (createDefaultColumnSpecs) are created.
+   * @return Status::Success if successful, otherwise Status::Failure (also if
+   *         the column specs are invalid).
+   */
+  Status initialize(const Spec& spec);
+
+  /**
+   * @brief Validates the provided column specs for the table.
+   *
+   * Checks that each spec is valid (ColumnSpecBase::validate) and that the
+   * columns defined by the schema of the table type follow it (see
+   * checkColumnSpec). It can be called during initialization or separately by
+   * the user to validate a proposed schema. Table types override it to check
+   * their columns, and call the implementation of their base class first.
+   *
+   * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (e.g., the columns added via addColumn). The given columns
+   * are checked as usual, but missing required columns are not an error.
+   * @return Status::Success if the specs are valid, otherwise
    * Status::Failure.
    */
-  virtual Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const;
+  virtual Status validateColumnSpecs(
+      const std::vector<ColumnSpecPtr>& columnSpecs,
+      bool isSubset = false) const;
 
   /**
-   * @brief Create the default data specs for a DynamicTable.
+   * @brief Create the default column specs for a DynamicTable.
    *
    * The default DynamicTable schema consists only of the built-in
    * ElementIdentifiers `id` dataset. Callers may use this as a starting point,
    * modify the returned vector, and pass the result to initialize().
    *
    * @param rowChunkSize Chunk size to use for the default id dataset.
-   * @return Ordered default data specs for the table.
+   * @return Ordered default column specs for the table.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
+      const SizeType rowChunkSize = 100);
+
+  /**
+   * @brief Create the default column specs for a DynamicTable.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @param rowChunkSize Chunk size to use for the default id dataset.
+   * @return Ordered default column specs for the table.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
       const SizeType rowChunkSize = 100);
 
   /**
@@ -122,27 +188,29 @@ public:
                    const std::vector<std::string>& values);
 
   /**
-   * @brief Adds a column to the table from a DataSpecPtr.
+   * @brief Adds a column to the table from a column spec.
    *
    * This is the preferred overload for adding columns after table creation
    * (i.e. after initialize() has been called but before startRecording()).
-   * It is consistent with the DataSpec-based approach used by initialize() /
-   * configureDataObjects(): the spec bundles the column name, dataset
-   * configuration, and description, and the table creates and initializes the
-   * VectorData internally.  Because DataSpec::initialize() is virtual, this
-   * overload works for any VectorData subtype whose DataSpec is registered.
+   * It is consistent with the column specs used by initialize(): the spec
+   * holds the column name and the spec of the column object, and the table
+   * creates and initializes the column internally. It works for any
+   * VectorData subtype (see ColumnSpec). Before anything is written, the spec
+   * is validated, and a column defined by the schema of the table (e.g.,
+   * `duration` of an EventsTable) is checked against it (see
+   * validateColumnSpecs with `isSubset = true`).
    *
-   * @param dataSpec The DataSpec describing the column to add.
+   * @param columnSpec The spec of the column to add.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status addColumn(const DataSpecPtr& dataSpec);
+  Status addColumn(const ColumnSpecPtr& columnSpec);
 
   /**
    * @brief Adds an already-initialized column to the table without writing
    * data.
    *
-   * Kept for backward compatibility. Prefer addColumn(DataSpecPtr) for new
-   * code, which is consistent with the DataSpec-based API used by initialize().
+   * Kept for backward compatibility. Prefer addColumn(ColumnSpecPtr) for new
+   * code, which is consistent with the column specs used by initialize().
    *
    * @param vectorData A shared pointer to the already-initialized `VectorData`.
    * @return Status::Success if successful, otherwise Status::Failure.
@@ -423,7 +491,7 @@ protected:
    * @brief Look up an already-configured column by name.
    *
    * Configured columns are created and registered once during initialize()
-   * via the DataSpec mechanism. This accessor allows subclasses (and finalize()
+   * via the column specs. This accessor allows subclasses (and finalize()
    * logic) to write data into the existing VectorData objects rather than
    * creating new ones, which would register duplicate recording objects.
    *
@@ -454,20 +522,20 @@ protected:
   void clearColumns();
 
   /**
-   * @brief Configure multiple data objects.
+   * @brief Create and initialize the objects of multiple columns.
    *
-   * @param dataSpecs The specifications for the data objects to configure.
+   * @param columnSpecs The specs of the columns to create.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status configureDataObjects(const std::vector<DataSpecPtr>& dataSpecs);
+  Status configureDataObjects(const std::vector<ColumnSpecPtr>& columnSpecs);
 
   /**
-   * @brief Configure a single data object.
+   * @brief Create and initialize the object of a single column.
    *
-   * @param dataSpec The specification for the data object to configure.
+   * @param columnSpec The spec of the column to create.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
-  Status configureDataObject(const DataSpec& dataSpec);
+  Status configureDataObject(const ColumnSpecBase& columnSpec);
 
   /**
    * @brief Ensure that all configured columns are loaded from the file.
@@ -493,89 +561,77 @@ protected:
   Status loadConfiguredColumnsFromFile();
 
   /**
-   * @brief Validate the concrete specification, shape, and optionally data
-   * type of a required column.
+   * @brief Check the column spec of a column defined by the schema of the
+   * table.
    *
-   * @tparam RequiredDataSpec The concrete DataSpec type required by the
-   * column.
-   * @param requiredName Name of the required column.
-   * @param dataSpecs Data specifications to inspect.
-   * @param expectedDataType Required data type, if the column has a fixed
-   * schema data type.
-   * @return Status::Success when every spec for the required column has the
-   * required concrete type, is one-dimensional, and has the expected data
-   * type when specified; otherwise Status::Failure.
-   */
-  template<typename RequiredDataSpec>
-  Status checkRequiredColumnSpec(const std::string& requiredName,
-                                 const std::vector<DataSpecPtr>& dataSpecs,
-                                 const std::optional<IO::BaseDataType>&
-                                     expectedDataType = std::nullopt) const
-  {
-    std::vector<IO::BaseDataType> allowedDataTypes;
-    if (expectedDataType.has_value()) {
-      allowedDataTypes.push_back(expectedDataType.value());
-    }
-    return checkRequiredColumnSpec<RequiredDataSpec>(
-        requiredName, dataSpecs, allowedDataTypes);
-  }
-
-  /**
-   * @brief Check that a required column spec exists and has one of the
-   * allowed data types.
+   * Checks that the column spec is a ColumnSpec<DataT>, and that its dataset
+   * has one of the allowed data types and one of the allowed shapes. A
+   * required column must exist; an optional column is checked only if it
+   * exists.
    *
-   * Same as checkRequiredColumnSpec() with a single expected data type, but
-   * accepts any of the given data types (e.g., float32 or float64 for columns
-   * with dtype `float` in the schema).
-   *
-   * @param requiredName The name of the required column.
-   * @param dataSpecs The column specifications to check.
-   * @param allowedDataTypes The allowed data types. If empty, the data type is
+   * @tparam DataT The class of the column (e.g., VectorData), i.e., the column
+   * spec must be a ColumnSpec<DataT>.
+   * @param name The name of the column.
+   * @param columnSpecs The column specs to check.
+   * @param allowedDataTypes The allowed data types (e.g., float32 and float64
+   * for columns with dtype `float` in the schema). If empty, the data type is
    * not checked.
-   * @return Status::Success if the column exists, uses the required concrete
-   * type, is one-dimensional, and has one of the allowed data types;
-   * otherwise Status::Failure.
+   * @param allowedShapes The allowed shapes as defined by `shape` in the
+   * schema (e.g., Types::VECTOR_SHAPE for `shape: [null]`, i.e., a 1D column).
+   * See isShapeAllowed. If empty, the shape is not checked.
+   * @param required Whether the column must exist.
+   * @return Status::Success if the column follows the schema (or is optional
+   * and does not exist), otherwise Status::Failure.
    */
-  template<typename RequiredDataSpec>
-  Status checkRequiredColumnSpec(
-      const std::string& requiredName,
-      const std::vector<DataSpecPtr>& dataSpecs,
-      const std::vector<IO::BaseDataType>& allowedDataTypes) const
+  template<typename DataT>
+  Status checkColumnSpec(
+      const std::string& name,
+      const std::vector<ColumnSpecPtr>& columnSpecs,
+      const std::vector<IO::BaseDataType>& allowedDataTypes = {},
+      const std::vector<Types::SchemaShape>& allowedShapes = {},
+      bool required = true) const
   {
     bool found = false;
-    for (const auto& spec : dataSpecs) {
-      if (!spec || spec->name != requiredName) {
+    for (const auto& spec : columnSpecs) {
+      if (!spec || spec->name != name) {
         continue;
       }
 
       found = true;
-      if (!std::dynamic_pointer_cast<RequiredDataSpec>(spec)) {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName
-                  << "' does not use the required concrete DataSpec type."
+      if (!std::dynamic_pointer_cast<ColumnSpec<DataT>>(spec)) {
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' was created as a ColumnSpec of the wrong class. Use "
+                     "the class of the column spec from "
+                     "createDefaultColumnSpecs of the table."
                   << std::endl;
         return Status::Failure;
       }
-      if (spec->getShape().size() != 1) {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' must be one-dimensional." << std::endl;
+      const IO::ArrayDataSetConfig* dataConfig = spec->getDataConfig();
+      if (dataConfig == nullptr) {
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' has no dataset configuration." << std::endl;
+        return Status::Failure;
+      }
+      if (!AQNWB::isShapeAllowed(dataConfig->getShape(), allowedShapes)) {
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' has an invalid shape." << std::endl;
         return Status::Failure;
       }
       if (!allowedDataTypes.empty()
           && std::none_of(allowedDataTypes.begin(),
                           allowedDataTypes.end(),
-                          [&spec](const IO::BaseDataType& dataType)
-                          { return spec->getType() == dataType; }))
+                          [dataConfig](const IO::BaseDataType& dataType)
+                          { return dataConfig->getType() == dataType; }))
       {
-        std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                  << requiredName << "' has an invalid data type." << std::endl;
+        std::cerr << "DynamicTable::checkColumnSpec: column '" << name
+                  << "' has an invalid data type." << std::endl;
         return Status::Failure;
       }
     }
 
-    if (!found) {
-      std::cerr << "DynamicTable::checkRequiredColumnSpec: required column '"
-                << requiredName << "' not found." << std::endl;
+    if (!found && required) {
+      std::cerr << "DynamicTable::checkColumnSpec: required column '" << name
+                << "' not found." << std::endl;
       return Status::Failure;
     }
     return Status::Success;
@@ -586,7 +642,7 @@ protected:
    *
    * This function writes the provided buffer of data to the specified
    * configured column. The column must have been previously configured via
-   * the DataSpec mechanism during initialize().
+   * the column specs during initialize().
    *
    * @param configuredColumn The configured column to which to write data.
    * @param buffer The buffer of data to write.

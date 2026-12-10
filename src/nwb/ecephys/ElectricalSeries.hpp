@@ -23,6 +23,65 @@ public:
                     TimeSeries,
                     AQNWB::SPEC::CORE::namespaceName)
 
+  /**
+   * @brief Specification for initializing an ElectricalSeries.
+   *
+   * The unit is fixed to "volts" by the schema and set by default.
+   *
+   * Example:
+   * \snippet examples/test_RegisteredTypeSpec_example.cpp example_spec_es
+   */
+  struct Spec : public TimeSeries::Spec
+  {
+    /**
+     * @brief Constructor. Sets the unit to "volts" as required by the schema.
+     */
+    Spec() { unit = "volts"; }
+
+    /**
+     * @brief The channels (electrodes) recorded by this series. Must not be
+     * empty. The length must match the second dimension of the data.
+     */
+    DEFINE_SPEC_FIELD(
+        Spec, Types::ChannelVector, channelVector, withChannelVector, {})
+    /**
+     * @brief If true then store the per-channel conversion factors given by
+     * Channel::getConversion() in the optional channel_conversion dataset. If
+     * false then no channel_conversion dataset is created and the scaling must
+     * be fully described by conversion.
+     */
+    DEFINE_SPEC_FIELD(
+        Spec, bool, useChannelConversion, withUseChannelConversion, true)
+
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, unit, withUnit)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, comments, withComments)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, conversion, withConversion)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, resolution, withResolution)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, offset, withOffset)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, continuity, withContinuity)
+    INHERIT_SPEC_SETTER(Spec, TimeSeries::Spec, startingTime, withStartingTime)
+    INHERIT_SPEC_SETTER(Spec,
+                        TimeSeries::Spec,
+                        startingTimeRate,
+                        withStartingTimeRate)
+    INHERIT_SPEC_SETTER(Spec,
+                        TimeSeries::Spec,
+                        controlDescription,
+                        withControlDescription)
+
+    /**
+     * @brief Validate the spec.
+     *
+     * In addition to the checks of TimeSeries::Spec::validate(), checks that
+     * the channelVector is not empty and that the unit is "volts".
+     *
+     * @return Status::Success if the spec is valid, otherwise Status::Failure.
+     */
+    Status validate() const override;
+  };
+
 protected:
   /**
    * @brief Constructor.
@@ -63,6 +122,9 @@ public:
    *               share the same conversion factor).
    * @return The status of the initialization operation.
    */
+  [[deprecated(
+      "Use ElectricalSeries::initialize(const ElectricalSeries::Spec&) "
+      "instead")]]
   Status initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                     const Types::ChannelVector& channelVector,
                     const std::string& description,
@@ -72,10 +134,29 @@ public:
                     const bool useChannelConversion = true);
 
   /**
+   * @brief Initializes the ElectricalSeries from a spec.
+   *
+   * In addition to the TimeSeries datasets and attributes, creates the
+   * electrodes dataset (a DynamicTableRegion referencing the electrodes table)
+   * and, if spec.useChannelConversion is true, the channel_conversion dataset.
+   * The electrodes table must have been created before.
+   *
+   * @param spec The specification of the ElectricalSeries.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    * @brief Writes a channel to an ElectricalSeries dataset.
    *
    * Timestamp and controlInput values are only written if the channel index is
    * 0.
+   *
+   * The samples are written after the samples already written by this
+   * object, starting at the position of the data on the first write (see
+   * initializeSamplesRecorded). The position starts at 0, also after
+   * reopening a file; to continue after the data in the file, set it before
+   * the first write via `recordData()->setPosition(...)`.
    *
    * @param channelInd The channel index within the ElectricalSeries
    * @param numSamples The number of samples to write (length in time).
@@ -93,6 +174,12 @@ public:
   /**
    * @brief Writes a block of multichannel samples to an ElectricalSeries
    * dataset in a single operation.
+   *
+   * The samples are written after the samples already written by this
+   * object, starting at the position of the data on the first write (see
+   * initializeSamplesRecorded). The position starts at 0, also after
+   * reopening a file; to continue after the data in the file, set it before
+   * the first write via `recordData()->setPosition(...)`.
    *
    * This method accepts interleaved multichannel data laid out in row-major
    * (C) order: `[t0_ch0, t0_ch1, ..., t0_chK, t1_ch0, ..., tJ_chK]`,
@@ -136,6 +223,49 @@ public:
   bool channelsAtSameSampleOffset() const;
 
   /**
+   * @brief Set the number of samples recorded per channel to the position of
+   * the data (IO::BaseRecordingData::getPosition), if the counters are not
+   * set yet.
+   *
+   * Creates one counter per channel, with the number of channels taken from
+   * the second dimension of the shape of the data, and starts each counter at
+   * the position of the data. The writers call this method on the first
+   * write. The position is 0 unless it was set via
+   * IO::BaseRecordingData::setPosition, e.g., to continue after the data in
+   * the file after reopening a file. Set the position before the first write.
+   *
+   * @return Status::Success if the counters are set, otherwise
+   * Status::Failure.
+   */
+  Status initializeSamplesRecorded();
+
+  /**
+   * @brief Append samples of all channels to the series.
+   *
+   * Same as TimeSeries::appendSamples, and also sets the sample counters of
+   * writeChannel and writeAllChannels to the new position of the data, such
+   * that the writers can be mixed.
+   * Fails if the channels are at different sample offsets (see
+   * channelsAtSameSampleOffset).
+   *
+   * Prefer writeChannel or writeAllChannels to write an ElectricalSeries.
+   * This override exists so that generic code (e.g.,
+   * IO::appendTimeSeriesData) can also append to an ElectricalSeries.
+   *
+   * @param numSamples The number of samples to append.
+   * @param dataInput Pointer to the samples, of shape [numSamples,
+   * numChannels].
+   * @param timestampsInput Pointer to the timestamps (see
+   * TimeSeries::appendSamples).
+   * @param controlInput Pointer to the control values (optional).
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status appendSamples(const SizeType& numSamples,
+                       const void* dataInput,
+                       const void* timestampsInput = nullptr,
+                       const void* controlInput = nullptr) override;
+
+  /**
    * @brief Channel group that this time series is associated with.
    */
   Types::ChannelVector m_channelVector;
@@ -176,7 +306,8 @@ public:
 
 private:
   /**
-   * @brief The number of samples already written per channel.
+   * @brief The number of samples already written per channel. Empty until
+   * the first write (see initializeSamplesRecorded).
    */
   SizeArray m_samplesRecorded;
 };

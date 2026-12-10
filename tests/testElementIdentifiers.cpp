@@ -41,7 +41,7 @@ TEST_CASE("ElementIdentifiers", "[base]")
 
     // setup Data object
     auto columnData = NWB::ElementIdentifiers::create(dataPath, io);
-    columnData->initialize(config);
+    columnData->initialize(NWB::Data::Spec().withData(config));
 
     // Write data to file
     Status writeStatus = columnData->recordData()->writeDataBlock(
@@ -94,7 +94,7 @@ TEST_CASE("ElementIdentifiers", "[base]")
 
     // setup ElementIdentifiers object
     auto elementIdentifiers = NWB::ElementIdentifiers::create(dataPath, io);
-    elementIdentifiers->initialize(config);
+    elementIdentifiers->initialize(NWB::Data::Spec().withData(config));
 
     // Test recordData method
     auto dataRecorder = elementIdentifiers->recordData();
@@ -103,3 +103,31 @@ TEST_CASE("ElementIdentifiers", "[base]")
     io->close();
   }
 }
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("ElementIdentifiers deprecated positional initialize", "[base]")
+{
+  std::string path =
+      getTestFilePath("testElementIdentifiersDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto ids = NWB::ElementIdentifiers::create("/ids", io);
+  REQUIRE(
+      ids->initialize(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+      == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

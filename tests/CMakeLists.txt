@@ -35,6 +35,7 @@ add_executable(aqnwb_test
     testRecordingWorkflow.cpp
     testRecordingObjects.cpp
     testRegisteredType.cpp
+    testRegisteredTypeSpec.cpp
     testSubject.cpp
     testTimeSeries.cpp
     testTimestampVectorData.cpp
@@ -50,6 +51,7 @@ add_executable(aqnwb_test
     examples/test_ecephys_data_read.cpp
     examples/test_link_timeseries_example.cpp
     examples/test_RegisteredType_example.cpp
+    examples/test_RegisteredTypeSpec_example.cpp
     examples/test_remfile_read_example.cpp
     examples/test_ros3_read_example.cpp
     examples/test_templated_RegisteredType_example.cpp

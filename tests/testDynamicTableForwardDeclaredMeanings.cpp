@@ -20,7 +20,9 @@ TEST_CASE(
 
     auto table = NWB::DynamicTable::create(tablePath, io);
     REQUIRE(table != nullptr);
-    REQUIRE(table->initialize("Table with meanings") == Status::Success);
+    REQUIRE(table->initialize(NWB::DynamicTable::Spec().withDescription(
+                "Table with meanings"))
+            == Status::Success);
 
     const std::vector<std::string> values = {"value1", "value2", "value3"};
     const SizeArray dataShape = {values.size()};
@@ -29,7 +31,10 @@ TEST_CASE(
     auto vectorData =
         NWB::VectorData::create(mergePaths(tablePath, "col1"), io);
     REQUIRE(vectorData != nullptr);
-    REQUIRE(vectorData->initialize(strConfig, "Column 1") == Status::Success);
+    REQUIRE(vectorData->initialize(
+                NWB::VectorData::Spec().withData(strConfig).withDescription(
+                    "Column 1"))
+            == Status::Success);
     REQUIRE(table->addColumn(vectorData, values) == Status::Success);
 
     auto meaningsTable = table->createMeaningsTable("col1");

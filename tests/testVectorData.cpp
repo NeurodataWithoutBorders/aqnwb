@@ -45,7 +45,8 @@ TEST_CASE("VectorData", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
@@ -105,7 +106,8 @@ TEST_CASE("VectorData", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
@@ -140,7 +142,8 @@ TEST_CASE("VectorData", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Test recordData method
     auto dataRecorder = columnVectorData->recordData();
@@ -183,7 +186,8 @@ TEST_CASE("VectorDataTyped", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
@@ -273,7 +277,8 @@ TEST_CASE("VectorDataTyped", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
@@ -369,7 +374,8 @@ TEST_CASE("VectorDataTyped", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, io);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // Write data to file
     Status writeStatus = columnVectorData->recordData()->writeDataBlock(
@@ -455,7 +461,8 @@ TEST_CASE("VectorDataTyped", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, recordIo);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // setup VectorDataTyped<int> object
     auto vectorDataTyped =
@@ -488,7 +495,8 @@ TEST_CASE("VectorDataTyped", "[base]")
 
     // setup VectorData object
     auto columnVectorData = NWB::VectorData::create(dataPath, recordIo);
-    columnVectorData->initialize(config, description);
+    columnVectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(description));
 
     // setup VectorDataTyped<int> object
     auto vectorDataTyped =
@@ -510,7 +518,9 @@ TEST_CASE("VectorDataTyped", "[base]")
     std::string dataPath = "/vdata_append_vector";
     IO::ArrayDataSetConfig config(BaseDataType::I32, {0}, {10});
     auto vectorData = NWB::VectorData::create(dataPath, io);
-    vectorData->initialize(config, "Test append vector");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(
+            "Test append vector"));
 
     std::vector<int> vec1 = {1, 2, 3};
     std::vector<int> vec2 = {4, 5};
@@ -550,7 +560,9 @@ TEST_CASE("VectorDataTyped", "[base]")
     std::string dataPath = "/vdata_append_buffer";
     IO::ArrayDataSetConfig config(BaseDataType::I32, {0}, {10});
     auto vectorData = NWB::VectorData::create(dataPath, io);
-    vectorData->initialize(config, "Test append buffer");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(
+            "Test append buffer"));
 
     std::vector<int> vec1 = {1, 2, 3};
     std::vector<int> vec2 = {4, 5};
@@ -588,9 +600,10 @@ TEST_CASE("VectorDataTyped", "[base]")
     io->open();
 
     auto vectorData = NWB::VectorData::create("/type_mismatch", io);
-    REQUIRE(vectorData->initialize(
-                IO::ArrayDataSetConfig(BaseDataType::F64, {0}, {10}),
-                "Type mismatch test")
+    REQUIRE(vectorData->initialize(NWB::VectorData::Spec()
+                                       .withData(IO::ArrayDataSetConfig(
+                                           BaseDataType::F64, {0}, {10}))
+                                       .withDescription("Type mismatch test"))
             == Status::Success);
 
     size_t elementsAppended = 42;
@@ -636,7 +649,9 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     // Create first VectorData with actual data
     auto vd1 = NWB::VectorData::create(dataPath1, io);
     IO::ArrayDataSetConfig config1(dataType, dataShape, chunking);
-    Status status_vd1 = vd1->initialize(config1, "Original VectorData");
+    Status status_vd1 = vd1->initialize(
+        NWB::VectorData::Spec().withData(config1).withDescription(
+            "Original VectorData"));
     REQUIRE(status_vd1 == Status::Success);
 
     // Write data to first VectorData
@@ -653,7 +668,10 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     REQUIRE(linkConfig.isLink() == true);
     REQUIRE(linkConfig.getTargetPath() == linkTarget);
 
-    Status status_vd2 = vd2->initialize(linkConfig, "Linked VectorData");
+    Status status_vd2 =
+        vd2->initialize(NWB::VectorData::Spec()
+                            .withData(linkConfig)
+                            .withDescription("Linked VectorData"));
     REQUIRE(status_vd2 == Status::Success);
 
     io->flush();
@@ -689,7 +707,7 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     // Create first Data object with actual data
     auto data1 = NWB::Data::create(dataPath1, io);
     IO::ArrayDataSetConfig config1(dataType, dataShape, chunking);
-    Status status1 = data1->initialize(config1);
+    Status status1 = data1->initialize(NWB::Data::Spec().withData(config1));
     REQUIRE(status1 == Status::Success);
 
     // Write data to first Data object
@@ -706,7 +724,7 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     REQUIRE(linkConfig.isLink() == true);
     REQUIRE(linkConfig.getTargetPath() == linkTarget);
 
-    Status status2 = data2->initialize(linkConfig);
+    Status status2 = data2->initialize(NWB::Data::Spec().withData(linkConfig));
     REQUIRE(status2 == Status::Success);
 
     io->flush();
@@ -731,7 +749,7 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     // Linking to this bare dataset should fail validation
     auto data2 = NWB::Data::create("/linked_data2", io);
     IO::LinkArrayDataSetConfig linkConfig(targetPath);
-    Status status = data2->initialize(linkConfig);
+    Status status = data2->initialize(NWB::Data::Spec().withData(linkConfig));
     REQUIRE(status == Status::Failure);
 
     io->close();
@@ -755,9 +773,82 @@ TEST_CASE("LinkArrayDataSetConfig for VectorData", "[base][link]")
     // Linking to this bare dataset should fail validation
     auto vd2 = NWB::VectorData::create("/linked_vectordata2", io);
     IO::LinkArrayDataSetConfig linkConfig(targetPath);
-    Status status = vd2->initialize(linkConfig, "Linked");
+    Status status = vd2->initialize(
+        NWB::VectorData::Spec().withData(linkConfig).withDescription("Linked"));
     REQUIRE(status == Status::Failure);
 
     io->close();
   }
 }
+
+TEST_CASE("VectorData::Spec", "[base]")
+{
+  std::string path = getTestFilePath("testVectorDataSpec.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+
+  SECTION("validation")
+  {
+    REQUIRE(NWB::VectorData::Spec()
+                .withData(floatConfig)
+                .withDescription("x")
+                .validate()
+            == Status::Success);
+    // The description is required, except for a link
+    REQUIRE(NWB::VectorData::Spec().withData(floatConfig).validate()
+            == Status::Failure);
+    REQUIRE(NWB::VectorData::Spec()
+                .withData(IO::LinkArrayDataSetConfig("/some_data"))
+                .validate()
+            == Status::Success);
+  }
+
+  SECTION("invalid specs write nothing")
+  {
+    auto data = NWB::VectorData::create("/no_data", io);
+    REQUIRE(data->initialize(NWB::VectorData::Spec().withDescription("x"))
+            == Status::Failure);
+    REQUIRE_FALSE(io->objectExists("/no_data"));
+
+    // A link target without the attributes required by the type
+    auto plainData = NWB::Data::create("/plain_data", io);
+    REQUIRE(plainData->initialize(NWB::Data::Spec().withData(floatConfig))
+            == Status::Success);
+    auto linkedVector = NWB::VectorData::create("/linked_vector", io);
+    REQUIRE(linkedVector->initialize(
+                NWB::VectorData::Spec()
+                    .withData(IO::LinkArrayDataSetConfig("/plain_data"))
+                    .withDescription("x"))
+            == Status::Failure);  // no description
+    REQUIRE_FALSE(io->objectExists("/linked_vector"));
+  }
+  io->close();
+}
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("VectorData deprecated positional initialize", "[base]")
+{
+  std::string path = getTestFilePath("testVectorDataDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  IO::ArrayDataSetConfig floatConfig(IO::BaseDataType::F32, {0}, {10});
+  auto data = NWB::VectorData::create("/vd", io);
+  REQUIRE(data->initialize(floatConfig, "values") == Status::Success);
+  REQUIRE(data->readDescription()->values().data[0] == "values");
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

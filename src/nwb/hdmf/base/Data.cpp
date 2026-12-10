@@ -15,12 +15,43 @@ Data::Data(const std::string& path, std::shared_ptr<AQNWB::IO::BaseIO> io)
 {
 }
 
+Status Data::Spec::validate() const
+{
+  Status status = RegisteredTypeSpec::validate();
+  if (data == nullptr) {
+    std::cerr << "Data::Spec::validate: data must be set." << std::endl;
+    status = Status::Failure;
+  }
+  return status;
+}
+
 Status Data::initialize(const IO::BaseArrayDataSetConfig& dataConfig)
 {
+  // Use the configuration without copying it
+  Spec spec;
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  return initialize(spec);
+}
+
+Status Data::initialize(const Spec& spec)
+{
+  if (spec.validate() != Status::Success) {
+    std::cerr << "Data::initialize: Invalid spec for " << getTypeName() << " "
+              << m_path << std::endl;
+    return Status::Failure;
+  }
+  const IO::BaseArrayDataSetConfig& dataConfig = *spec.data;
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
     std::cerr << "IO object has been deleted. Can't initialize Data: " << m_path
               << std::endl;
+    return Status::Failure;
+  }
+
+  // Check the target of linked data before anything is written
+  if (checkLinkedDataTarget(spec, {"namespace", "object_id", "neurodata_type"})
+      != Status::Success)
+  {
     return Status::Failure;
   }
 
@@ -34,20 +65,31 @@ Status Data::initialize(const IO::BaseArrayDataSetConfig& dataConfig)
     return Status::Failure;
   }
 
+  // For links, don't set attributes since we don't own the dataset
   if (dataConfig.isLink()) {
-    // For links, don't set attributes since we don't own the dataset.
-    // Validate that the link target has the common NWB attributes.
-    const auto* linkConfig =
-        dynamic_cast<const IO::LinkArrayDataSetConfig*>(&dataConfig);
-    if (linkConfig) {
-      return linkConfig->validateTarget(
-          *ioPtr, {}, {}, {"namespace", "object_id", "neurodata_type"});
-    }
-  } else {
-    // setup common attributes
-    Status commonAttrsStatus = ioPtr->createCommonNWBAttributes(
-        m_path, this->getNamespace(), this->getTypeName());
-    return commonAttrsStatus;
+    return Status::Success;
+  }
+  return ioPtr->createCommonNWBAttributes(
+      m_path, this->getNamespace(), this->getTypeName());
+}
+
+Status Data::checkLinkedDataTarget(
+    const Spec& spec, const std::vector<std::string>& requiredAttributes) const
+{
+  const auto* linkConfig =
+      dynamic_cast<const IO::LinkArrayDataSetConfig*>(spec.data.get());
+  if (linkConfig == nullptr) {
+    return Status::Success;
+  }
+  auto ioPtr = getIO();
+  if (ioPtr == nullptr
+      || linkConfig->validateTarget(*ioPtr, {}, {}, requiredAttributes)
+          != Status::Success)
+  {
+    std::cerr << getTypeName() << "::initialize: The link target "
+              << linkConfig->getTargetPath() << " of " << m_path
+              << " does not exist or lacks required attributes." << std::endl;
+    return Status::Failure;
   }
   return Status::Success;
 }
