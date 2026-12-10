@@ -373,13 +373,23 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     io = createIO("HDF5", path);
     io->open();
 
-    // Verify electrodes dataset exists and contains correct data
+    // Verify electrodes dataset exists and contains correct data. The
+    // electrodes dataset stores the row of each channel in the electrodes
+    // table, and the id of that row is the global id of the channel.
     auto readElectricalSeries =
         NWB::RegisteredType::create<NWB::ElectricalSeries>(dataPath, io);
     auto readElectrodesWrapper = readElectricalSeries->readElectrodes();
     auto readElectrodesValues = readElectrodesWrapper->values();
+    auto readIds = NWB::ElectrodesTable::create(io)
+                       ->readIdColumn()
+                       ->readData()
+                       ->values()
+                       .data;
+    REQUIRE(readElectrodesValues.data.size() == mockArraysElectrodes[0].size());
     for (size_t i = 0; i < mockArraysElectrodes[0].size(); ++i) {
-      REQUIRE(static_cast<SizeType>(readElectrodesValues.data[i])
+      auto row = static_cast<size_t>(readElectrodesValues.data[i]);
+      REQUIRE(row < readIds.size());
+      REQUIRE(static_cast<SizeType>(readIds[row])
               == mockArraysElectrodes[0][i].getGlobalId());
     }
 
