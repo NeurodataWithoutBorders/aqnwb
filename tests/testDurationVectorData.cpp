@@ -39,7 +39,10 @@ TEST_CASE("DurationVectorData", "[event]")
       REQUIRE(durationVectorData != nullptr);
 
       Status initStatus =
-          durationVectorData->initialize(config, description, resolution);
+          durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                             .withData(config)
+                                             .withDescription(description)
+                                             .withResolution(resolution));
       REQUIRE(initStatus == Status::Success);
 
       auto dataRecorder = durationVectorData->recordData();
@@ -106,7 +109,10 @@ TEST_CASE("DurationVectorData", "[event]")
     REQUIRE(durationVectorData != nullptr);
 
     Status initStatus =
-        durationVectorData->initialize(config, "Owned types test", 0.001f);
+        durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                           .withData(config)
+                                           .withDescription("Owned types test")
+                                           .withResolution(0.001f));
     REQUIRE(initStatus == Status::Success);
 
     auto ownedTypes = durationVectorData->findOwnedTypes();
@@ -134,7 +140,10 @@ TEST_CASE("DurationVectorData", "[event]")
       REQUIRE(durationVectorData != nullptr);
 
       Status initStatus =
-          durationVectorData->initialize(config, description, std::nullopt);
+          durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                             .withData(config)
+                                             .withDescription(description)
+                                             .withResolution(std::nullopt));
       REQUIRE(initStatus == Status::Success);
       io->close();
     }
@@ -173,7 +182,39 @@ TEST_CASE("DurationVectorData", "[event]")
     io.reset();
 
     Status initStatus =
-        durationVectorData->initialize(config, "Missing IO", 0.01f);
+        durationVectorData->initialize(NWB::DurationVectorData::Spec()
+                                           .withData(config)
+                                           .withDescription("Missing IO")
+                                           .withResolution(0.01f));
     REQUIRE(initStatus == Status::Failure);
   }
 }
+
+// Disable deprecation warnings to test the deprecated methods
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#  pragma warning(push)
+#  pragma warning(disable : 4996)
+#endif
+
+TEST_CASE("DurationVectorData deprecated positional initialize", "[event]")
+{
+  std::string path =
+      getTestFilePath("testDurationVectorDataDeprecatedInitialize.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto durations = NWB::DurationVectorData::create("/durations", io);
+  REQUIRE(
+      durations->initialize(
+          IO::ArrayDataSetConfig(IO::BaseDataType::F32, {0}, {10}), "durations")
+      == Status::Success);
+  io->close();
+}
+
+#if defined(__clang__) || defined(__GNUC__)
+#  pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#  pragma warning(pop)
+#endif

@@ -8,6 +8,7 @@
 #include "io/hdf5/HDF5IO.hpp"
 #include "nwb/NWBFile.hpp"
 #include "nwb/event/EventsTable.hpp"
+#include "nwb/event/TimestampVectorData.hpp"
 #include "nwb/hdmf/table/DynamicTable.hpp"
 #include "nwb/hdmf/table/MeaningsTable.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
@@ -57,7 +58,7 @@ TEST_CASE("eventsWorkflowExamples")
     // (resolution 1/30000 s) and an optional annotation column; no duration
     // column is needed for this event type.
     float timestampResolution = 1.0f / 30000.0f;
-    auto columnSpecs = NWB::EventsTable::createDefaultDataSpecs(
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
         timestampResolution,
         false,  // omit duration column
         std::nullopt,  // duration resolution is ignored since no duration
@@ -74,8 +75,11 @@ TEST_CASE("eventsWorkflowExamples")
         BaseDataType::F32,  // data type
         SizeArray {0},  // initial size (0 = extensible)
         SizeArray {100});  // chunk size
-    columnSpecs.push_back(NWB::VectorData::createDataSpec(
-        "confidence", confidenceConfig, "Detection confidence score [0, 1]."));
+    columnSpecs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
+        "confidence",
+        NWB::VectorData::Spec()
+            .withData(confidenceConfig)
+            .withDescription("Detection confidence score [0, 1].")));
 
     auto eventsTable = nwbfile->createEventsTable(
         "licks",  // name of the table
@@ -162,12 +166,12 @@ TEST_CASE("eventsWorkflowExamples")
     // a timestamp column and a duration column (resolution 1/30000 s).
     float timestampResolution = 1.0f / 30000.0f;
     float durationResolution = 1.0f / 30000.0f;
-    auto columnSpecs =
-        NWB::EventsTable::createDefaultDataSpecs(timestampResolution,
-                                                 true,
-                                                 durationResolution,
-                                                 false,  // no annotation column
-                                                 100);  // row chunk size
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
+        timestampResolution,
+        true,
+        durationResolution,
+        false,  // no annotation column
+        100);  // row chunk size
 
     auto eventsTable =
         nwbfile->createEventsTable("stimulus_onsets",
@@ -179,16 +183,18 @@ TEST_CASE("eventsWorkflowExamples")
 
     // [example_events_colbased_addcolumn_snippet]
     // Custom columns can also be added after table creation but before
-    // startRecording() using addColumn(DataSpecPtr).  This is the recommended
-    // approach and is consistent with the DataSpec-based approach used by
+    // startRecording() using addColumn(ColumnSpecPtr).  This is the recommended
+    // approach and is consistent with the column specs used by
     // initialize(). The alternative approach would be to create VectorData
     // columns directly and then adding them via addColumn().
-    auto conditionSpec = NWB::VectorData::createDataSpec(
+    auto conditionSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "condition",
-        IO::ArrayDataSetConfig(BaseDataType::V_STR,  // variable-length string
-                               SizeArray {0},  // initial size (0 = extensible)
-                               SizeArray {100}),  // chunk size
-        "Stimulus condition label.");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                BaseDataType::V_STR,  // variable-length string
+                SizeArray {0},  // initial size (0 = extensible)
+                SizeArray {100}))  // chunk size
+            .withDescription("Stimulus condition label."));
     Status addColStatus = eventsTable->addColumn(conditionSpec);
     REQUIRE(addColStatus == Status::Success);
     // [example_events_colbased_addcolumn_snippet]
@@ -285,7 +291,7 @@ TEST_CASE("eventsWorkflowExamples")
     // column storing integer codes.  We will attach a MeaningsTable to that
     // column so that readers can look up what each integer code means.
     float timestampResolution = 1.0f / 30000.0f;
-    auto columnSpecs = NWB::EventsTable::createDefaultDataSpecs(
+    auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs(
         timestampResolution,
         false,
         std::nullopt,  // omit duration column
@@ -297,10 +303,12 @@ TEST_CASE("eventsWorkflowExamples")
         BaseDataType::I32,  // integer event-type codes
         SizeArray {0},  // initial size (0 = extensible / chunked)
         SizeArray {100});  // chunk size
-    columnSpecs.push_back(NWB::VectorData::createDataSpec(
+    columnSpecs.push_back(NWB::ColumnSpec<NWB::VectorData>::create(
         "event_type",
-        eventTypeConfig,
-        "Integer code identifying the type of behavioral event."));
+        NWB::VectorData::Spec()
+            .withData(eventTypeConfig)
+            .withDescription(
+                "Integer code identifying the type of behavioral event.")));
 
     auto eventsTable =
         nwbfile->createEventsTable("behavioral_events",
@@ -356,4 +364,61 @@ TEST_CASE("eventsWorkflowExamples")
     io->close();
     // [example_events_meanings_stop_snippet]
   }
+}
+
+TEST_CASE("eventsCustomizeDefaultColumnExample")
+{
+  std::string path = getTestFilePath("EventsCustomizeDefaultColumn.nwb");
+  std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  std::string currentTime = getCurrentTime();
+  REQUIRE(nwbfile->initialize(generateUuid(),
+                              "a recording session",
+                              "data collection info",
+                              currentTime,
+                              currentTime,
+                              NWB::Subject::Spec()
+                                  .withSubjectId("mouse001")
+                                  .withSpecies("Mus musculus")
+                                  .withSex("M")
+                                  .withAge("P90D"))
+          == Status::Success);
+
+  // [example_events_customize_default_column_snippet]
+  auto columnSpecs = NWB::EventsTable::createDefaultColumnSpecs();
+  // A column spec can't be changed once it is created. To change a default
+  // column (here, to store the timestamps as float64), replace its entry with
+  // a new column spec built from a copy of its spec.
+  for (auto& column : columnSpecs) {
+    if (column->name == "timestamp") {
+      // The default timestamp column is a TimestampVectorData
+      auto timestampSpec =
+          std::static_pointer_cast<NWB::ColumnSpec<NWB::TimestampVectorData>>(
+              column)
+              ->getSpec();
+      column = NWB::ColumnSpec<NWB::TimestampVectorData>::create(
+          column->name,
+          timestampSpec.withData(IO::ArrayDataSetConfig(
+              BaseDataType::F64, SizeArray {0}, SizeArray {100})));
+    }
+  }
+  auto eventsTable = nwbfile->createEventsTable(
+      "lick_events", "Lick events.", "Lick sensor", columnSpecs);
+  // [example_events_customize_default_column_snippet]
+  REQUIRE(eventsTable != nullptr);
+  // The new column spec keeps the other fields of the default spec
+  auto timestampColumn =
+      std::static_pointer_cast<NWB::ColumnSpec<NWB::TimestampVectorData>>(
+          columnSpecs[1]);
+  REQUIRE(timestampColumn->name == "timestamp");
+  REQUIRE(timestampColumn->getDataConfig()->getType() == BaseDataType::F64);
+  REQUIRE_FALSE(timestampColumn->getSpec().description.empty());
+  REQUIRE(eventsTable->readTimestampColumn() != nullptr);
+
+  // Write a float64 timestamp
+  REQUIRE(io->startRecording() == Status::Success);
+  REQUIRE(eventsTable->addRow({{"timestamp", 0.5}}) == Status::Success);
+  io->stopRecording();
+  io->close();
 }

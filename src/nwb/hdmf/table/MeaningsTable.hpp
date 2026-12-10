@@ -38,32 +38,91 @@ class MeaningsTable : public AQNWB::NWB::DynamicTable
 {
 public:
   /**
+   * @brief Specification for initializing a MeaningsTable.
+   */
+  struct Spec : public DynamicTable::Spec
+  {
+    /// @brief Constructor. Sets the default description.
+    Spec()
+    {
+      description =
+          "A table to store information about the meanings of values in a "
+          "referenced VectorData object.";
+    }
+
+    /**
+     * @brief Path of the VectorData column whose values this table describes.
+     * Required; written as the `target` reference attribute.
+     */
+    DEFINE_SPEC_FIELD(Spec, std::string, targetPath, withTargetPath, "")
+
+    /**
+     * @brief Data type of the `value` column. Required if `columns` is empty,
+     * to create the default columns (createDefaultColumnSpecs). If `columns`
+     * is set, it is optional and, if set, must match the data type of the
+     * `value` column.
+     */
+    DEFINE_SPEC_FIELD(Spec,
+                      std::optional<AQNWB::IO::BaseDataType>,
+                      valueType,
+                      withValueType,
+                      std::nullopt)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, description, withDescription)
+    INHERIT_SPEC_SETTER(Spec, DynamicTable::Spec, columns, withColumns)
+
+    /**
+     * @brief Validate the spec.
+     *
+     * Checks that `targetPath` is set, that either `columns` or `valueType`
+     * is set, and that a `valueType` set together with `columns` matches the
+     * data type of the `value` column.
+     *
+     * @return Status::Success if the spec is valid, otherwise
+     * Status::Failure.
+     */
+    Status validate() const override;
+  };
+
+  /**
    * @brief Virtual destructor.
    */
   virtual ~MeaningsTable() override {}
 
   /**
    * @brief Validates the provided data specifications for the MeaningsTable.
-   * @param dataSpecs The data specifications to validate.
+   * @param columnSpecs The column specs to validate.
+   * @param isSubset Whether the column specs are only a subset of the columns
+   * of the table (see DynamicTable::validateColumnSpecs).
    * @return Status::Success if the specifications are valid, otherwise
    * Status::Failure.
    */
-  Status validateDataSpecs(
-      const std::vector<DataSpecPtr>& dataSpecs) const override;
+  Status validateColumnSpecs(const std::vector<ColumnSpecPtr>& columnSpecs,
+                             bool isSubset = false) const override;
 
   /**
-   * @brief Creates the default data specs for the MeaningsTable.
+   * @brief Creates the default column specs for the MeaningsTable.
    * @param valueDataType The data type of the 'value' column in the
    * MeaningsTable.
    * @param rowChunkSize The chunk size for the rows of the table.
-   * @return A vector of DataSpecPtr containing the default specs.
+   * @return A vector of ColumnSpecPtr containing the default specs.
    */
-  static std::vector<DataSpecPtr> createDefaultDataSpecs(
+  static std::vector<ColumnSpecPtr> createDefaultColumnSpecs(
+      const AQNWB::IO::BaseDataType& valueDataType,
+      const SizeType rowChunkSize = 100);
+
+  /**
+   * @brief Creates the default column specs.
+   * @deprecated Use createDefaultColumnSpecs instead.
+   * @return A vector of ColumnSpecPtr containing the default specs.
+   */
+  [[deprecated("use createDefaultColumnSpecs")]]
+  static std::vector<ColumnSpecPtr> createDefaultDataSpecs(
       const AQNWB::IO::BaseDataType& valueDataType,
       const SizeType rowChunkSize = 100);
 
   /**
    * @brief Initialize the object
+   * @deprecated Use initialize(const Spec&) instead.
    * @param targetVectorData The VectorData object that this MeaningsTable is
    * associated with.
    * @param valueDataType The data type of the 'value' column in the
@@ -72,12 +131,22 @@ public:
    * @param columnSpecs The column specifications to use for initialization.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("Use MeaningsTable::initialize(const MeaningsTable::Spec&)")]]
   Status initialize(const VectorData& targetVectorData,
                     const AQNWB::IO::BaseDataType& valueDataType,
                     const std::string& description =
                         "A table to store information about the meanings of "
                         "values in a referenced VectorData object.",
-                    const std::vector<DataSpecPtr>& columnSpecs = {});
+                    const std::vector<ColumnSpecPtr>& columnSpecs = {});
+
+  /**
+   * @brief Initialize the object from a spec.
+   * @param spec The specification of the table. If `spec.columns` is empty,
+   * the default columns (createDefaultColumnSpecs) are created from
+   * `spec.valueType`.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
 
   DEFINE_REGISTERED_FIELD(
       readValueColumn,

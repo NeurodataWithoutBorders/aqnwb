@@ -20,73 +20,113 @@ EventsTable::EventsTable(const std::string& path,
 {
 }
 
-Status EventsTable::validateDataSpecs(
-    const std::vector<DataSpecPtr>& dataSpecs) const
+Status EventsTable::validateColumnSpecs(
+    const std::vector<ColumnSpecPtr>& columnSpecs, bool isSubset) const
 {
-  Status status = DynamicTable::validateDataSpecs(dataSpecs);
+  Status status = DynamicTable::validateColumnSpecs(columnSpecs, isSubset);
   if (status != Status::Success) {
     return status;
   }
 
   // dtype `float` in the schema: allow float32 and float64
-  return checkRequiredColumnSpec<TimestampVectorData::DataSpec>(
-      "timestamp",
-      dataSpecs,
-      std::vector<IO::BaseDataType> {IO::BaseDataType::F32,
-                                     IO::BaseDataType::F64});
+  const std::vector<IO::BaseDataType> floatDataTypes = {IO::BaseDataType::F32,
+                                                        IO::BaseDataType::F64};
+  // The optional columns are checked only if they exist
+  return checkColumnSpec<TimestampVectorData>("timestamp",
+                                              columnSpecs,
+                                              floatDataTypes,
+                                              Types::VECTOR_SHAPE,
+                                              !isSubset)
+      && checkColumnSpec<DurationVectorData>("duration",
+                                             columnSpecs,
+                                             floatDataTypes,
+                                             Types::VECTOR_SHAPE,
+                                             false)
+      && checkColumnSpec<VectorData>("annotation",
+                                     columnSpecs,
+                                     {IO::BaseDataType::V_STR},
+                                     Types::VECTOR_SHAPE,
+                                     false);
 }
 
-std::vector<DynamicTable::DataSpecPtr> EventsTable::createDefaultDataSpecs(
+std::vector<DynamicTable::ColumnSpecPtr> EventsTable::createDefaultColumnSpecs(
     std::optional<float> timestampResolution,
     bool createDurationColumn,
     std::optional<float> durationResolution,
     const bool createAnnotationColumn,
     const SizeType rowChunkSize)
 {
-  std::vector<DataSpecPtr> specs =
-      DynamicTable::createDefaultDataSpecs(rowChunkSize);
+  std::vector<ColumnSpecPtr> specs =
+      DynamicTable::createDefaultColumnSpecs(rowChunkSize);
 
   IO::ArrayDataSetConfig timestampConfig(
       IO::BaseDataType::F32, SizeArray {0}, SizeArray {rowChunkSize});
-  specs.push_back(std::make_shared<TimestampVectorData::DataSpec>(
+  specs.push_back(ColumnSpec<TimestampVectorData>::create(
       "timestamp",
-      timestampConfig,
-      "Column containing the time that each event occurred "
-      "- in seconds - from the session start time.",
-      timestampResolution));
+      TimestampVectorData::Spec()
+          .withData(timestampConfig)
+          .withDescription(
+              "Column containing the time that each event occurred "
+              "- in seconds - from the session start time.")
+          .withResolution(timestampResolution)));
 
   if (createDurationColumn) {
     IO::ArrayDataSetConfig durationConfig(
         IO::BaseDataType::F32, SizeArray {0}, SizeArray {rowChunkSize});
-    specs.push_back(std::make_shared<DurationVectorData::DataSpec>(
+    specs.push_back(ColumnSpec<DurationVectorData>::create(
         "duration",
-        durationConfig,
-        "Optional column containing the duration of each event - in seconds. A "
-        "value of NaN can be used for events without a duration or with a "
-        "duration that is not yet specified.",
-        durationResolution));
+        DurationVectorData::Spec()
+            .withData(durationConfig)
+            .withDescription("Optional column containing the duration of each "
+                             "event - in seconds. A "
+                             "value of NaN can be used for events without a "
+                             "duration or with a "
+                             "duration that is not yet specified.")
+            .withResolution(durationResolution)));
   }
 
   if (createAnnotationColumn) {
     IO::ArrayDataSetConfig annotationConfig(
         IO::BaseDataType::V_STR, SizeArray {0}, SizeArray {rowChunkSize});
-    specs.push_back(std::make_shared<VectorData::DataSpec>(
+    specs.push_back(ColumnSpec<VectorData>::create(
         "annotation",
-        annotationConfig,
-        "Column containing user annotations about events."));
+        VectorData::Spec()
+            .withData(annotationConfig)
+            .withDescription(
+                "Column containing user annotations about events.")));
   }
 
   return specs;
+}
+
+std::vector<DynamicTable::ColumnSpecPtr> EventsTable::createDefaultDataSpecs(
+    std::optional<float> timestampResolution,
+    bool createDurationColumn,
+    std::optional<float> durationResolution,
+    const bool createAnnotationColumn,
+    const SizeType rowChunkSize)
+{
+  return createDefaultColumnSpecs(timestampResolution,
+                                  createDurationColumn,
+                                  durationResolution,
+                                  createAnnotationColumn,
+                                  rowChunkSize);
 }
 
 // Initialize the object
 Status EventsTable::initialize(
     const std::string& description,
     const std::optional<std::string>& sourceDescription,
-    const std::vector<DataSpecPtr>& columnSpecs)
+    const std::vector<ColumnSpecPtr>& columnSpecs)
 {
-  Status initStatus = Status::Success;
+  return initialize(Spec()
+                        .withDescription(description)
+                        .withSourceDescription(sourceDescription)
+                        .withColumns(columnSpecs));
+}
 
+Status EventsTable::initialize(const Spec& spec)
+{
   // Retrieve the IO object
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
@@ -95,9 +135,20 @@ Status EventsTable::initialize(
     return Status::Failure;
   }
 
-  std::vector<DataSpecPtr> specsToUse = columnSpecs;
-  if (specsToUse.empty()) {
-    specsToUse = createDefaultDataSpecs();
+  Spec tableSpec = spec;
+  if (tableSpec.columns.empty()) {
+    tableSpec.columns = createDefaultColumnSpecs();
+  }
+
+  // Check the spec and the column specs before anything is written.
+  // DynamicTable::initialize checks them again, but only after the events
+  // group has been created below.
+  if (tableSpec.validate() != Status::Success
+      || validateColumnSpecs(tableSpec.columns) != Status::Success)
+  {
+    std::cerr << "EventsTable::initialize: Invalid spec for " << m_path
+              << std::endl;
+    return Status::Failure;
   }
 
   // Ensure the events group exists if this table is being created in the events
@@ -111,18 +162,17 @@ Status EventsTable::initialize(
     }
   }
 
-  // Call parent initialize method.
-  Status parentInitStatus = DynamicTable::initialize(description, specsToUse);
-
-  // Initialize attributes, datasets, and groups
-  // Create the source_description attribute if provided
-  Status sourceDescStatus = Status::Success;
-  if (sourceDescription.has_value() && !sourceDescription.value().empty()) {
-    sourceDescStatus = ioPtr->createAttribute(
-        sourceDescription.value(), m_path, "source_description");
+  // Create the table and its columns
+  if (DynamicTable::initialize(tableSpec) != Status::Success) {
+    return Status::Failure;
   }
 
-  // Combine all statuses and return the final status
-  initStatus = initStatus && parentInitStatus && sourceDescStatus;
-  return initStatus;
+  // Create the source_description attribute if provided
+  if (tableSpec.sourceDescription.has_value()
+      && !tableSpec.sourceDescription.value().empty())
+  {
+    return ioPtr->createAttribute(
+        tableSpec.sourceDescription.value(), m_path, "source_description");
+  }
+  return Status::Success;
 }

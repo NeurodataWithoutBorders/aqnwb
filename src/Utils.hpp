@@ -260,6 +260,45 @@ static inline bool isPathOrDescendant(const std::string& path,
 }
 
 /**
+ * @brief Check whether the shape of a dataset matches one of the allowed
+ * shapes defined by `shape` in the schema.
+ *
+ * A shape matches an allowed shape if it has the same number of dimensions
+ * and the fixed sizes of the allowed shape (std::nullopt allows any size).
+ * For example, `{0, 2}` matches `shape: [null, 2]`, i.e., `{{std::nullopt,
+ * 2}}`, but `{0, 3}` and `{0}` do not.
+ *
+ * @param shape The shape of the dataset.
+ * @param allowedShapes The allowed shapes, one per alternative of `shape` in
+ * the schema.
+ * @return True if the shape matches one of the allowed shapes or if
+ * allowedShapes is empty, otherwise false.
+ */
+static inline bool isShapeAllowed(
+    const SizeArray& shape,
+    const std::vector<Types::SchemaShape>& allowedShapes)
+{
+  if (allowedShapes.empty()) {
+    return true;
+  }
+  return std::any_of(allowedShapes.begin(),
+                     allowedShapes.end(),
+                     [&shape](const Types::SchemaShape& allowedShape)
+                     {
+                       if (allowedShape.size() != shape.size()) {
+                         return false;
+                       }
+                       for (size_t i = 0; i < shape.size(); ++i) {
+                         if (allowedShape[i].has_value()
+                             && allowedShape[i].value() != shape[i]) {
+                           return false;
+                         }
+                       }
+                       return true;
+                     });
+}
+
+/**
  * @brief Merge two paths into a single path, handling extra trailing and
  * starting "/".
  *

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -113,6 +114,21 @@ inline constexpr SizeType SizeTypeNotSet =
  * @brief Alias for an array of size types used in the project.
  */
 using SizeArray = std::vector<SizeType>;
+
+/**
+ * @brief Alias for a shape as defined by `shape` in the schema.
+ *
+ * It has one entry per dimension: the fixed size of the dimension, or
+ * std::nullopt (`null` in the schema) for a dimension of any size. For
+ * example, `shape: [null, 2]` in the schema is `{std::nullopt, 2}`.
+ */
+using SchemaShape = std::vector<std::optional<SizeType>>;
+
+/**
+ * @brief The allowed shapes of a one-dimensional dataset of any size, i.e.,
+ * `shape: [null]` in the schema (e.g., most columns of a table).
+ */
+inline const std::vector<SchemaShape> VECTOR_SHAPE = {{std::nullopt}};
 
 /**
  * @brief Alias for a vector of channels.

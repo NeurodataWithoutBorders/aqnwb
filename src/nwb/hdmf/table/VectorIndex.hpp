@@ -48,38 +48,73 @@ protected:
 
 public:
   /**
-   * @brief Runtime configuration for creating and initializing a VectorIndex
-   * column.
+   * @brief Specification for initializing a VectorIndex.
+   *
+   * The data must be one-dimensional with an unsigned integer type.
    */
-  struct DataSpec : public Data::DataSpec<VectorIndex>
+  struct Spec : public VectorData::Spec
   {
-    DataSpec(const std::string& datasetName,
-             const IO::ArrayDataSetConfig& dataConfig,
-             const std::string& columnDescription,
-             const std::string& columnTargetPath)
-        : Data::DataSpec<VectorIndex>(datasetName, dataConfig)
-        , description(columnDescription)
-        , targetPath(columnTargetPath)
+    /// @brief Path of the target VectorData. Required.
+    DEFINE_SPEC_FIELD(Spec, std::string, targetPath, withTargetPath, "")
+
+    // Setters inherited from VectorData::Spec
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, data, withData)
+    INHERIT_SPEC_SETTER(Spec, VectorData::Spec, description, withDescription)
+
+    /**
+     * @brief Validate the spec.
+     * @return Status::Success if the spec is valid, otherwise Status::Failure.
+     */
+    Status validate() const override;
+
+    /**
+     * @brief Get the path of the target column.
+     * @return The target path.
+     */
+    std::vector<std::string> getReferencedPaths() const override
     {
+      return {targetPath};
     }
 
-    virtual ~DataSpec() override = default;
-
-    std::string description;
-    std::string targetPath;
-
-    Status initialize(Data& data) const override
-    {
-      auto* vectorIndex = dynamic_cast<VectorIndex*>(&data);
-      if (!vectorIndex) {
-        std::cerr << "VectorIndex::DataSpec::initialize received incompatible "
-                     "VectorIndex object"
-                  << std::endl;
-        return Status::Failure;
-      }
-      return vectorIndex->initialize(getDataConfig(), description, targetPath);
-    }
+    /**
+     * @brief Check that the target is an existing VectorData in the file.
+     * @param io The IO object of the file.
+     * @return Status::Success if the target is a VectorData, otherwise
+     * Status::Failure.
+     */
+    Status validateReferencedObjects(
+        const std::shared_ptr<IO::BaseIO>& io) const override;
   };
+
+  /// @brief Deprecated name of the spec of a VectorIndex column.
+  using DataSpec [[deprecated("use ColumnSpec<VectorIndex>")]] =
+      ColumnSpec<VectorIndex>;
+
+  /**
+   * @brief Create the spec of a VectorIndex column.
+   * @deprecated Use ColumnSpec<VectorIndex>::create with a VectorIndex::Spec.
+   * Used by the deprecated constructor `VectorIndex::DataSpec(name, config,
+   * description, targetPath)`.
+   * @param name The name of the column.
+   * @param dataConfig The configuration of the dataset.
+   * @param description The description of the column.
+   * @param targetPath The path of the target column.
+   * @return The spec of the column.
+   */
+  [[deprecated("use ColumnSpec<VectorIndex>::create")]]
+  static std::shared_ptr<ColumnSpec<VectorIndex>> createDataSpec(
+      const std::string& name,
+      const IO::ArrayDataSetConfig& dataConfig,
+      const std::string& description,
+      const std::string& targetPath)
+  {
+    return ColumnSpec<VectorIndex>::create(name,
+                                           Spec()
+                                               .withData(dataConfig)
+                                               .withDescription(description)
+                                               .withTargetPath(targetPath));
+  }
+  using VectorData::createDataSpec;
 
   /**
    * @brief Virtual destructor.
@@ -87,17 +122,29 @@ public:
   virtual ~VectorIndex() override {}
 
   /**
+   * @brief Initialize the VectorIndex from a spec.
+   *
+   * Checks the data type and shape of the data (also of linked data), then
+   * creates the dataset, the description, and the target attribute. Nothing
+   * is written if a check fails.
+   *
+   * @param spec The specification of the VectorIndex.
+   * @return Status::Success if successful, otherwise Status::Failure.
+   */
+  Status initialize(const Spec& spec);
+
+  /**
    *  @brief Initialize the dataset for the VectorIndex object
    *
-   *  This function creates a dataset using the provided configuration
+   * @deprecated Use initialize(const Spec&) instead.
    *
    * @param dataConfig The configuration for the dataset. Must use an
    * unsigned int data type.
    * @param description The description of the VectorIndex
    * @param targetPath The path to the target VectorData
-   * @throw std::invalid_argument if the provided dataSpecs are invalid.
    * @return Status::Success if successful, otherwise Status::Failure.
    */
+  [[deprecated("use initialize(const VectorIndex::Spec&)")]]
   Status initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                     const std::string& description,
                     const std::string& targetPath);

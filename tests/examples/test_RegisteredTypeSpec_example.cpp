@@ -13,6 +13,11 @@
 #include "nwb/base/TimeSeries.hpp"
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
+#include "nwb/epoch/TimeIntervals.hpp"
+#include "nwb/event/TimestampVectorData.hpp"
+#include "nwb/hdmf/table/ColumnSpec.hpp"
+#include "nwb/hdmf/table/DynamicTable.hpp"
+#include "nwb/hdmf/table/VectorData.hpp"
 #include "testUtils.hpp"
 
 using namespace AQNWB;
@@ -191,6 +196,64 @@ TEST_CASE("RegisteredType Spec examples", "[spec]")
     Status status = electricalSeries->initialize(spec);
     // [example_spec_es]
     REQUIRE(status == Status::Success);
+  }
+  io->close();
+}
+
+TEST_CASE("Specs of dataset types, columns, and tables examples", "[spec]")
+{
+  std::string path = getTestFilePath("ExampleColumnSpecs.h5");
+  std::shared_ptr<IO::BaseIO> io = createIO("HDF5", path);
+  io->open();
+
+  SECTION("create a table from column specs")
+  {
+    // [example_column_spec]
+    auto column = ColumnSpec<TimestampVectorData>::create(
+        "timestamp",
+        TimestampVectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(
+                IO::BaseDataType::F32, SizeArray {0}, SizeArray {100}))
+            .withDescription("time of each event")
+            .withResolution(0.001f));
+    // [example_column_spec]
+    // [example_column_vd]
+    auto location = ColumnSpec<VectorData>::create(
+        "location",
+        VectorData::Spec()
+            .withData(
+                IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {100}))
+            .withDescription("the location of the electrode"));
+    // [example_column_vd]
+    REQUIRE(column->validate() == Status::Success);
+    REQUIRE(location->validate() == Status::Success);
+
+    // The default columns of the table (id) plus the new columns
+    std::vector<ColumnSpecPtr> columns =
+        DynamicTable::createDefaultColumnSpecs();
+    columns.push_back(column);
+    columns.push_back(location);
+    auto table = DynamicTable::create("/table", io);
+    REQUIRE(table->initialize(
+                DynamicTable::Spec().withDescription("a table").withColumns(
+                    columns))
+            == Status::Success);
+    REQUIRE(io->objectExists("/table/timestamp"));
+    REQUIRE(io->attributeExists("/table/timestamp/resolution"));
+    REQUIRE(io->objectExists("/table/location"));
+  }
+
+  SECTION("initialize a table with its default columns")
+  {
+    std::string tablePath = "/epochs";
+    // [example_table_spec]
+    auto table = TimeIntervals::create(tablePath, io);
+    Status status = table->initialize(
+        TimeIntervals::Spec().withDescription("experimental epochs"));
+    // [example_table_spec]
+    REQUIRE(status == Status::Success);
+    REQUIRE(io->objectExists("/epochs/start_time"));
+    REQUIRE(io->objectExists("/epochs/stop_time"));
   }
   io->close();
 }

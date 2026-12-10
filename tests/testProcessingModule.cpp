@@ -239,7 +239,8 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     REQUIRE(table->getPath() == tablePath);
 
     // initialize the table
-    Status tableStatus = table->initialize("Summary statistics table");
+    Status tableStatus = table->initialize(
+        NWB::DynamicTable::Spec().withDescription("Summary statistics table"));
     REQUIRE(tableStatus == Status::Success);
 
     // add a string column
@@ -247,7 +248,9 @@ TEST_CASE("ProcessingModule createDynamicTable and readDynamicTable",
     SizeArray dataShape = {colValues.size()};
     IO::ArrayDataSetConfig config(BaseDataType::V_STR, dataShape, dataShape);
     auto vectorData = NWB::VectorData::create(tablePath + "/label", io);
-    vectorData->initialize(config, "Label column");
+    vectorData->initialize(
+        NWB::VectorData::Spec().withData(config).withDescription(
+            "Label column"));
     Status colStatus = table->addColumn(vectorData, colValues);
     REQUIRE(colStatus == Status::Success);
 

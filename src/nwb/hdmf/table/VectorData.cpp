@@ -12,26 +12,6 @@ VectorData::VectorData(const std::string& path, std::shared_ptr<IO::BaseIO> io)
 {
 }
 
-VectorData::DataSpec::DataSpec(const std::string& datasetName,
-                               const IO::ArrayDataSetConfig& dataConfig,
-                               const std::string& columnDescription)
-    : Data::DataSpec<VectorData>(datasetName, dataConfig)
-    , description(columnDescription)
-{
-}
-
-Status VectorData::DataSpec::initialize(Data& data) const
-{
-  auto* vectorData = dynamic_cast<VectorData*>(&data);
-  if (!vectorData) {
-    std::cerr << "VectorData::DataSpec::initialize received incompatible Data "
-                 "object"
-              << std::endl;
-    return Status::Failure;
-  }
-  return vectorData->initialize(getDataConfig(), description);
-}
-
 std::shared_ptr<VectorData> VectorData::createReferenceVectorData(
     const std::string& path,
     std::shared_ptr<IO::BaseIO> io,
@@ -54,16 +34,38 @@ std::shared_ptr<VectorData> VectorData::createReferenceVectorData(
   return vectorData;
 }
 
-std::shared_ptr<VectorData::DataSpec> VectorData::createDataSpec(
+std::shared_ptr<ColumnSpec<VectorData>> VectorData::createDataSpec(
     const std::string& name,
     const IO::ArrayDataSetConfig& dataConfig,
     const std::string& description)
 {
-  return std::make_shared<DataSpec>(name, dataConfig, description);
+  return ColumnSpec<VectorData>::create(
+      name, Spec().withData(dataConfig).withDescription(description));
+}
+
+Status VectorData::Spec::validate() const
+{
+  Status status = Data::Spec::validate();
+  // A linked dataset uses the description of its target
+  if (description.empty() && !(data != nullptr && data->isLink())) {
+    std::cerr << "VectorData::Spec::validate: description must not be empty."
+              << std::endl;
+    status = Status::Failure;
+  }
+  return status;
 }
 
 Status VectorData::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
                               const std::string& description)
+{
+  // Use the configuration without copying it
+  Spec spec;
+  spec.data = Spec::DataConfigPtr(std::shared_ptr<void>(), &dataConfig);
+  spec.description = description;
+  return initialize(spec);
+}
+
+Status VectorData::initialize(const Spec& spec)
 {
   auto ioPtr = getIO();
   if (ioPtr == nullptr) {
@@ -72,20 +74,19 @@ Status VectorData::initialize(const IO::BaseArrayDataSetConfig& dataConfig,
     return Status::Failure;
   }
 
-  Status dataStatus = Data::initialize(dataConfig);
-  if (dataConfig.isLink()) {
-    const auto* linkConfig =
-        dynamic_cast<const IO::LinkArrayDataSetConfig*>(&dataConfig);
-    if (linkConfig) {
-      return dataStatus
-          && linkConfig->validateTarget(*ioPtr, {}, {}, {"description"});
-    }
-    return dataStatus;
+  // A linked dataset must have the description of its target. Checked
+  // before anything is written.
+  if (checkLinkedDataTarget(spec, {"description"}) != Status::Success) {
+    return Status::Failure;
   }
-
-  Status attrStatus =
-      ioPtr->createAttribute(description, m_path, "description");
-  return dataStatus && attrStatus;
+  // Validates the spec and creates the dataset
+  if (Data::initialize(spec) != Status::Success) {
+    return Status::Failure;
+  }
+  if (spec.data->isLink()) {
+    return Status::Success;
+  }
+  return ioPtr->createAttribute(spec.description, m_path, "description");
 }
 
 Status VectorData::appendData(const AQNWB::Types::CellValue& cellValue,

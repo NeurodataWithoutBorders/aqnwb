@@ -5,8 +5,10 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "Channel.hpp"
@@ -21,10 +23,19 @@
 #include "nwb/device/Device.hpp"
 #include "nwb/ecephys/ElectricalSeries.hpp"
 #include "nwb/ecephys/SpikeEventSeries.hpp"
+#include "nwb/epoch/TimeIntervals.hpp"
+#include "nwb/event/DurationVectorData.hpp"
+#include "nwb/event/EventsTable.hpp"
+#include "nwb/event/TimestampVectorData.hpp"
 #include "nwb/file/ElectrodeGroup.hpp"
 #include "nwb/file/ElectrodesTable.hpp"
 #include "nwb/file/Subject.hpp"
+#include "nwb/hdmf/table/ColumnSpec.hpp"
+#include "nwb/hdmf/table/DynamicTable.hpp"
+#include "nwb/hdmf/table/ElementIdentifiers.hpp"
+#include "nwb/hdmf/table/MeaningsTable.hpp"
 #include "nwb/hdmf/table/VectorData.hpp"
+#include "nwb/hdmf/table/VectorIndex.hpp"
 #include "nwb/misc/AnnotationSeries.hpp"
 #include "testUtils.hpp"
 
@@ -74,10 +85,11 @@ TEST_CASE("RegisteredTypeSpec base class", "[spec]")
 {
   SECTION("DataSpecs are RegisteredTypeSpecs")
   {
-    auto dataSpec = NWB::VectorData::createDataSpec(
+    auto dataSpec = NWB::ColumnSpec<NWB::VectorData>::create(
         "col",
-        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
-        "a column");
+        NWB::VectorData::Spec()
+            .withData(IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}))
+            .withDescription("a column"));
     std::shared_ptr<NWB::RegisteredTypeSpec> baseSpec = dataSpec;
     REQUIRE(baseSpec->validate() == Status::Success);
   }
@@ -115,10 +127,13 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     REQUIRE(linkSpec.data->isLink());
 
     // Column specs keep the dynamic type of the configuration as well
-    auto columnSpec =
-        NWB::VectorData::createDataSpec("col", hdf5Config, "a column");
+    auto columnSpec = NWB::ColumnSpec<NWB::VectorData>::create(
+        "col",
+        NWB::VectorData::Spec()
+            .withData(hdf5Config)
+            .withDescription("a column"));
     REQUIRE(dynamic_cast<const IO::HDF5::HDF5ArrayDataSetConfig*>(
-                &columnSpec->getDataConfig())
+                columnSpec->getDataConfig())
             != nullptr);
   }
 
@@ -130,10 +145,13 @@ TEST_CASE("RegisteredTypeSpec fields and setters", "[spec]")
     auto spec = NWB::TimeSeries::Spec().withData(incomplete).withUnit("volts");
     REQUIRE(spec.data == nullptr);
     REQUIRE(spec.validate() == Status::Failure);
-    // Column specs refuse it before anything is written
-    REQUIRE_THROWS_AS(
-        NWB::VectorData::createDataSpec("col", incomplete, "a column"),
-        std::invalid_argument);
+    // Column specs report it via validate, before anything is written
+    auto columnSpec = NWB::ColumnSpec<NWB::VectorData>::create(
+        "col",
+        NWB::VectorData::Spec()
+            .withData(incomplete)
+            .withDescription("a column"));
+    REQUIRE(columnSpec->validate() == Status::Failure);
   }
 
   SECTION("links to other objects are shared, not copied")
