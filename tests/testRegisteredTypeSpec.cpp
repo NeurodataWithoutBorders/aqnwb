@@ -79,6 +79,7 @@ struct DerivedOptionalFieldsSpec : public OptionalFieldsSpec
                       lab,
                       withLab)
 };
+
 }  // namespace
 
 TEST_CASE("RegisteredTypeSpec base class", "[spec]")
