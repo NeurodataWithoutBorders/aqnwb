@@ -321,6 +321,22 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     io->close();
   }
 
+  SECTION("test initialize fails without electrodes table")
+  {
+    std::string path = getTestFilePath("ElectricalSeriesNoElectrodesTable.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    auto es = NWB::ElectricalSeries::create(dataPath, io);
+    IO::ArrayDataSetConfig config(
+        dataType, SizeArray {0, mockArrays[0].size()}, SizeArray {1, 1});
+    REQUIRE(es->initialize(config, mockArrays[0], "no description")
+            == Status::Failure);
+    // The electrodes are resolved before the TimeSeries is created
+    REQUIRE_FALSE(io->objectExists(dataPath));
+    io->close();
+  }
+
   SECTION("test writing electrodes")
   {
     std::vector<Types::ChannelVector> mockArraysElectrodes =
@@ -364,7 +380,7 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     auto readElectrodesValues = readElectrodesWrapper->values();
     for (size_t i = 0; i < mockArraysElectrodes[0].size(); ++i) {
       REQUIRE(static_cast<SizeType>(readElectrodesValues.data[i])
-              == mockArraysElectrodes[0][i].getGlobalIndex());
+              == mockArraysElectrodes[0][i].getGlobalId());
     }
 
     // Verify dataset attributes

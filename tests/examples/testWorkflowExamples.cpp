@@ -105,9 +105,9 @@ TEST_CASE("workflowExamples")
         for (const auto& channel : channelVector) {
           // copy data into buffer
           std::copy(
-              mockData[channel.getGlobalIndex()].begin()
+              mockData[channel.getGlobalId()].begin()
                   + static_cast<std::ptrdiff_t>(samplesRecorded),
-              mockData[channel.getGlobalIndex()].begin()
+              mockData[channel.getGlobalId()].begin()
                   + static_cast<std::ptrdiff_t>(samplesRecorded + bufferSize),
               dataBuffer.begin());
           std::copy(
@@ -150,7 +150,7 @@ TEST_CASE("workflowExamples")
     for (SizeType t = 0; t < bufferSize; ++t) {
       for (SizeType c = 0; c < numChInArray0; ++c) {
         floatBuf[t * numChInArray0 + c] =
-            mockData[mockRecordingArrays[0][c].getGlobalIndex()][t];
+            mockData[mockRecordingArrays[0][c].getGlobalId()][t];
       }
       allChTimestamps[t] = mockTimestamps[t];
     }

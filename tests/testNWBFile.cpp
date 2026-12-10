@@ -757,7 +757,7 @@ TEST_CASE("createElectricalSeriesFailsWithOutOfRangeIndices", "[nwb]")
   REQUIRE(electrodesTable != nullptr);
 
   // Attempt to create electrical series with channels having higher indices
-  // Create mock channels with global indices > 1 (out of range of table)
+  // Create mock channels with global ids > 1 (out of range of table)
   std::vector<Types::ChannelVector> recordingElectrodes =
       getMockChannelArrays(4, 1);
 
@@ -767,6 +767,9 @@ TEST_CASE("createElectricalSeriesFailsWithOutOfRangeIndices", "[nwb]")
   Status resultCreateES = nwbfile->createElectricalSeries(
       recordingElectrodes, recordingNames, BaseDataType::F32, containerIndices);
   REQUIRE(resultCreateES == Status::Failure);
+  // The electrodes are resolved before the TimeSeries is created, so the
+  // failed series does not leave a partial group in the file
+  REQUIRE_FALSE(io->objectExists("/acquisition/" + recordingNames[0]));
 }
 
 TEST_CASE("createElectricalSeries", "[nwb]")
@@ -1471,10 +1474,10 @@ TEST_CASE(
     "[nwb]")
 {
   // The rows of the electrodes table are in the order in which the channels
-  // are added and have the global index of the channel as id. The electrodes
+  // are added and have the global id of the channel as id. The electrodes
   // region of an ElectricalSeries must store the row of each channel, also
-  // when the global indices of a ChannelVector are not contiguous or the
-  // ChannelVectors are not added in the order of their global indices.
+  // when the global ids of a ChannelVector are not contiguous or the
+  // ChannelVectors are not added in the order of their global ids.
   auto check = [](const std::string& name,
                   const std::vector<Types::ChannelVector>& arrays)
   {
@@ -1505,7 +1508,7 @@ TEST_CASE(
       REQUIRE(rows.data.size() == arrays[i].size());
       for (size_t j = 0; j < arrays[i].size(); ++j) {
         REQUIRE(ids.data[static_cast<size_t>(rows.data[j])]
-                == static_cast<int32_t>(arrays[i][j].getGlobalIndex()));
+                == static_cast<int32_t>(arrays[i][j].getGlobalId()));
       }
     }
 
@@ -1528,7 +1531,7 @@ TEST_CASE(
     io->close();
   };
 
-  SECTION("non-contiguous global indices")
+  SECTION("non-contiguous global ids")
   {
     Types::ChannelVector a = {Channel("a0", "tetA", 0, 0, 0),
                               Channel("a1", "tetA", 0, 1, 2)};
@@ -1537,7 +1540,7 @@ TEST_CASE(
     check("electrodesRegionInterleaved.nwb", {a, b});
   }
 
-  SECTION("arrays not in the order of their global indices")
+  SECTION("arrays not in the order of their global ids")
   {
     Types::ChannelVector a = {Channel("a0", "tetA", 0, 0, 0),
                               Channel("a1", "tetA", 0, 1, 1)};

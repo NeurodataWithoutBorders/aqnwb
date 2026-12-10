@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+* Added `DynamicTable::getRowIndices` and `DynamicTable::getRowIndex` to look up the row indices of a table by id. (@oruebel, @claude, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+
+### Changed
+* Renamed `Channel::getGlobalIndex` to `Channel::getGlobalId`, since the value is the id of the electrode in the electrodes table, which does not need to be contiguous or ordered. `Channel::getGlobalIndex` is deprecated. (@oruebel, @claude, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+
 ### Fixed
-* Fixed `ElectricalSeries::initialize` to store in the `electrodes` region the row of each channel in the electrodes table instead of its global index. The two differ if the global indices of a `ChannelVector` are not contiguous or if the `ChannelVector`s are not added to the electrodes table in the order of their global indices; the `ElectricalSeries` then referenced the wrong electrodes. Also fixed `getMockChannelArrays` in the tests to compute the global index as `i * numChannels + j`. (@AxelNoun, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+* Fixed `ElectricalSeries` referencing the wrong electrodes. The `electrodes` dataset of an `ElectricalSeries` must store, for each channel, the index of the electrode's row in the electrodes table, but it stored the channel's global id instead. The two only match if the channels are added to the electrodes table in the order of their global ids, starting at 0 without gaps. `ElectricalSeries::initialize` now also returns `Status::Failure` without creating the `TimeSeries` if the global id of a channel is not in the electrodes table or if `TimeSeries::initialize` fails. (@AxelNoun, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 
 ## [0.5.1] - 2026-11-21
