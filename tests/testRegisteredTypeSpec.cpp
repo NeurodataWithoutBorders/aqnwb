@@ -80,7 +80,90 @@ struct DerivedOptionalFieldsSpec : public OptionalFieldsSpec
                       withLab)
 };
 
+// Types to test the checks of REGISTER_SUBCLASS_IMPL for the Spec convention
+struct ConventionBase
+{
+  struct Spec : public NWB::RegisteredTypeSpec
+  {
+  };
+  Status initialize(const Spec& spec);
+};
+
+/// Adds no fields, so it uses the Spec and initialize of its parent
+struct ConventionInherited : public ConventionBase
+{
+};
+
+/// Defines its own Spec and initialize
+struct ConventionOwnSpec : public ConventionBase
+{
+  struct Spec : public ConventionBase::Spec
+  {
+  };
+  Status initialize(const Spec& spec);
+};
+
+/// Defines its own Spec, but the initialize of the parent would ignore it
+struct ConventionMissingInitialize : public ConventionBase
+{
+  struct Spec : public ConventionBase::Spec
+  {
+  };
+};
+
+/// A positional initialize hides the initialize of the parent
+struct ConventionPositionalOnly : public ConventionBase
+{
+  Status initialize(const std::string& description);
+};
+
+/// The Spec does not derive from RegisteredTypeSpec
+struct ConventionPlainSpec
+{
+  struct Spec
+  {
+  };
+  Status initialize(const Spec& spec);
+};
+
+/// The initialize method is not public
+class ConventionPrivateInitialize
+{
+public:
+  struct Spec : public NWB::RegisteredTypeSpec
+  {
+  };
+
+private:
+  Status initialize(const Spec& spec);
+};
 }  // namespace
+
+TEST_CASE("Spec convention checks of REGISTER_SUBCLASS_IMPL", "[spec]")
+{
+  // REGISTER_SUBCLASS_IMPL checks these traits at compile time for all
+  // registered types, so these checks only need to compile.
+  using NWB::detail::HasRegisteredTypeSpec;
+  using NWB::detail::HasSpecInitialize;
+
+  // Registered types, including types that use the spec of their parent
+  static_assert(HasRegisteredTypeSpec<NWB::TimeSeries>::value);
+  static_assert(HasSpecInitialize<NWB::TimeSeries>::value);
+  static_assert(HasSpecInitialize<NWB::ElementIdentifiers>::value);
+  static_assert(HasSpecInitialize<NWB::TimeIntervals>::value);
+  static_assert(HasSpecInitialize<NWB::NWBFile>::value);
+
+  static_assert(HasRegisteredTypeSpec<ConventionInherited>::value);
+  static_assert(HasSpecInitialize<ConventionInherited>::value);
+  static_assert(HasSpecInitialize<ConventionOwnSpec>::value);
+
+  static_assert(!HasRegisteredTypeSpec<NWB::RegisteredType>::value);
+  static_assert(!HasSpecInitialize<ConventionMissingInitialize>::value);
+  static_assert(!HasSpecInitialize<ConventionPositionalOnly>::value);
+  static_assert(!HasRegisteredTypeSpec<ConventionPlainSpec>::value);
+  static_assert(!HasSpecInitialize<ConventionPrivateInitialize>::value);
+  SUCCEED();
+}
 
 TEST_CASE("RegisteredTypeSpec base class", "[spec]")
 {
