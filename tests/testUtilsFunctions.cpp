@@ -219,6 +219,7 @@ TEST_CASE("Test endian conversion", "[utils]")
     REQUIRE(converted == 0x3412);
   }
 }
+
 TEST_CASE("isShapeAllowed", "[utils]")
 {
   using AQNWB::isShapeAllowed;
