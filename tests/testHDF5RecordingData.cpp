@@ -116,6 +116,50 @@ TEST_CASE("HDF5RecordingData write operations", "[hdf5recordingdata]")
         IO::DataBlock<int16_t>::fromGeneric(hdf5io->readDataset("/zeroBlock"));
     REQUIRE(blockAfter.shape == SizeArray {4, 2});
     REQUIRE(blockAfter.data == std::vector<int16_t> {7, 0, 7, 0, 7, 0, 7, 0});
+
+    // empty selections
+    REQUIRE(BaseRecordingData::isEmptySelection(SizeArray {0, 1}));
+    REQUIRE(BaseRecordingData::isEmptySelection(SizeArray {4, 0}));
+    REQUIRE(BaseRecordingData::isEmptySelection(SizeArray {0}));
+    REQUIRE_FALSE(BaseRecordingData::isEmptySelection(SizeArray {4, 1}));
+    REQUIRE_FALSE(BaseRecordingData::isEmptySelection(SizeArray {}));
+    // valid selections have the number of dimensions of the dataset, also if
+    // they are empty or extend past the end of the dataset
+    REQUIRE(dataset->isValidSelection(SizeArray {4, 1}, SizeArray {0, 0}));
+    REQUIRE(dataset->isValidSelection(SizeArray {0, 1}, SizeArray {10, 1}));
+    REQUIRE_FALSE(dataset->isValidSelection(SizeArray {0, 1}, SizeArray {0}));
+    REQUIRE_FALSE(dataset->isValidSelection(SizeArray {0}, SizeArray {0, 0}));
+  }
+
+  SECTION("The number of strings must match the block")
+  {
+    IO::ArrayDataSetConfig config(
+        BaseDataType::V_STR, SizeArray {0}, SizeArray {4});
+    auto dataset = hdf5io->createArrayDataSet(config, "/strings");
+    REQUIRE(dataset->writeDataBlock(SizeArray {2},
+                                    SizeArray {0},
+                                    BaseDataType::V_STR,
+                                    std::vector<std::string> {"a", "b"})
+            == Status::Success);
+    // more elements in the block than strings
+    REQUIRE(dataset->writeDataBlock(SizeArray {3},
+                                    SizeArray {2},
+                                    BaseDataType::V_STR,
+                                    std::vector<std::string> {"c", "d"})
+            == Status::Failure);
+    // an empty block with strings
+    REQUIRE(dataset->writeDataBlock(SizeArray {0},
+                                    SizeArray {2},
+                                    BaseDataType::V_STR,
+                                    std::vector<std::string> {"c"})
+            == Status::Failure);
+    // an empty block without strings writes nothing
+    REQUIRE(dataset->writeDataBlock(SizeArray {0},
+                                    SizeArray {2},
+                                    BaseDataType::V_STR,
+                                    std::vector<std::string> {})
+            == Status::Success);
+    REQUIRE(dataset->getShape() == SizeArray {2});
   }
 
   SECTION("Write and read back all numeric data types")

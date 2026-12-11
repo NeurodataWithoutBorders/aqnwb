@@ -2,8 +2,10 @@
 #include <codecvt>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <memory>
+#include <numeric>
 #include <vector>
 
 #include "io/hdf5/HDF5RecordingData.hpp"
@@ -58,11 +60,18 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
       return Status::Failure;
     }
 
-    // Fast path for numeric data in datasets with at least one dimension
-    // A block with a zero-length dimension holds no data: write nothing
-    if (isEmptyBlock(dataShape, positionOffset)) {
+    if (!isValidSelection(dataShape, positionOffset)) {
+      std::cerr << "HDF5RecordingData::writeDataBlock: the shape and position "
+                   "of the block do not match the dimensions of the dataset"
+                << std::endl;
+      return Status::Failure;
+    }
+    // An empty selection holds no data: write nothing
+    if (isEmptySelection(dataShape)) {
       return Status::Success;
     }
+
+    // Fast path for numeric data in datasets with at least one dimension
     const hid_t memType = HDF5IO::getNativeNumericTypeId(type);
     if (memType != H5I_INVALID_HID && this->getNumDimensions() > 0) {
       if (writeNumericBlock(dataShape, positionOffset, memType, data)
@@ -111,8 +120,27 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
               << std::endl;
     return Status::Failure;
   }
-  // A block with a zero-length dimension holds no data: write nothing
-  if (isEmptyBlock(dataShape, positionOffset)) {
+  if (!isValidSelection(dataShape, positionOffset)) {
+    std::cerr << "HDF5RecordingData::writeDataBlock: the shape and position "
+                 "of the block do not match the dimensions of the dataset"
+              << std::endl;
+    return Status::Failure;
+  }
+  if (getNumDimensions() > 0) {
+    const SizeType numElements = std::accumulate(dataShape.begin(),
+                                                 dataShape.end(),
+                                                 SizeType {1},
+                                                 std::multiplies<SizeType>());
+    if (data.size() != numElements) {
+      std::cerr << "HDF5RecordingData::writeDataBlock: the number of strings ("
+                << data.size()
+                << ") does not match the number of elements of the block ("
+                << numElements << ")" << std::endl;
+      return Status::Failure;
+    }
+  }
+  // An empty selection holds no data: write nothing
+  if (isEmptySelection(dataShape)) {
     return Status::Success;
   }
   try {
@@ -169,19 +197,6 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
   return Status::Success;
 }
 
-bool HDF5RecordingData::isEmptyBlock(const SizeArray& dataShape,
-                                     const SizeArray& positionOffset) const
-{
-  // Only a block with the dimensionality of the dataset counts as empty, so
-  // that a block or position with the wrong number of dimensions still fails
-  // in prepareWrite
-  return dataShape.size() == this->getNumDimensions()
-      && positionOffset.size() == this->getNumDimensions()
-      && std::any_of(dataShape.begin(),
-                     dataShape.end(),
-                     [](SizeType n) { return n == 0; });
-}
-
 Status HDF5RecordingData::writeNumericBlock(const SizeArray& dataShape,
                                             const SizeArray& positionOffset,
                                             hid_t memType,
@@ -221,12 +236,10 @@ Status HDF5RecordingData::prepareWrite(const SizeArray& dataShape,
 {
   // Check that the dataShape and positionOffset inputs match the dimensions
   // of the dataset
-  const SizeType numDimensions = this->getNumDimensions();
-  if (dataShape.size() != numDimensions
-      || positionOffset.size() != numDimensions)
-  {
+  if (!isValidSelection(dataShape, positionOffset)) {
     return Status::Failure;
   }
+  const SizeType numDimensions = this->getNumDimensions();
 
   // Ensure that we have enough space to accommodate new data. A scalar
   // dataset has no dimensions: the write replaces its value.

@@ -81,17 +81,6 @@ public:
 
 private:
   /**
-   * @brief Check whether a block to write holds no data, i.e., has the
-   * dimensionality of the dataset and a dimension of length 0.
-   * @param dataShape The shape of the block to write.
-   * @param positionOffset The position of the block in the dataset.
-   * @return True if the block and its position have the dimensionality of the
-   * dataset and the block has a dimension of length 0.
-   */
-  bool isEmptyBlock(const SizeArray& dataShape,
-                    const SizeArray& positionOffset) const;
-
-  /**
    * @brief Checks the shape and position of a data block and extends the
    * dataset if the block doesn't fit.
    *
