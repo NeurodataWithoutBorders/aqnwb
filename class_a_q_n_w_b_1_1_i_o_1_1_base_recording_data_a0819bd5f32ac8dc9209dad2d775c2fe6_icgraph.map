@@ -1,0 +1,15 @@
+<map id="AQNWB::IO::BaseRecordingData::isEmptySelection" name="AQNWB::IO::BaseRecordingData::isEmptySelection">
+<area shape="rect" id="Node000001" title="Check whether a selection selects no elements." alt="" coords="565,136,756,177"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#afb05f2252df2fc23d938894eb0bc6984" title="Writes a timeseries data block to the file." alt="" coords="304,71,490,111"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="558,132,482,115,482,109,564,132"/>
+<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a46c696f828274f96765373e3ec5950d7" title="Writes a block of string data (any number of dimensions)." alt="" coords="278,136,517,177"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="547,157,518,159,517,154,552,156"/>
+<area shape="rect" id="Node000007" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a98aad315b2d3f0a59642fe705c8a795a" title="Writes a block of data to the HDF5 dataset." alt="" coords="278,201,517,242"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="564,181,483,203,482,198,559,181"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#a3e3382ab70376c6e1307b53ec77c399f" title="Writes a block of multichannel samples to an ElectricalSeries dataset in a single operation." alt="" coords="12,5,223,46"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="290,68,208,49,207,44,295,65"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#abd499ff69952a61324f86034ea91111b" title="Writes a channel to an ElectricalSeries dataset." alt="" coords="12,71,223,111"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="286,92,224,94,223,88,291,90"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_spike_event_series.html#a5cfdd0f6bfdf9cec7e43219fb606a7e1" title="Write a single spike series event." alt="" coords="5,136,230,177"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="290,117,208,138,207,133,295,114"/>
+</map>

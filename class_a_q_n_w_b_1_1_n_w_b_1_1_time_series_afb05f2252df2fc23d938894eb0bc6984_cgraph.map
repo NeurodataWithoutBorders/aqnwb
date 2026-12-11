@@ -1,9 +1,11 @@
 <map id="AQNWB::NWB::TimeSeries::writeData" name="AQNWB::NWB::TimeSeries::writeData">
-<area shape="rect" id="Node000001" title="Writes a timeseries data block to the file." alt="" coords="5,71,192,111"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="240,5,426,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="173,68,245,50,240,52,175,73"/>
-<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="240,71,426,111"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="192,88,227,90,222,92,192,94"/>
-<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="240,136,426,177"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="174,109,245,131,240,132,174,115"/>
+<area shape="rect" id="Node000001" title="Writes a timeseries data block to the file." alt="" coords="5,104,192,145"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a0819bd5f32ac8dc9209dad2d775c2fe6" title="Check whether a selection selects no elements." alt="" coords="240,5,431,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,101,239,57,261,50,256,53,241,61,143,106"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="242,71,428,111"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="191,109,229,105,224,107,193,114"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="242,136,428,177"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="192,134,229,141,224,142,192,140"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="242,201,428,242"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="143,143,241,186,261,196,256,195,239,191,142,148"/>
 </map>

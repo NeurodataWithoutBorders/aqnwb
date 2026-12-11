@@ -1,5 +1,9 @@
 var NAVTREEINDEX9 =
 {
+"struct_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_1_1_is_vector_data_typed_3_01_vector_data_typed_3_01_d_t_y_p_e_01_4_01_4.html":[4,0,0,1,19,2],
+"struct_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_1_1_is_vector_data_typed_3_01_vector_data_typed_3_01_d_t_y_p_e_01_4_01_4.html":[5,0,0,1,19,2],
+"struct_a_q_n_w_b_1_1_n_w_b_1_1_element_identifiers_1_1_data_spec.html":[4,0,0,1,20,0],
+"struct_a_q_n_w_b_1_1_n_w_b_1_1_element_identifiers_1_1_data_spec.html":[5,0,0,1,20,0],
 "struct_a_q_n_w_b_1_1_n_w_b_1_1_element_identifiers_1_1_data_spec.html#a58e9c850739ee0ce55288206ae95b916":[4,0,0,1,20,0,0],
 "struct_a_q_n_w_b_1_1_n_w_b_1_1_element_identifiers_1_1_data_spec.html#a58e9c850739ee0ce55288206ae95b916":[5,0,0,1,20,0,0],
 "struct_a_q_n_w_b_1_1_n_w_b_1_1_element_identifiers_1_1_data_spec.html#ab15104ff577dc5dad146f35cfb176e8e":[4,0,0,1,20,0,1],

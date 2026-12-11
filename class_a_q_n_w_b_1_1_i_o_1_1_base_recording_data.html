@@ -141,6 +141,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:af838d89fbcb93419dc42feb2b579744e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the size of the dataset.  <br /></td></tr>
 <tr class="memitem:a7d8eed10d9b15e6827dd424fd06c71ba" id="r_a7d8eed10d9b15e6827dd424fd06c71ba"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7d8eed10d9b15e6827dd424fd06c71ba">getPosition</a> () const</td></tr>
 <tr class="memdesc:a7d8eed10d9b15e6827dd424fd06c71ba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the current position in the dataset.  <br /></td></tr>
+<tr class="memitem:a9f96203cdd32af4561bca19c09a43957" id="r_a9f96203cdd32af4561bca19c09a43957"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9f96203cdd32af4561bca19c09a43957">isValidSelection</a> (const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;dataShape, const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;positionOffset) const</td></tr>
+<tr class="memdesc:a9f96203cdd32af4561bca19c09a43957"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a selection is valid for this dataset.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a0819bd5f32ac8dc9209dad2d775c2fe6" id="r_a0819bd5f32ac8dc9209dad2d775c2fe6"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0819bd5f32ac8dc9209dad2d775c2fe6">isEmptySelection</a> (const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;dataShape)</td></tr>
+<tr class="memdesc:a0819bd5f32ac8dc9209dad2d775c2fe6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether a selection selects no elements.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-attribs" class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
@@ -265,7 +272,7 @@ Here is the call graph for this function:</div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data_a01de766ba141485cbf422e5632d8cdba_icgraph.svg" width="100%" height="425"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data_a01de766ba141485cbf422e5632d8cdba_icgraph.svg" width="100%" height="497"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -323,6 +330,88 @@ Here is the caller graph for this function:</div>
 
 <p>Get the size of the dataset. </p>
 <dl class="section return"><dt>Returns</dt><dd>Vector containing the size in each dimension. </dd></dl>
+
+</div>
+</div>
+<a id="a0819bd5f32ac8dc9209dad2d775c2fe6" name="a0819bd5f32ac8dc9209dad2d775c2fe6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0819bd5f32ac8dc9209dad2d775c2fe6">&#9670;&#160;</a></span>isEmptySelection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool BaseRecordingData::isEmptySelection </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>dataShape</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Check whether a selection selects no elements. </p>
+<p>The selection is the region of the dataset that a write targets: dataShape elements in each dimension, starting at positionOffset. A selection with a dimension of length 0 is empty, and writeDataBlock writes nothing for it. Whether the selection is empty does not depend on positionOffset.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">dataShape</td><td>The number of elements of the selection in each dimension. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if dataShape has a dimension of length 0. </dd></dl>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data_a0819bd5f32ac8dc9209dad2d775c2fe6_icgraph.svg" width="100%" height="486"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a9f96203cdd32af4561bca19c09a43957" name="a9f96203cdd32af4561bca19c09a43957"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9f96203cdd32af4561bca19c09a43957">&#9670;&#160;</a></span>isValidSelection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool BaseRecordingData::isValidSelection </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>dataShape</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="_base_i_o_8hpp.html#ae7b9f006e82f06f4fc09caf38bd47460">SizeArray</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>positionOffset</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Check whether a selection is valid for this dataset. </p>
+<p>The selection is the region of the dataset that a write targets: dataShape elements in each dimension, starting at positionOffset. A selection is valid if dataShape and positionOffset have the number of dimensions of the dataset. A valid selection may extend past the end of the dataset, in which case writeDataBlock extends the dataset if possible.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">dataShape</td><td>The number of elements of the selection in each dimension. </td></tr>
+    <tr><td class="paramname">positionOffset</td><td>The start of the selection in each dimension. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>True if dataShape and positionOffset have the number of dimensions of the dataset. </dd></dl>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data_a9f96203cdd32af4561bca19c09a43957_cgraph.svg" width="442" height="52"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data_a9f96203cdd32af4561bca19c09a43957_icgraph.svg" width="100%" height="425"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -443,6 +532,7 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>Writes a block of string data (any number of dimensions). </p>
+<p>The block is written to the selection of the dataset defined by dataShape and positionOffset. An invalid selection (see isValidSelection) returns Status::Failure. The number of strings must match the number of elements of the selection. An empty selection (see isEmptySelection) writes nothing, does not extend the dataset, and returns Status::Success.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">dataShape</td><td>The size of the data block. </td></tr>
@@ -496,6 +586,7 @@ Here is the caller graph for this function:</div>
 </div><div class="memdoc">
 
 <p>Writes a block of data (any number of dimensions). </p>
+<p>The block is written to the selection of the dataset defined by dataShape and positionOffset. An invalid selection (see isValidSelection) returns Status::Failure. An empty selection (see isEmptySelection) writes nothing, does not extend the dataset, and returns Status::Success.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">dataShape</td><td>The size of the data block. </td></tr>

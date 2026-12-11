@@ -1,11 +1,13 @@
 <map id="AQNWB::NWB::SpikeEventSeries::writeSpike" name="AQNWB::NWB::SpikeEventSeries::writeSpike">
-<area shape="rect" id="Node000001" title="Write a single spike series event." alt="" coords="5,71,230,111"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#afb05f2252df2fc23d938894eb0bc6984" title="Writes a timeseries data block to the file." alt="" coords="278,71,464,111"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,88,265,90,259,92,231,94"/>
-<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="512,5,698,46"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="445,68,512,51,517,50,447,73"/>
-<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="512,71,698,111"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="464,88,499,91,494,91,465,94"/>
-<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="512,136,698,177"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="446,109,517,131,512,131,446,115"/>
+<area shape="rect" id="Node000001" title="Write a single spike series event." alt="" coords="5,104,230,145"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#afb05f2252df2fc23d938894eb0bc6984" title="Writes a timeseries data block to the file." alt="" coords="278,104,464,145"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,122,265,124,259,125,231,127"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a0819bd5f32ac8dc9209dad2d775c2fe6" title="Check whether a selection selects no elements." alt="" coords="512,5,703,46"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="413,101,511,57,528,53,533,51,513,61,415,106"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="514,71,701,111"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="464,109,502,106,496,107,465,114"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="514,136,701,177"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="464,134,502,142,496,142,464,140"/>
+<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="514,201,701,242"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="416,143,513,186,533,196,528,195,511,191,415,148"/>
 </map>

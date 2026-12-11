@@ -1,14 +1,20 @@
 <map id="AQNWB::IO::HDF5::HDF5RecordingData::writeDataBlock" name="AQNWB::IO::HDF5::HDF5RecordingData::writeDataBlock">
-<area shape="rect" id="Node000001" title="Writes a block of string data (any number of dimensions)." alt="" coords="5,63,245,103"/>
+<area shape="rect" id="Node000001" title="Writes a block of string data (any number of dimensions)." alt="" coords="5,120,245,161"/>
 <area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a36b117992090c12b18430301d96321a8" title="Returns the HDF5 type in memory for writes with the C++ API." alt="" coords="293,5,532,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,59,295,49,290,51,231,65"/>
-<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a01de766ba141485cbf422e5632d8cdba" title="Get the number of dimensions in the dataset." alt="" coords="867,92,1059,133"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="245,85,852,106,852,111,245,90"/>
-<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a18c5e275b222146ea867f2aaac289008" title="Write a block of data with the HDF5 C++ API (see writeDataBlock)." alt="" coords="293,120,532,161"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="230,101,295,116,289,117,230,107"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="167,117,292,62,330,50,326,53,294,67,170,122"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a01de766ba141485cbf422e5632d8cdba" title="Get the number of dimensions in the dataset." alt="" coords="1107,177,1298,218"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,117,292,106,409,97,508,93,596,95,677,101,845,126,1059,163,1103,174,1098,173,1058,168,844,131,677,107,595,100,508,98,409,102,293,111,219,122"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a0819bd5f32ac8dc9209dad2d775c2fe6" title="Check whether a selection selects no elements." alt="" coords="317,120,508,161"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="245,138,304,140,299,141,245,143"/>
+<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a9f96203cdd32af4561bca19c09a43957" title="Check whether a selection is valid for this dataset." alt="" coords="867,177,1059,218"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="222,159,293,170,444,183,596,191,854,198,849,199,596,197,444,189,292,175,222,164"/>
+<area shape="rect" id="Node000007" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a18c5e275b222146ea867f2aaac289008" title="Write a block of data with the HDF5 C++ API (see writeDataBlock)." alt="" coords="293,235,532,275"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="169,159,294,214,331,229,325,229,292,219,168,164"/>
 <area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_i_o.html#adad97dc270883ff2e21a01fc68d58bef" title="Returns the HDF5 native data type for a given base data type." alt="" coords="602,5,797,46"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="532,23,590,25,584,26,533,28"/>
-<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a18ddf58b5500fb059eae17d8d4bb0cb9" title="Checks the shape and position of a data block and extends the dataset if the block doesn&#39;t fit." alt="" coords="580,120,819,161"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="532,138,567,140,562,140,532,143"/>
-<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="820,125,849,124,854,124,820,130"/>
+<area shape="poly" id="edge6_Node000006_Node000004" title=" " alt="" coords="1059,195,1093,198,1088,198,1059,200"/>
+<area shape="rect" id="Node000008" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_recording_data.html#a18ddf58b5500fb059eae17d8d4bb0cb9" title="Checks the shape and position of a data block and extends the dataset if the block doesn&#39;t fit." alt="" coords="580,235,819,275"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="532,252,567,255,562,255,532,258"/>
+<area shape="poly" id="edge9_Node000008_Node000004" title=" " alt="" coords="820,248,936,241,1058,227,1100,222,1106,221,1059,232,936,246,820,254"/>
+<area shape="poly" id="edge10_Node000008_Node000006" title=" " alt="" coords="796,231,849,222,855,221,797,237"/>
 </map>

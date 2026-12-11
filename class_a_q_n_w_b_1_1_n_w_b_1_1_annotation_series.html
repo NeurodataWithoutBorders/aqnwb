@@ -645,13 +645,13 @@ Here is the caller graph for this function:</div>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">numSamples</td><td>The number of samples to write (length in time). </td></tr>
-    <tr><td class="paramname">dataInput</td><td>A vector of strings. </td></tr>
+    <tr><td class="paramname">dataInput</td><td>A vector of strings. Must have numSamples elements. </td></tr>
     <tr><td class="paramname">timestampsInput</td><td>A pointer to the timestamps block. </td></tr>
     <tr><td class="paramname">controlInput</td><td>A pointer to the control block data (optional) </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The status of the write operation. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The status of the write operation. Status::Failure if the size of dataInput does not match numSamples, in which case nothing is written. </dd></dl>
 <div class="dynheader">
 Here is the call graph for this function:</div>
 <div class="dyncontent">

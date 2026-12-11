@@ -1,13 +1,15 @@
 <map id="AQNWB::NWB::ElectricalSeries::writeAllChannels" name="AQNWB::NWB::ElectricalSeries::writeAllChannels">
-<area shape="rect" id="Node000001" title="Writes a block of multichannel samples to an ElectricalSeries dataset in a single operation." alt="" coords="5,39,217,79"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#a36ff5f65f44cd571c6c70a725fd9c70e" title="Checks if all channels are at the same sample offset, i.e. if every channel has the same number of sa..." alt="" coords="265,5,476,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="216,43,252,40,247,42,218,48"/>
-<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#afb05f2252df2fc23d938894eb0bc6984" title="Writes a timeseries data block to the file." alt="" coords="277,71,464,111"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,69,264,77,259,78,217,75"/>
-<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="524,5,710,46"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="449,67,520,51,525,50,451,73"/>
-<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="524,71,710,111"/>
-<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="464,88,511,91,506,91,464,94"/>
-<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="524,136,710,177"/>
-<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="450,109,526,132,520,131,450,115"/>
+<area shape="rect" id="Node000001" title="Writes a block of multichannel samples to an ElectricalSeries dataset in a single operation." alt="" coords="5,72,217,113"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#a36ff5f65f44cd571c6c70a725fd9c70e" title="Checks if all channels are at the same sample offset, i.e. if every channel has the same number of sa..." alt="" coords="265,39,476,79"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="216,76,252,73,247,76,218,81"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#afb05f2252df2fc23d938894eb0bc6984" title="Writes a timeseries data block to the file." alt="" coords="277,104,464,145"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,103,264,110,259,112,217,108"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a0819bd5f32ac8dc9209dad2d775c2fe6" title="Check whether a selection selects no elements." alt="" coords="524,5,715,46"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="445,101,475,89,499,73,523,57,536,53,541,51,525,61,502,77,477,93,447,106"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af988570828da57bff222d1ed5e71b5fa" title=" " alt="" coords="526,71,713,111"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="463,109,514,105,508,106,464,114"/>
+<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a97d9f3aa32ab004532f45222dcd320e0" title=" " alt="" coords="526,136,713,177"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="464,134,514,142,508,143,464,139"/>
+<area shape="rect" id="Node000007" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a42a04e2e5af03b642fb3af958115e1ef" title=" " alt="" coords="526,201,713,242"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="420,143,525,186,546,196,541,195,523,191,419,148"/>
 </map>

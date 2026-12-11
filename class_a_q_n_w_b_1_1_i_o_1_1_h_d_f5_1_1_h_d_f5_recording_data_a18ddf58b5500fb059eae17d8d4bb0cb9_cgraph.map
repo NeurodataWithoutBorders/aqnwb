@@ -1,5 +1,8 @@
 <map id="AQNWB::IO::HDF5::HDF5RecordingData::prepareWrite" name="AQNWB::IO::HDF5::HDF5RecordingData::prepareWrite">
 <area shape="rect" id="Node000001" title="Checks the shape and position of a data block and extends the dataset if the block doesn&#39;t fit." alt="" coords="5,5,245,46"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a01de766ba141485cbf422e5632d8cdba" title="Get the number of dimensions in the dataset." alt="" coords="293,5,484,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="245,23,280,26,274,26,245,28"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a01de766ba141485cbf422e5632d8cdba" title="Get the number of dimensions in the dataset." alt="" coords="532,5,723,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="245,20,293,19,484,19,519,22,513,22,484,24,293,24,245,25"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_recording_data.html#a9f96203cdd32af4561bca19c09a43957" title="Check whether a selection is valid for this dataset." alt="" coords="293,33,484,74"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="245,36,280,42,274,42,245,41"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="484,40,514,39,519,38,485,45"/>
 </map>
