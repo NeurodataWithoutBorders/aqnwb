@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-* Fixed `convertFloatToInt16LE`, used by `transformToInt16`, to write 0 for a NaN sample instead of casting NaN to an integer, which is undefined behavior. (@AxelNoun, [#N](https://github.com/NeurodataWithoutBorders/aqnwb/pull/N))
+* Fixed `convertFloatToInt16LE`, used by `transformToInt16`, to write 0 for a NaN sample instead of casting NaN to an integer, which is undefined behavior. (@AxelNoun, [#411](https://github.com/NeurodataWithoutBorders/aqnwb/pull/411))
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 
 ## [0.5.1] - 2026-11-21
