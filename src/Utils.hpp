@@ -314,7 +314,8 @@ static inline std::string mergePaths(const std::string& path1,
 /**
  * @brief Method to convert float values to uint16 values. This method
  * was adapted from JUCE AudioDataConverters using a default value of
- * destBytesPerSample = 2.
+ * destBytesPerSample = 2. Values outside [-1, 1] are clamped, and NaN values
+ * are converted to 0.
  * @param source The source float data to convert
  * @param dest The destination for the converted uint16 data
  * @param numSamples The number of samples to convert
@@ -330,8 +331,11 @@ static inline void convertFloatToInt16LE(const float* source,
   auto intData = static_cast<char*>(dest);
 
   for (SizeType i = 0; i < numSamples; ++i) {
-    auto clampedValue =
-        std::clamp(maxVal * static_cast<double>(source[i]), -maxVal, maxVal);
+    // NaN has no int16 value: std::clamp returns it unchanged, and casting it
+    // to an integer is undefined behavior, so write 0 instead
+    const double value =
+        std::isnan(source[i]) ? 0.0 : static_cast<double>(source[i]);
+    auto clampedValue = std::clamp(maxVal * value, -maxVal, maxVal);
     auto intValue =
         static_cast<uint16_t>(static_cast<int16_t>(std::round(clampedValue)));
     intValue = detail::to_little_endian_u16(intValue);
