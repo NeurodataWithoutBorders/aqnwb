@@ -2734,3 +2734,19 @@ TEST_CASE("createAttribute replaces an existing attribute of another size",
   REQUIRE(blockInt.data == std::vector<float> {4.0f, 5.0f, 6.0f});
   hdf5io.close();
 }
+
+TEST_CASE("createAttribute fails without throwing if HDF5 cannot write",
+          "[hdf5io]")
+{
+  std::string path = getTestFilePath("testAttributeWriteFailure.h5");
+  IO::HDF5::HDF5IO hdf5io(path);
+  hdf5io.open();
+  REQUIRE(hdf5io.createAttribute(std::string("text"), "/", "label")
+          == Status::Success);
+  // A scalar number has the layout of the existing string attribute, so the
+  // attribute is kept, and HDF5 cannot convert a number to a string.
+  const int32_t number = 7;
+  REQUIRE(hdf5io.createAttribute(BaseDataType::I32, &number, "/", "label", 1)
+          == Status::Failure);
+  hdf5io.close();
+}
