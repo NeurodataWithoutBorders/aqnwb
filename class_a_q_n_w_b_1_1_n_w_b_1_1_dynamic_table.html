@@ -169,6 +169,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a2541ab21f542dfd45cfbcfe50314afd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds multiple rows to the table.  <br /></td></tr>
 <tr class="memitem:a882f5dfaa2441030ec14d3f4567137f8" id="r_a882f5dfaa2441030ec14d3f4567137f8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a882f5dfaa2441030ec14d3f4567137f8">getNumberOfRows</a> () const</td></tr>
 <tr class="memdesc:a882f5dfaa2441030ec14d3f4567137f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of rows in the table.  <br /></td></tr>
+<tr class="memitem:ae74c5411563ea84a97c106b882ef771f" id="r_ae74c5411563ea84a97c106b882ef771f"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae74c5411563ea84a97c106b882ef771f">getRowIndices</a> (const std::vector&lt; int64_t &gt; &amp;ids) const</td></tr>
+<tr class="memdesc:ae74c5411563ea84a97c106b882ef771f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the row indices of the rows with the given ids.  <br /></td></tr>
+<tr class="memitem:a37319a6c8685c64e1487ac426677892a" id="r_a37319a6c8685c64e1487ac426677892a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a37319a6c8685c64e1487ac426677892a">getRowIndex</a> (int64_t id) const</td></tr>
+<tr class="memdesc:a37319a6c8685c64e1487ac426677892a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the row index of the row with the given id.  <br /></td></tr>
 <tr class="memitem:ad2623ad55b9abf7df29b39b85ea970da" id="r_ad2623ad55b9abf7df29b39b85ea970da"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="namespace_a_q_n_w_b_1_1_types.html#a6e60aeea6e3cf6ed2677338844fdab4a">AQNWB::Types::RowData</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad2623ad55b9abf7df29b39b85ea970da">readRows</a> (<a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> start=0, <a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> count=<a class="el" href="namespace_a_q_n_w_b_1_1_types.html#a489c41cdd124123f0595271873e00dbe">Types::SizeTypeNotSet</a>, const std::vector&lt; std::string &gt; &amp;colNames={}, bool includeId=true)</td></tr>
 <tr class="memdesc:ad2623ad55b9abf7df29b39b85ea970da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read rows from the table.  <br /></td></tr>
 <tr class="memitem:ad9af4140c83b8dd49b842879be66a2f5" id="r_ad9af4140c83b8dd49b842879be66a2f5"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad9af4140c83b8dd49b842879be66a2f5">toString</a> (<a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> start=0, <a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> count=<a class="el" href="namespace_a_q_n_w_b_1_1_types.html#a489c41cdd124123f0595271873e00dbe">Types::SizeTypeNotSet</a>, const std::vector&lt; std::string &gt; &amp;colNames={}, bool includeId=true)</td></tr>
@@ -1111,7 +1115,7 @@ Here is the call graph for this function:</div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a3bda836de57a5ca68a768561a27ffdd1_icgraph.svg" width="100%" height="474"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a3bda836de57a5ca68a768561a27ffdd1_icgraph.svg" width="100%" height="523"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1375,6 +1379,87 @@ Here is the call graph for this function:</div>
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a882f5dfaa2441030ec14d3f4567137f8_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a37319a6c8685c64e1487ac426677892a" name="a37319a6c8685c64e1487ac426677892a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37319a6c8685c64e1487ac426677892a">&#9670;&#160;</a></span>getRowIndex()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> DynamicTable::getRowIndex </td>
+          <td>(</td>
+          <td class="paramtype">int64_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Get the row index of the row with the given id. </p>
+<p>Convenience function for getRowIndices for a single id. Each call reads the <span class="tt">id</span> column and builds the lookup of the ids again, so use getRowIndices to look up multiple ids at once.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>The row id to look up. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The row index, or <a class="el" href="namespace_a_q_n_w_b_1_1_types.html#a489c41cdd124123f0595271873e00dbe" title="Value to use to indicate that a SizeType index is not set.">Types::SizeTypeNotSet</a> if the id is not in the table. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the <span class="tt">id</span> column does not exist or does not have an integer data type. </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a37319a6c8685c64e1487ac426677892a_cgraph.svg" width="100%" height="500"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="ae74c5411563ea84a97c106b882ef771f" name="ae74c5411563ea84a97c106b882ef771f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae74c5411563ea84a97c106b882ef771f">&#9670;&#160;</a></span>getRowIndices()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; <a class="el" href="_channel_8hpp.html#aa890fbdbba8cf62d61a471a1f84537e9">SizeType</a> &gt; DynamicTable::getRowIndices </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; int64_t &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>ids</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Get the row indices of the rows with the given ids. </p>
+<p>Reads the <span class="tt">id</span> column once and looks up each id. The ids of a table must be unique. This is not checked, and the result for an id that occurs in more than one row is unspecified.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ids</td><td>The row ids to look up. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The row index for each id, or <a class="el" href="namespace_a_q_n_w_b_1_1_types.html#a489c41cdd124123f0595271873e00dbe" title="Value to use to indicate that a SizeType index is not set.">Types::SizeTypeNotSet</a> if the id is not in the table. </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the <span class="tt">id</span> column does not exist or does not have an integer data type. </td></tr>
+  </table>
+  </dd>
+</dl>
+<div class="dynheader">
+Here is the call graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_ae74c5411563ea84a97c106b882ef771f_cgraph.svg" width="100%" height="500"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div class="dynheader">
+Here is the caller graph for this function:</div>
+<div class="dyncontent">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_ae74c5411563ea84a97c106b882ef771f_icgraph.svg" width="466" height="52"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1652,7 +1737,7 @@ Here is the call graph for this function:</div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_af7db33b4f56fa8d6586bfcdc535ed430_icgraph.svg" width="100%" height="474"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_af7db33b4f56fa8d6586bfcdc535ed430_icgraph.svg" width="100%" height="523"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1689,7 +1774,7 @@ Here is the call graph for this function:</div>
 <div class="dynheader">
 Here is the caller graph for this function:</div>
 <div class="dyncontent">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a6333bae28289cf9c88f5b03c5de9baa6_icgraph.svg" width="100%" height="474"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table_a6333bae28289cf9c88f5b03c5de9baa6_icgraph.svg" width="100%" height="523"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>

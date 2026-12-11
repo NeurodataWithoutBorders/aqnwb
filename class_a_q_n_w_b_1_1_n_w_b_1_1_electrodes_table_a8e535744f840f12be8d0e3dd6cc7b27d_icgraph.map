@@ -1,5 +1,7 @@
 <map id="AQNWB::NWB::ElectrodesTable::create" name="AQNWB::NWB::ElectrodesTable::create">
-<area shape="rect" id="Node000001" title=" " alt="" coords="227,5,440,46"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad129b18fa04fe8eea386bd30398a3223" title="Create ElectrodesTable. Note, this function will fail if the file is in a mode where new objects cann..." alt="" coords="5,5,179,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="208,26,179,28,179,23,214,25"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="265,39,478,79"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad129b18fa04fe8eea386bd30398a3223" title="Create ElectrodesTable. Note, this function will fail if the file is in a mode where new objects cann..." alt="" coords="24,5,198,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="246,44,198,39,198,34,252,43"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#adb918a9d0425b638dd4e8151faa81988" title="Initializes the Electrical Series." alt="" coords="5,71,217,111"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="246,74,217,81,217,75,252,74"/>
 </map>

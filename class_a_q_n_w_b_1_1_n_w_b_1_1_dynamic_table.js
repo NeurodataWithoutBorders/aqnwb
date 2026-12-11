@@ -33,6 +33,8 @@ var class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table =
     [ "getConfiguredColumn", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ae2b004bec9b8e3411e999e3f177a1542", null ],
     [ "getNamespace", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a92b40bccab43dde705a6fa86872cea32", null ],
     [ "getNumberOfRows", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a882f5dfaa2441030ec14d3f4567137f8", null ],
+    [ "getRowIndex", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a37319a6c8685c64e1487ac426677892a", null ],
+    [ "getRowIndices", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ae74c5411563ea84a97c106b882ef771f", null ],
     [ "getTypeName", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ae55c617c34e682979efa695f422f295a", null ],
     [ "initialize", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a98edee39e873a4246b928a112d41819d", null ],
     [ "loadConfiguredColumnsFromFile", "class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a9538766579a7b74e216d450f9abb17e1", null ],

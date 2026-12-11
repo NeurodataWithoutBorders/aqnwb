@@ -1,218 +1,218 @@
 <map id="AQNWB::mergePaths" name="AQNWB::mergePaths">
-<area shape="rect" id="Node000001" title="Merge two paths into a single path, handling extra trailing and starting &quot;/&quot;." alt="" coords="7055,998,7206,1024"/>
-<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#ad29195cacd9a6c40fb8de417318c9cef" title="Sets up the ElectrodesTable by adding electrodes and their metadata." alt="" coords="6794,5,7007,46"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="7127,981,7125,799,7121,666,7112,522,7097,378,7075,245,7061,187,7045,135,7026,93,7005,61,6993,49,6994,44,7009,57,7031,90,7050,134,7066,185,7080,244,7102,377,7117,522,7126,666,7131,799,7132,984"/>
-<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ab5d214fb6eb95bcaf0f4988b12e2b2db" title="Adds a column of references to the table." alt="" coords="6799,71,7002,111"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="7127,981,7123,810,7118,687,7108,553,7093,419,7071,296,7043,195,7025,156,7005,126,6993,114,6994,109,7009,123,7030,153,7048,193,7077,295,7098,418,7113,552,7123,686,7129,810,7131,984"/>
-<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aaf2e07b4e912fc34ab052d38f92e6cdd" title="Saves the specification files for the schema." alt="" coords="6814,136,6987,177"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="7127,981,7120,823,7102,588,7087,466,7066,353,7039,260,7023,224,7005,197,6985,180,6987,174,7009,193,7028,222,7044,258,7071,352,7092,465,7108,587,7126,823,7131,985"/>
-<area shape="rect" id="Node000012" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af8313c0843d1c3bea6b3a2af44979106" title="Create SpikeEventSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="5262,455,5435,495"/>
-<area shape="poly" id="edge87_Node000001_Node000012" title=" " alt="" coords="7124,981,7111,879,7088,739,7072,669,7053,606,7031,555,7006,522,6976,507,6935,497,6885,492,6831,491,6641,498,5841,498,5621,493,5435,483,5435,478,5622,487,5841,492,6641,492,6831,485,6886,487,6936,492,6978,502,7009,518,7035,552,7058,604,7077,668,7093,738,7117,878,7129,984"/>
-<area shape="rect" id="Node000042" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a71bd7b910a7ec89bdaf36304d67bfef1" title="Creates the default file structure. Note, this function will fail if the file is in a mode where new ..." alt="" coords="6553,172,6726,213"/>
-<area shape="poly" id="edge70_Node000001_Node000042" title=" " alt="" coords="7127,981,7122,830,7105,608,7090,494,7069,390,7041,305,7024,273,7006,249,6987,236,6960,226,6888,210,6805,201,6727,196,6726,191,6805,196,6889,205,6961,221,6989,232,7009,245,7029,270,7046,303,7074,388,7095,493,7110,608,7127,830,7131,985"/>
-<area shape="rect" id="Node000043" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af12fed41b33bec072bc75e3504878f34" title="Initializes the NWB file by setting up the file structure." alt="" coords="6288,280,6462,321"/>
-<area shape="poly" id="edge96_Node000001_Node000043" title=" " alt="" coords="7126,981,7116,854,7096,673,7080,580,7060,497,7035,428,7021,403,7005,384,6989,371,6967,359,6911,340,6841,326,6764,316,6601,304,6462,302,6462,297,6601,299,6764,310,6842,321,6912,335,6969,355,6992,366,7009,380,7025,400,7040,426,7065,495,7085,579,7101,672,7122,853,7130,984"/>
-<area shape="rect" id="Node000044" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af911859ba3c21bd6c0d045a9fb112756" title="Configure a single data object." alt="" coords="6799,532,7002,573"/>
-<area shape="poly" id="edge39_Node000001_Node000044" title=" " alt="" coords="7128,981,7123,905,7107,799,7092,742,7071,686,7042,634,7005,588,6991,576,6992,571,7009,584,7047,631,7076,684,7097,741,7113,798,7129,905,7132,984"/>
-<area shape="rect" id="Node000048" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a8998fdce57022d34e4c02289838f6c22" title="Convenience factor method since the path is fixed to &#39;/general/subject&#39;." alt="" coords="6818,597,6983,638"/>
-<area shape="poly" id="edge43_Node000001_Node000048" title=" " alt="" coords="7125,981,7117,917,7097,830,7082,784,7062,739,7036,696,7006,658,6982,641,6983,636,7009,654,7041,693,7066,736,7087,782,7102,829,7122,916,7130,984"/>
-<area shape="rect" id="Node000049" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ad02a2c3803891f352dd2496b9ff1887b" title="Convenience function for creating data related attributes." alt="" coords="6808,712,6994,753"/>
-<area shape="poly" id="edge44_Node000001_Node000049" title=" " alt="" coords="7120,982,7106,939,7082,882,7049,824,7029,797,7006,773,6979,756,6981,751,7009,769,7033,793,7054,821,7087,880,7111,937,7125,985"/>
-<area shape="rect" id="Node000050" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ab025c3806934a010991fb56c94945ab4" title="Initializes the TimeSeries by creating NWB related attributes and writing the description and comment..." alt="" coords="6546,663,6732,703"/>
-<area shape="poly" id="edge98_Node000001_Node000050" title=" " alt="" coords="7126,981,7118,922,7099,844,7083,804,7063,766,7037,731,7006,702,6975,684,6941,671,6905,662,6868,657,6796,657,6730,665,6729,659,6796,652,6869,652,6906,657,6942,666,6977,679,7009,698,7041,727,7067,763,7088,802,7104,842,7123,921,7130,984"/>
-<area shape="rect" id="Node000065" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_intervals.html#a7b9808b4fb78b4dbd74f74a841774bef" title="Creates the default data specs for the TimeIntervals table." alt="" coords="6801,827,7000,867"/>
-<area shape="poly" id="edge61_Node000001_Node000065" title=" " alt="" coords="7109,984,7066,934,7038,906,7006,883,6983,871,6984,865,7009,878,7041,902,7070,930,7114,986"/>
-<area shape="rect" id="Node000066" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a6f45bb65ce5c7d3829b57d19b37601a3" title="Create a TimeIntervals table in the INTERVALS_PATH group. Note, this function will fail if the file i..." alt="" coords="6553,809,6726,850"/>
-<area shape="poly" id="edge88_Node000001_Node000066" title=" " alt="" coords="7119,982,7104,944,7081,897,7049,852,7029,833,7006,817,6969,801,6930,791,6889,786,6848,786,6770,796,6703,811,6702,806,6769,790,6848,781,6889,781,6931,786,6971,796,7009,813,7032,829,7053,849,7086,895,7109,942,7124,985"/>
-<area shape="rect" id="Node000071" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad129b18fa04fe8eea386bd30398a3223" title="Create ElectrodesTable. Note, this function will fail if the file is in a mode where new objects cann..." alt="" coords="6814,892,6987,933"/>
-<area shape="poly" id="edge67_Node000001_Node000071" title=" " alt="" coords="7092,990,7006,948,6974,936,6974,931,7008,943,7097,991"/>
-<area shape="rect" id="Node000072" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#adb7b63bfd0b0bb59469483f7c52d07b1" title="Create an EventsTable in the EVENTS_PATH group. Note, this function will fail if the file is in a mod..." alt="" coords="6814,957,6987,998"/>
-<area shape="poly" id="edge68_Node000001_Node000072" title=" " alt="" coords="7037,998,6988,993,6988,988,7043,998"/>
-<area shape="rect" id="Node000073" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a5ff28db415dd3102184e33a9324f6fd7" title="Create an EventsTable in the EVENTS_PATH group using a pre&#45;built column spec list." alt="" coords="6814,1023,6987,1063"/>
-<area shape="poly" id="edge69_Node000001_Node000073" title=" " alt="" coords="7037,1024,6988,1034,6988,1028,7043,1023"/>
-<area shape="rect" id="Node000074" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a4e85f5d8d9c99479c648e9c6ae07a4e7" title="Writes the fields of a GeneralMetadataSpec to /general." alt="" coords="6553,237,6726,278"/>
-<area shape="poly" id="edge71_Node000001_Node000074" title=" " alt="" coords="7127,981,7120,838,7103,630,7087,524,7066,428,7039,349,7023,320,7005,298,6976,276,6943,259,6907,247,6870,240,6795,237,6727,243,6726,238,6795,232,6870,235,6908,242,6945,254,6979,271,7009,294,7028,317,7044,347,7072,426,7093,523,7108,630,7126,838,7131,984"/>
-<area shape="rect" id="Node000075" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a79ccf333480f9a5440c594b34d0ef282" title="Create a MeaningsTable for a specific VectorData column in this DynamicTable." alt="" coords="6538,1080,6741,1121"/>
-<area shape="poly" id="edge74_Node000001_Node000075" title=" " alt="" coords="7100,1032,7057,1058,7008,1078,6940,1093,6870,1102,6742,1107,6741,1102,6869,1097,6939,1087,7007,1072,7054,1053,7095,1033"/>
-<area shape="rect" id="Node000076" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a3bda836de57a5ca68a768561a27ffdd1" title="Returns the instance of the class representing the named MeaningsTable field for write." alt="" coords="6799,1203,7002,1243"/>
-<area shape="poly" id="edge75_Node000001_Node000076" title=" " alt="" coords="7120,1037,7103,1074,7078,1115,7047,1156,7009,1192,6987,1205,6985,1200,7006,1188,7043,1153,7074,1112,7098,1071,7116,1040"/>
-<area shape="rect" id="Node000087" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a4344e75329b02b900931c5514f4dc768" title="Create a TimeIntervals table in the INTERVALS_PATH group using a pre&#45;built column spec list." alt="" coords="6814,1333,6987,1374"/>
-<area shape="poly" id="edge89_Node000001_Node000087" title=" " alt="" coords="7128,1038,7118,1099,7098,1174,7082,1214,7062,1253,7038,1290,7009,1322,6989,1336,6987,1331,7006,1318,7034,1287,7058,1251,7077,1212,7092,1173,7113,1097,7124,1041"/>
-<area shape="rect" id="Node000088" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a0b762c28ae74ea07599eb71bf2c5cfc6" title="Find the first object in the file whose path ends with the given name." alt="" coords="6824,1399,6978,1439"/>
-<area shape="poly" id="edge90_Node000001_Node000088" title=" " alt="" coords="7130,1038,7124,1110,7106,1203,7091,1252,7070,1301,7043,1347,7009,1388,6979,1407,6977,1402,7006,1384,7039,1344,7065,1299,7086,1251,7101,1201,7119,1109,7126,1042"/>
-<area shape="rect" id="Node000089" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_i_o.html#a19a6ef59de82aa2bcf97e24945b64742" title="Search for the first object (Group or Dataset) whose last path component matches name,..." alt="" coords="6804,1464,6998,1505"/>
-<area shape="poly" id="edge91_Node000001_Node000089" title=" " alt="" coords="7132,1037,7130,1120,7124,1173,7114,1230,7099,1290,7077,1349,7048,1404,7009,1453,6993,1466,6991,1461,7005,1449,7043,1401,7072,1346,7094,1288,7109,1229,7119,1172,7125,1119,7128,1041"/>
-<area shape="rect" id="Node000090" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a788603f4c9c2698aad610134ab89f8e1" title="Finds all datasets and groups of the given types in the HDF5 file." alt="" coords="6824,1529,6978,1570"/>
-<area shape="poly" id="edge92_Node000001_Node000090" title=" " alt="" coords="7128,1037,7115,1144,7090,1287,7074,1360,7055,1426,7033,1480,7009,1518,6979,1539,6977,1533,7005,1514,7029,1478,7050,1424,7069,1358,7085,1286,7109,1143,7124,1041"/>
-<area shape="rect" id="Node000091" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a1b9c28abd50f22cf2e0bca20380a12b9" title="Get the full name of the type from the attribute in the file." alt="" coords="6824,1595,6978,1635"/>
-<area shape="poly" id="edge93_Node000001_Node000091" title=" " alt="" coords="7129,1037,7117,1156,7094,1319,7078,1402,7059,1478,7036,1540,7009,1583,6995,1595,6979,1604,6977,1599,6992,1591,7005,1580,7031,1538,7054,1476,7073,1401,7089,1318,7112,1156,7125,1041"/>
-<area shape="rect" id="Node000092" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#adb918a9d0425b638dd4e8151faa81988" title="Initializes the Electrical Series." alt="" coords="6795,1660,7006,1701"/>
-<area shape="poly" id="edge94_Node000001_Node000092" title=" " alt="" coords="7129,1037,7120,1168,7098,1351,7082,1444,7062,1529,7038,1600,7024,1628,7009,1649,6993,1662,6991,1657,7005,1645,7020,1625,7033,1598,7057,1528,7077,1443,7093,1350,7115,1168,7126,1041"/>
-<area shape="rect" id="Node000093" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrode_group.html#a4e6311727089b081d56bd9d948aeacb2" title="Initializes the ElectrodeGroup object." alt="" coords="6796,1725,7006,1766"/>
-<area shape="poly" id="edge95_Node000001_Node000093" title=" " alt="" coords="7130,1038,7122,1180,7102,1382,7086,1486,7066,1581,7041,1660,7026,1690,7009,1714,6994,1727,6992,1722,7005,1711,7021,1688,7036,1658,7061,1580,7081,1485,7097,1381,7117,1180,7126,1042"/>
-<area shape="rect" id="Node000094" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#affbc741c12e907450502581af769e044" title="Initialize the object." alt="" coords="6818,1791,6983,1831"/>
-<area shape="poly" id="edge97_Node000001_Node000094" title=" " alt="" coords="7130,1037,7125,1192,7106,1413,7091,1527,7070,1632,7043,1719,7027,1753,7009,1780,6984,1798,6982,1793,7005,1776,7023,1751,7038,1717,7065,1631,7085,1526,7101,1412,7119,1191,7127,1041"/>
-<area shape="rect" id="Node000095" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a6486ed799d4c499232718b1a66376e85" title="Read an arbitrary column of the DynamicTable." alt="" coords="6799,1137,7002,1178"/>
-<area shape="poly" id="edge99_Node000001_Node000095" title=" " alt="" coords="7110,1034,7065,1079,7009,1121,6971,1139,6970,1134,7006,1117,7062,1075,7105,1036"/>
-<area shape="rect" id="Node000096" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_registered_type.html#adc5ba3d9e27c74f8181944e505bba6e5" title="Support reading of arbitrary fields by their relative path." alt="" coords="6795,1856,7006,1897"/>
-<area shape="poly" id="edge103_Node000001_Node000096" title=" " alt="" coords="7131,1037,7127,1203,7110,1444,7095,1569,7074,1684,7046,1779,7029,1816,7009,1845,6994,1858,6992,1853,7005,1841,7024,1814,7041,1777,7068,1682,7089,1568,7105,1443,7121,1203,7127,1041"/>
-<area shape="rect" id="Node000097" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a6333bae28289cf9c88f5b03c5de9baa6" title="Returns the instance of the class representing the named MeaningsTable field." alt="" coords="6799,1268,7002,1309"/>
-<area shape="poly" id="edge104_Node000001_Node000097" title=" " alt="" coords="7125,1038,7111,1087,7088,1145,7055,1205,7033,1233,7009,1257,6989,1270,6988,1265,7006,1253,7029,1229,7050,1202,7084,1143,7106,1085,7121,1041"/>
-<area shape="rect" id="Node000098" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a66e291c3f0d3e0c104a74e0389c6f0c3" title="Constructor." alt="" coords="6818,1921,6983,1962"/>
-<area shape="poly" id="edge106_Node000001_Node000098" title=" " alt="" coords="7131,1037,7129,1214,7123,1339,7114,1475,7099,1610,7077,1735,7064,1790,7048,1839,7030,1879,7009,1910,6984,1929,6982,1924,7005,1907,7025,1876,7043,1837,7059,1789,7072,1734,7094,1609,7108,1474,7118,1339,7124,1214,7127,1041"/>
-<area shape="rect" id="Node000099" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a92eb896e9be793abc96417c4079d998f" title="Constructor for Subject." alt="" coords="6818,417,6983,458"/>
-<area shape="poly" id="edge107_Node000001_Node000099" title=" " alt="" coords="7124,981,7110,873,7086,722,7070,645,7051,575,7029,517,7005,478,6983,460,6984,455,7009,475,7034,515,7056,573,7075,644,7091,721,7115,873,7128,984"/>
-<area shape="rect" id="Node000105" href="$class_a_q_n_w_b_1_1_i_o_1_1_link_array_data_set_config.html#a005446a702308bafc732b3c4b9520a94" title="Validates the target dataset against expected requirements." alt="" coords="6808,1987,6993,2027"/>
-<area shape="poly" id="edge116_Node000001_Node000105" title=" " alt="" coords="7131,1038,7131,1226,7126,1360,7118,1506,7103,1652,7081,1786,7067,1846,7050,1898,7031,1942,7009,1975,6994,1989,6992,1984,7005,1972,7027,1939,7045,1896,7062,1845,7076,1785,7098,1651,7112,1505,7121,1359,7126,1225,7128,1042"/>
-<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a8c91ac320289a2bdc6c55aeb78b4a1ad" title="Finalizes the ElectrodesTable." alt="" coords="6533,57,6746,98"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="6781,85,6747,86,6746,80,6786,85"/>
-<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a2f74050c96301fd6dc939e47d14d8fb8" title=" " alt="" coords="6281,187,6469,227"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="6796,150,6671,152,6602,155,6533,163,6482,174,6433,189,6432,183,6480,169,6532,158,6601,150,6671,146,6801,150"/>
-<area shape="poly" id="edge36_Node000005_Node000042" title=" " alt="" coords="6796,171,6727,183,6726,178,6801,170"/>
-<area shape="rect" id="Node000007" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3fe7a591293e64ca560f52f77fc59b57" title=" " alt="" coords="6008,227,6202,267"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="6263,224,6203,235,6202,230,6268,223"/>
-<area shape="rect" id="Node000008" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a1609e4048024fdbf5776df794cba91de" title=" " alt="" coords="5756,265,5929,306"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="5989,264,5930,275,5929,270,5995,263"/>
-<area shape="rect" id="Node000009" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a116bb371a6ef2fec0a442530ce4c5344" title=" " alt="" coords="5504,285,5678,326"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="5738,294,5679,301,5678,296,5743,293"/>
-<area shape="rect" id="Node000010" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aab00aa182159eb7bee98657b42801a34" title="Create AnnotationSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="5262,220,5435,261"/>
-<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="5496,281,5427,264,5427,259,5501,281"/>
-<area shape="rect" id="Node000011" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ae81ae76dea35d15be25ac40b32926e93" title="Create ElectricalSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="5262,285,5435,326"/>
-<area shape="poly" id="edge10_Node000009_Node000011" title=" " alt="" coords="5486,306,5436,308,5435,303,5492,305"/>
-<area shape="poly" id="edge11_Node000009_Node000012" title=" " alt="" coords="5550,334,5380,456,5378,452,5546,336"/>
-<area shape="rect" id="Node000013" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a76e1d15137f71cfc7e446afe298f0363" title=" " alt="" coords="5256,351,5441,391"/>
-<area shape="poly" id="edge12_Node000009_Node000013" title=" " alt="" coords="5496,331,5427,353,5426,347,5501,330"/>
-<area shape="rect" id="Node000014" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a18f2c6fb71dd2086c11a51b178bdf1cd" title=" " alt="" coords="5027,351,5200,391"/>
-<area shape="poly" id="edge13_Node000013_Node000014" title=" " alt="" coords="5237,371,5202,374,5201,368,5243,371"/>
-<area shape="rect" id="Node000015" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a842c1887072a2c15623a65e948c616d3" title=" " alt="" coords="4793,351,4966,391"/>
-<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="5009,371,4967,374,4966,368,5015,371"/>
-<area shape="rect" id="Node000016" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a550defd9bc5eb5c9b083b1882ff7d9e9" title=" " alt="" coords="4558,351,4732,391"/>
-<area shape="poly" id="edge15_Node000015_Node000016" title=" " alt="" coords="4775,371,4733,374,4732,368,4780,371"/>
-<area shape="rect" id="Node000017" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad5da8d6471de64b78871264d5c308f6d" title=" " alt="" coords="4324,351,4498,391"/>
-<area shape="poly" id="edge16_Node000016_Node000017" title=" " alt="" coords="4541,371,4498,374,4497,368,4546,371"/>
-<area shape="rect" id="Node000018" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8fc9a82a6dbbf7c413d8e8cf5d4ded5f" title=" " alt="" coords="4090,351,4263,391"/>
-<area shape="poly" id="edge17_Node000017_Node000018" title=" " alt="" coords="4306,371,4264,374,4263,368,4312,371"/>
-<area shape="rect" id="Node000019" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aa60ba181a466d5c37f587610e7976b58" title=" " alt="" coords="3856,351,4029,391"/>
-<area shape="poly" id="edge18_Node000018_Node000019" title=" " alt="" coords="4072,372,4030,374,4029,368,4077,370"/>
-<area shape="rect" id="Node000020" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a96d5b68c451f20cb39201b2ffc078f6c" title=" " alt="" coords="3621,351,3794,391"/>
-<area shape="poly" id="edge19_Node000019_Node000020" title=" " alt="" coords="3838,372,3795,374,3794,368,3843,370"/>
-<area shape="rect" id="Node000021" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ac5b77ca3e6e2e86968cfa2fae7f6ee46" title=" " alt="" coords="3387,351,3560,391"/>
-<area shape="poly" id="edge20_Node000020_Node000021" title=" " alt="" coords="3603,372,3561,374,3560,368,3609,370"/>
-<area shape="rect" id="Node000022" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a49625d44c56903bf4a52213879dc5867" title=" " alt="" coords="3159,351,3332,391"/>
-<area shape="poly" id="edge21_Node000021_Node000022" title=" " alt="" coords="3369,372,3334,374,3332,368,3374,370"/>
-<area shape="rect" id="Node000023" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a206ba084dbcf342e5e269f3ec37d6ddf" title=" " alt="" coords="2938,351,3111,391"/>
-<area shape="poly" id="edge22_Node000022_Node000023" title=" " alt="" coords="3141,372,3112,374,3111,368,3146,370"/>
-<area shape="rect" id="Node000024" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ac7d8bb6d72b63acf45a548b8e43e6e17" title=" " alt="" coords="2716,351,2890,391"/>
-<area shape="poly" id="edge23_Node000023_Node000024" title=" " alt="" coords="2920,372,2891,374,2890,368,2925,370"/>
-<area shape="rect" id="Node000025" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a36b8fdbe33e6b5d3023b2e7823f85d7b" title=" " alt="" coords="2495,351,2668,391"/>
-<area shape="poly" id="edge24_Node000024_Node000025" title=" " alt="" coords="2698,372,2670,374,2668,368,2703,370"/>
-<area shape="rect" id="Node000026" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a5fca5623b44b1d448ebaddafc5ef3be4" title=" " alt="" coords="2274,351,2447,391"/>
-<area shape="poly" id="edge25_Node000025_Node000026" title=" " alt="" coords="2477,372,2448,374,2447,368,2482,370"/>
-<area shape="rect" id="Node000027" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3bd4e4aab65a944ea4ee40d905ad5d28" title=" " alt="" coords="2052,351,2226,391"/>
-<area shape="poly" id="edge26_Node000026_Node000027" title=" " alt="" coords="2256,372,2227,374,2225,368,2261,370"/>
-<area shape="rect" id="Node000028" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ace89148e0e9c290ef44e74676c11dd36" title=" " alt="" coords="1831,351,2004,391"/>
-<area shape="poly" id="edge27_Node000027_Node000028" title=" " alt="" coords="2034,372,2006,374,2004,368,2039,370"/>
-<area shape="rect" id="Node000029" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a82b030eddb2a6a34d98e968c22a75b26" title=" " alt="" coords="1597,351,1783,391"/>
-<area shape="poly" id="edge28_Node000028_Node000029" title=" " alt="" coords="1813,372,1784,373,1782,369,1818,370"/>
-<area shape="rect" id="Node000030" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8654e5b838b305eda716fd81601101de" title=" " alt="" coords="1375,351,1549,391"/>
-<area shape="poly" id="edge29_Node000029_Node000030" title=" " alt="" coords="1579,372,1550,373,1548,369,1584,370"/>
-<area shape="rect" id="Node000031" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a2a132886b5369537f717fdcc80bc9b49" title=" " alt="" coords="1112,351,1327,391"/>
-<area shape="poly" id="edge30_Node000030_Node000031" title=" " alt="" coords="1357,372,1329,373,1327,369,1362,370"/>
-<area shape="rect" id="Node000032" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af515ce14c705e833c1ad96837cbe92d8" title=" " alt="" coords="891,351,1064,391"/>
-<area shape="poly" id="edge31_Node000031_Node000032" title=" " alt="" coords="1094,372,1066,373,1063,369,1099,370"/>
-<area shape="rect" id="Node000033" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3cebcab2c5ed464414d3c566e08a5b7f" title=" " alt="" coords="669,351,843,391"/>
-<area shape="poly" id="edge32_Node000032_Node000033" title=" " alt="" coords="873,372,845,373,842,369,877,370"/>
-<area shape="rect" id="Node000034" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aa928ef570b33a28a2ba83b8edff18d79" title=" " alt="" coords="448,351,621,391"/>
-<area shape="poly" id="edge33_Node000033_Node000034" title=" " alt="" coords="652,373,623,373,620,369,656,369"/>
-<area shape="rect" id="Node000035" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad0a87b247b8b3ff2fe16a19eaad0767a" title=" " alt="" coords="227,351,400,391"/>
-<area shape="poly" id="edge34_Node000034_Node000035" title=" " alt="" coords="430,373,402,373,399,369,435,369"/>
-<area shape="rect" id="Node000036" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ac63d558546622aae6157a8ecd82cf446" title=" " alt="" coords="5,351,179,391"/>
-<area shape="poly" id="edge35_Node000035_Node000036" title=" " alt="" coords="209,373,181,373,177,369,213,369"/>
-<area shape="poly" id="edge37_Node000042_Node000006" title=" " alt="" coords="6534,198,6469,204,6469,199,6540,198"/>
-<area shape="poly" id="edge38_Node000042_Node000043" title=" " alt="" coords="6556,217,6534,228,6417,282,6415,277,6532,223,6550,219"/>
-<area shape="rect" id="Node000045" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af6bee79f772707a66de379c6f207e971" title="Adds a column to the table from a DataSpecPtr." alt="" coords="6538,532,6741,573"/>
-<area shape="poly" id="edge40_Node000044_Node000045" title=" " alt="" coords="6781,553,6742,555,6741,550,6786,552"/>
-<area shape="rect" id="Node000046" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a37d84b97bc18f362d6bc76e58afaf2a3" title="Configure multiple data objects." alt="" coords="6538,597,6741,638"/>
-<area shape="poly" id="edge41_Node000044_Node000046" title=" " alt="" coords="6804,576,6724,599,6723,594,6799,578"/>
-<area shape="rect" id="Node000047" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a98edee39e873a4246b928a112d41819d" title="Initializes the DynamicTable object by creating NWB attributes and optional configured data columns." alt="" coords="6273,597,6477,638"/>
-<area shape="poly" id="edge42_Node000046_Node000047" title=" " alt="" coords="6520,618,6477,620,6477,615,6525,617"/>
-<area shape="poly" id="edge45_Node000049_Node000050" title=" " alt="" coords="6790,712,6733,703,6733,698,6795,712"/>
-<area shape="rect" id="Node000051" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a87984ba6f9d5f86a3ba8a8c30e760683" title=" " alt="" coords="6546,728,6732,769"/>
-<area shape="poly" id="edge46_Node000049_Node000051" title=" " alt="" coords="6790,739,6733,745,6733,740,6795,739"/>
-<area shape="rect" id="Node000052" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af265a39e34b4fcf8b9db260775c6d73f" title=" " alt="" coords="6282,703,6468,743"/>
-<area shape="poly" id="edge47_Node000051_Node000052" title=" " alt="" coords="6528,738,6469,735,6469,729,6534,738"/>
-<area shape="rect" id="Node000053" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a6e74b051a3ea578a41ee33191f1ccf37" title=" " alt="" coords="6012,703,6198,743"/>
-<area shape="poly" id="edge48_Node000052_Node000053" title=" " alt="" coords="6263,723,6199,726,6198,720,6269,723"/>
-<area shape="rect" id="Node000054" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ab27f0f2b819123b27cf38ab0b6310fed" title=" " alt="" coords="5749,703,5936,743"/>
-<area shape="poly" id="edge49_Node000053_Node000054" title=" " alt="" coords="5993,723,5936,726,5936,720,5999,723"/>
-<area shape="rect" id="Node000055" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ad6bc67f0ab42e8aeaeeef1b1b51c082d" title=" " alt="" coords="5498,703,5684,743"/>
-<area shape="poly" id="edge50_Node000054_Node000055" title=" " alt="" coords="5731,723,5685,726,5684,720,5736,723"/>
-<area shape="rect" id="Node000056" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a055a5a6a5b9bebbd3f517cdb59ebd65a" title=" " alt="" coords="5255,703,5441,743"/>
-<area shape="poly" id="edge51_Node000055_Node000056" title=" " alt="" coords="5480,723,5442,726,5442,720,5485,723"/>
-<area shape="rect" id="Node000057" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af32a022bd96207ee5eb2b26ac6ae8d2e" title=" " alt="" coords="5021,703,5207,743"/>
-<area shape="poly" id="edge52_Node000056_Node000057" title=" " alt="" coords="5237,723,5208,726,5207,720,5242,723"/>
-<area shape="rect" id="Node000058" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a3a85691477ada29012a8cb1a2ab4fb5e" title=" " alt="" coords="4786,703,4973,743"/>
-<area shape="poly" id="edge53_Node000057_Node000058" title=" " alt="" coords="5003,723,4973,726,4973,720,5008,723"/>
-<area shape="rect" id="Node000059" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ade7280dcb98b4ce03104a3b9b7ee89d5" title=" " alt="" coords="4552,703,4738,743"/>
-<area shape="poly" id="edge54_Node000058_Node000059" title=" " alt="" coords="4768,723,4739,726,4738,720,4774,723"/>
-<area shape="rect" id="Node000060" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#aada7da514e40b99b1b7ff897c92f5b2d" title=" " alt="" coords="4318,703,4504,743"/>
-<area shape="poly" id="edge55_Node000059_Node000060" title=" " alt="" coords="4534,723,4505,726,4504,720,4539,723"/>
-<area shape="rect" id="Node000061" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a05f88b4ef3d51fd24e79f8f61df60b5c" title=" " alt="" coords="4083,703,4270,743"/>
-<area shape="poly" id="edge56_Node000060_Node000061" title=" " alt="" coords="4300,723,4271,726,4270,720,4305,723"/>
-<area shape="rect" id="Node000062" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a64808096931f82dbd378b2c21679ba03" title=" " alt="" coords="3849,703,4035,743"/>
-<area shape="poly" id="edge57_Node000061_Node000062" title=" " alt="" coords="4065,723,4036,726,4035,720,4071,723"/>
-<area shape="rect" id="Node000063" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a32e11a8254db9fad8682fc8d8d118370" title=" " alt="" coords="3615,703,3801,743"/>
-<area shape="poly" id="edge58_Node000062_Node000063" title=" " alt="" coords="3831,723,3802,726,3801,720,3836,723"/>
-<area shape="rect" id="Node000064" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a185cdbb22cb299862e950576a6c9ecab" title=" " alt="" coords="3380,703,3567,743"/>
-<area shape="poly" id="edge59_Node000063_Node000064" title=" " alt="" coords="3597,723,3568,726,3567,720,3602,723"/>
-<area shape="poly" id="edge60_Node000064_Node000064" title=" " alt="" coords="3509,687,3497,684,3473,681,3452,683,3439,688,3434,694,3435,703,3431,701,3428,693,3435,684,3451,678,3474,676,3498,678,3514,687"/>
-<area shape="poly" id="edge62_Node000065_Node000066" title=" " alt="" coords="6783,840,6727,838,6726,833,6788,839"/>
-<area shape="rect" id="Node000070" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_intervals.html#a0de89711cca0902234ae9dc0a9261f09" title="Initializes the TimeIntervals table." alt="" coords="6540,875,6739,915"/>
-<area shape="poly" id="edge66_Node000065_Node000070" title=" " alt="" coords="6788,868,6740,879,6739,874,6783,869"/>
-<area shape="rect" id="Node000067" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a605a7ea462b38135d0ee6f95447dd8f0" title="Create the Epochs table in the INTERVALS_PATH group." alt="" coords="6288,768,6462,809"/>
-<area shape="poly" id="edge63_Node000066_Node000067" title=" " alt="" coords="6535,814,6462,805,6462,799,6540,814"/>
-<area shape="rect" id="Node000068" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a318c4be532893dafd593f6d9ccf99684" title="Create the Invalid Times table in the INTERVALS_PATH group." alt="" coords="6288,833,6462,874"/>
-<area shape="poly" id="edge64_Node000066_Node000068" title=" " alt="" coords="6535,839,6463,848,6462,843,6540,839"/>
-<area shape="rect" id="Node000069" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8b42c61ec6bf627b3eebd2dc2f06bbbd" title="Create the Trials table in the INTERVALS_PATH group." alt="" coords="6288,899,6462,939"/>
-<area shape="poly" id="edge65_Node000066_Node000069" title=" " alt="" coords="6556,855,6534,865,6486,888,6450,901,6448,896,6484,883,6532,861,6550,856"/>
-<area shape="poly" id="edge72_Node000074_Node000006" title=" " alt="" coords="6535,238,6469,228,6469,222,6540,238"/>
-<area shape="poly" id="edge73_Node000074_Node000043" title=" " alt="" coords="6535,275,6463,289,6462,284,6540,273"/>
-<area shape="rect" id="Node000077" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af7db33b4f56fa8d6586bfcdc535ed430" title=" " alt="" coords="6538,1259,6741,1299"/>
-<area shape="poly" id="edge76_Node000076_Node000077" title=" " alt="" coords="6791,1247,6738,1261,6737,1255,6785,1248"/>
-<area shape="rect" id="Node000078" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a882f5dfaa2441030ec14d3f4567137f8" title="Get the number of rows in the table." alt="" coords="6273,1299,6477,1339"/>
-<area shape="poly" id="edge77_Node000077_Node000078" title=" " alt="" coords="6525,1296,6477,1306,6477,1301,6520,1297"/>
-<area shape="rect" id="Node000079" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ad2623ad55b9abf7df29b39b85ea970da" title="Read rows from the table." alt="" coords="6003,1241,6206,1282"/>
-<area shape="poly" id="edge86_Node000077_Node000079" title=" " alt="" coords="6520,1275,6207,1268,6207,1262,6525,1275"/>
-<area shape="rect" id="Node000081" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a9538766579a7b74e216d450f9abb17e1" title="Load all configured columns and row element identifiers from the file." alt="" coords="6265,1133,6485,1174"/>
-<area shape="poly" id="edge80_Node000077_Node000081" title=" " alt="" coords="6578,1251,6419,1177,6420,1172,6583,1252"/>
-<area shape="rect" id="Node000085" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a34446a9d6ea954899edd127b6704820d" title=" " alt="" coords="6273,1364,6477,1405"/>
-<area shape="poly" id="edge84_Node000077_Node000085" title=" " alt="" coords="6587,1306,6486,1353,6450,1366,6448,1361,6484,1349,6582,1307"/>
-<area shape="poly" id="edge78_Node000078_Node000079" title=" " alt="" coords="6259,1295,6204,1285,6204,1280,6264,1295"/>
-<area shape="rect" id="Node000080" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ad9af4140c83b8dd49b842879be66a2f5" title="Convert the table to a string representation." alt="" coords="5741,1241,5944,1282"/>
-<area shape="poly" id="edge79_Node000079_Node000080" title=" " alt="" coords="5985,1262,5945,1264,5944,1259,5990,1261"/>
-<area shape="rect" id="Node000082" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ac43e333295fe72f2d87f0e88ced5be55" title="Ensure that all configured columns are loaded from the file." alt="" coords="5992,1133,6217,1174"/>
-<area shape="poly" id="edge81_Node000081_Node000082" title=" " alt="" coords="6247,1154,6218,1156,6218,1151,6252,1153"/>
-<area shape="rect" id="Node000083" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a2541ab21f542dfd45cfbcfe50314afd6" title="Adds multiple rows to the table." alt="" coords="5741,1133,5944,1174"/>
-<area shape="poly" id="edge82_Node000082_Node000083" title=" " alt="" coords="5974,1154,5945,1156,5944,1151,5979,1153"/>
-<area shape="rect" id="Node000084" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a7fb6730f68879bbba07b968cdecac4ba" title="Adds a single row to the table." alt="" coords="5489,1133,5693,1174"/>
-<area shape="poly" id="edge83_Node000083_Node000084" title=" " alt="" coords="5723,1154,5693,1156,5693,1151,5728,1153"/>
-<area shape="rect" id="Node000086" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a92ecab6494bb67f71a6c2eadb8c1978d" title=" " alt="" coords="6003,1364,6206,1405"/>
-<area shape="poly" id="edge85_Node000085_Node000086" title=" " alt="" coords="6255,1384,6207,1387,6207,1382,6261,1384"/>
-<area shape="poly" id="edge100_Node000095_Node000075" title=" " alt="" coords="6788,1133,6735,1124,6735,1119,6793,1134"/>
-<area shape="poly" id="edge102_Node000095_Node000079" title=" " alt="" coords="6786,1173,6207,1251,6206,1246,6781,1173"/>
-<area shape="poly" id="edge101_Node000095_Node000081" title=" " alt="" coords="6781,1157,6485,1157,6485,1152,6786,1157"/>
-<area shape="poly" id="edge105_Node000097_Node000077" title=" " alt="" coords="6781,1284,6742,1285,6741,1280,6786,1284"/>
-<area shape="poly" id="edge115_Node000099_Node000099" title=" " alt="" coords="6937,402,6924,398,6901,396,6879,398,6865,403,6860,409,6862,418,6858,415,6855,407,6862,398,6878,393,6901,391,6926,393,6942,402"/>
-<area shape="rect" id="Node000100" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a9855c9b30feab3f8c887b1773ee8b992" title=" " alt="" coords="6557,352,6722,393"/>
-<area shape="poly" id="edge108_Node000099_Node000100" title=" " alt="" coords="6801,413,6722,395,6722,390,6806,413"/>
-<area shape="rect" id="Node000101" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a9a2858c37a60aadb35488a9c428bac96" title=" " alt="" coords="6557,417,6722,458"/>
-<area shape="poly" id="edge110_Node000099_Node000101" title=" " alt="" coords="6800,438,6722,440,6721,435,6805,437"/>
-<area shape="poly" id="edge109_Node000100_Node000043" title=" " alt="" coords="6545,347,6453,324,6453,319,6550,347"/>
-<area shape="rect" id="Node000102" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a364f97dcd95e11fba3412bf0bcbf1b0f" title=" " alt="" coords="6293,417,6457,458"/>
-<area shape="poly" id="edge111_Node000101_Node000102" title=" " alt="" coords="6539,438,6458,440,6457,435,6544,437"/>
-<area shape="rect" id="Node000103" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a7e6533a5f2a23f98ce0744d56e60e977" title=" " alt="" coords="6022,417,6187,458"/>
-<area shape="poly" id="edge112_Node000102_Node000103" title=" " alt="" coords="6275,438,6188,440,6187,435,6280,437"/>
-<area shape="rect" id="Node000104" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a5526aff2ea97ca5bded72f6c47bb27dd" title=" " alt="" coords="5760,417,5924,458"/>
-<area shape="poly" id="edge113_Node000103_Node000104" title=" " alt="" coords="6004,438,5925,440,5924,435,6009,437"/>
-<area shape="poly" id="edge114_Node000104_Node000104" title=" " alt="" coords="5882,402,5868,398,5842,396,5818,398,5804,403,5798,409,5800,418,5795,415,5793,407,5801,398,5817,393,5842,391,5869,393,5887,402"/>
+<area shape="rect" id="Node000001" title="Merge two paths into a single path, handling extra trailing and starting &quot;/&quot;." alt="" coords="6613,998,6763,1024"/>
+<area shape="rect" id="Node000002" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#ad29195cacd9a6c40fb8de417318c9cef" title="Sets up the ElectrodesTable by adding electrodes and their metadata." alt="" coords="6351,5,6565,46"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="6685,981,6683,799,6678,666,6669,522,6654,378,6632,245,6618,187,6602,135,6584,93,6563,61,6550,49,6551,44,6567,57,6588,90,6607,134,6624,185,6638,244,6660,377,6674,522,6683,666,6688,799,6689,984"/>
+<area shape="rect" id="Node000003" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ab5d214fb6eb95bcaf0f4988b12e2b2db" title="Adds a column of references to the table." alt="" coords="6356,71,6560,111"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="6684,981,6681,810,6675,687,6665,553,6650,419,6629,296,6600,195,6582,156,6563,126,6550,114,6551,109,6567,123,6587,153,6605,193,6634,295,6655,418,6671,552,6680,686,6686,810,6689,984"/>
+<area shape="rect" id="Node000005" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aaf2e07b4e912fc34ab052d38f92e6cdd" title="Saves the specification files for the schema." alt="" coords="6371,136,6545,177"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="6684,981,6678,823,6660,588,6644,466,6624,353,6596,260,6580,224,6563,197,6543,180,6544,174,6567,193,6585,222,6601,258,6629,352,6650,465,6665,587,6683,823,6688,985"/>
+<area shape="rect" id="Node000012" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af8313c0843d1c3bea6b3a2af44979106" title="Create SpikeEventSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="4819,453,4992,494"/>
+<area shape="poly" id="edge87_Node000001_Node000012" title=" " alt="" coords="6682,981,6669,879,6645,739,6629,669,6610,606,6588,555,6563,522,6533,507,6492,497,6443,492,6389,491,6198,498,5398,498,5179,492,4993,482,4992,477,5179,487,5398,492,6198,492,6388,485,6443,487,6493,492,6535,502,6566,518,6592,552,6615,604,6634,668,6650,738,6674,878,6686,984"/>
+<area shape="rect" id="Node000042" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a71bd7b910a7ec89bdaf36304d67bfef1" title="Creates the default file structure. Note, this function will fail if the file is in a mode where new ..." alt="" coords="6110,172,6283,213"/>
+<area shape="poly" id="edge68_Node000001_Node000042" title=" " alt="" coords="6684,981,6679,830,6662,608,6647,494,6626,390,6598,305,6581,273,6563,249,6544,236,6517,226,6445,210,6362,201,6284,196,6283,191,6363,196,6446,205,6519,221,6547,232,6566,245,6586,270,6603,303,6631,388,6652,493,6668,608,6684,830,6688,985"/>
+<area shape="rect" id="Node000043" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af12fed41b33bec072bc75e3504878f34" title="Initializes the NWB file by setting up the file structure." alt="" coords="5846,280,6019,321"/>
+<area shape="poly" id="edge96_Node000001_Node000043" title=" " alt="" coords="6683,981,6674,854,6653,673,6637,580,6617,497,6592,428,6578,403,6563,384,6546,371,6525,359,6468,340,6399,326,6321,316,6159,304,6019,302,6019,297,6159,299,6321,310,6400,321,6470,335,6527,355,6549,366,6567,380,6583,400,6597,426,6622,495,6643,579,6658,672,6679,853,6687,984"/>
+<area shape="rect" id="Node000044" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af911859ba3c21bd6c0d045a9fb112756" title="Configure a single data object." alt="" coords="6356,532,6560,573"/>
+<area shape="poly" id="edge37_Node000001_Node000044" title=" " alt="" coords="6685,981,6681,905,6665,799,6649,742,6628,686,6600,634,6563,588,6548,576,6549,571,6567,584,6604,631,6633,684,6655,741,6670,798,6686,905,6689,984"/>
+<area shape="rect" id="Node000048" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a8998fdce57022d34e4c02289838f6c22" title="Convenience factor method since the path is fixed to &#39;/general/subject&#39;." alt="" coords="6376,597,6540,638"/>
+<area shape="poly" id="edge41_Node000001_Node000048" title=" " alt="" coords="6683,981,6674,917,6654,830,6639,784,6619,739,6594,696,6563,658,6539,641,6540,636,6566,654,6598,693,6624,736,6644,782,6660,829,6679,916,6687,984"/>
+<area shape="rect" id="Node000049" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ad02a2c3803891f352dd2496b9ff1887b" title="Convenience function for creating data related attributes." alt="" coords="6365,712,6551,753"/>
+<area shape="poly" id="edge42_Node000001_Node000049" title=" " alt="" coords="6677,982,6663,939,6640,882,6607,824,6586,797,6563,773,6537,756,6538,751,6566,769,6590,793,6611,821,6644,880,6668,937,6682,985"/>
+<area shape="rect" id="Node000050" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ab025c3806934a010991fb56c94945ab4" title="Initializes the TimeSeries by creating NWB related attributes and writing the description and comment..." alt="" coords="6104,663,6290,703"/>
+<area shape="poly" id="edge98_Node000001_Node000050" title=" " alt="" coords="6683,981,6675,922,6656,844,6640,804,6620,766,6595,731,6563,702,6532,684,6498,671,6462,662,6426,657,6353,657,6288,665,6287,659,6353,652,6426,652,6463,657,6500,666,6534,679,6566,698,6599,727,6625,763,6645,802,6661,842,6680,921,6687,984"/>
+<area shape="rect" id="Node000065" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_intervals.html#a7b9808b4fb78b4dbd74f74a841774bef" title="Creates the default data specs for the TimeIntervals table." alt="" coords="6358,827,6558,867"/>
+<area shape="poly" id="edge59_Node000001_Node000065" title=" " alt="" coords="6666,984,6623,934,6595,906,6563,883,6540,871,6541,865,6566,878,6598,902,6627,930,6671,986"/>
+<area shape="rect" id="Node000066" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a6f45bb65ce5c7d3829b57d19b37601a3" title="Create a TimeIntervals table in the INTERVALS_PATH group. Note, this function will fail if the file i..." alt="" coords="6110,809,6283,850"/>
+<area shape="poly" id="edge88_Node000001_Node000066" title=" " alt="" coords="6676,982,6662,944,6639,897,6606,852,6586,833,6563,817,6526,801,6487,791,6446,786,6405,786,6327,796,6260,811,6259,806,6326,790,6405,781,6447,781,6488,786,6528,796,6566,813,6589,829,6610,849,6643,895,6667,942,6681,985"/>
+<area shape="rect" id="Node000071" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad129b18fa04fe8eea386bd30398a3223" title="Create ElectrodesTable. Note, this function will fail if the file is in a mode where new objects cann..." alt="" coords="6371,892,6545,933"/>
+<area shape="poly" id="edge65_Node000001_Node000071" title=" " alt="" coords="6649,990,6564,948,6531,936,6532,931,6566,943,6654,990"/>
+<area shape="rect" id="Node000072" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#adb7b63bfd0b0bb59469483f7c52d07b1" title="Create an EventsTable in the EVENTS_PATH group. Note, this function will fail if the file is in a mod..." alt="" coords="6371,957,6545,998"/>
+<area shape="poly" id="edge66_Node000001_Node000072" title=" " alt="" coords="6595,998,6545,993,6545,988,6600,998"/>
+<area shape="rect" id="Node000073" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a5ff28db415dd3102184e33a9324f6fd7" title="Create an EventsTable in the EVENTS_PATH group using a pre&#45;built column spec list." alt="" coords="6371,1023,6545,1063"/>
+<area shape="poly" id="edge67_Node000001_Node000073" title=" " alt="" coords="6595,1024,6546,1034,6545,1028,6600,1023"/>
+<area shape="rect" id="Node000074" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a4e85f5d8d9c99479c648e9c6ae07a4e7" title="Writes the fields of a GeneralMetadataSpec to /general." alt="" coords="6110,237,6283,278"/>
+<area shape="poly" id="edge69_Node000001_Node000074" title=" " alt="" coords="6684,981,6678,838,6660,630,6645,524,6624,428,6597,349,6581,320,6563,298,6533,276,6500,259,6464,247,6427,240,6352,237,6284,243,6283,238,6352,232,6428,235,6466,242,6502,254,6536,271,6567,294,6585,317,6602,347,6629,426,6650,523,6665,630,6683,838,6688,984"/>
+<area shape="rect" id="Node000075" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a79ccf333480f9a5440c594b34d0ef282" title="Create a MeaningsTable for a specific VectorData column in this DynamicTable." alt="" coords="6095,1080,6298,1121"/>
+<area shape="poly" id="edge72_Node000001_Node000075" title=" " alt="" coords="6657,1032,6614,1058,6565,1078,6497,1093,6427,1102,6299,1107,6298,1102,6427,1097,6496,1087,6564,1072,6612,1053,6652,1033"/>
+<area shape="rect" id="Node000076" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a3bda836de57a5ca68a768561a27ffdd1" title="Returns the instance of the class representing the named MeaningsTable field for write." alt="" coords="6356,1203,6560,1243"/>
+<area shape="poly" id="edge73_Node000001_Node000076" title=" " alt="" coords="6677,1037,6660,1074,6636,1115,6604,1156,6566,1192,6544,1205,6543,1200,6563,1188,6600,1153,6631,1112,6656,1071,6673,1040"/>
+<area shape="rect" id="Node000089" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a4344e75329b02b900931c5514f4dc768" title="Create a TimeIntervals table in the INTERVALS_PATH group using a pre&#45;built column spec list." alt="" coords="6371,1333,6545,1374"/>
+<area shape="poly" id="edge89_Node000001_Node000089" title=" " alt="" coords="6685,1038,6676,1099,6655,1174,6639,1214,6620,1253,6596,1290,6566,1322,6546,1336,6544,1331,6563,1318,6591,1287,6615,1251,6634,1212,6650,1173,6671,1097,6682,1041"/>
+<area shape="rect" id="Node000090" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a0b762c28ae74ea07599eb71bf2c5cfc6" title="Find the first object in the file whose path ends with the given name." alt="" coords="6381,1399,6535,1439"/>
+<area shape="poly" id="edge90_Node000001_Node000090" title=" " alt="" coords="6688,1038,6682,1110,6663,1203,6648,1252,6627,1301,6600,1347,6566,1388,6537,1407,6535,1402,6563,1384,6596,1344,6622,1299,6643,1251,6658,1201,6677,1109,6684,1042"/>
+<area shape="rect" id="Node000091" href="$class_a_q_n_w_b_1_1_i_o_1_1_h_d_f5_1_1_h_d_f5_i_o.html#a19a6ef59de82aa2bcf97e24945b64742" title="Search for the first object (Group or Dataset) whose last path component matches name,..." alt="" coords="6361,1464,6555,1505"/>
+<area shape="poly" id="edge91_Node000001_Node000091" title=" " alt="" coords="6689,1037,6687,1120,6682,1173,6672,1230,6656,1290,6635,1349,6605,1404,6567,1453,6550,1466,6548,1461,6563,1449,6601,1401,6630,1346,6651,1288,6667,1229,6676,1172,6682,1119,6686,1041"/>
+<area shape="rect" id="Node000092" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a788603f4c9c2698aad610134ab89f8e1" title="Finds all datasets and groups of the given types in the HDF5 file." alt="" coords="6381,1529,6535,1570"/>
+<area shape="poly" id="edge92_Node000001_Node000092" title=" " alt="" coords="6685,1037,6672,1144,6647,1287,6631,1360,6612,1426,6591,1480,6567,1518,6537,1539,6535,1533,6563,1514,6586,1478,6607,1424,6626,1358,6642,1286,6667,1143,6681,1041"/>
+<area shape="rect" id="Node000093" href="$class_a_q_n_w_b_1_1_i_o_1_1_base_i_o.html#a1b9c28abd50f22cf2e0bca20380a12b9" title="Get the full name of the type from the attribute in the file." alt="" coords="6381,1595,6535,1635"/>
+<area shape="poly" id="edge93_Node000001_Node000093" title=" " alt="" coords="6686,1037,6675,1156,6652,1319,6635,1402,6616,1478,6593,1540,6567,1583,6553,1595,6536,1604,6535,1599,6550,1591,6563,1580,6588,1538,6611,1476,6630,1401,6646,1318,6670,1156,6682,1041"/>
+<area shape="rect" id="Node000094" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrical_series.html#adb918a9d0425b638dd4e8151faa81988" title="Initializes the Electrical Series." alt="" coords="6352,1660,6564,1701"/>
+<area shape="poly" id="edge94_Node000001_Node000094" title=" " alt="" coords="6687,1037,6677,1168,6656,1351,6640,1444,6620,1529,6596,1600,6582,1628,6567,1649,6551,1662,6549,1657,6563,1645,6577,1625,6591,1598,6615,1528,6634,1443,6650,1350,6672,1168,6683,1041"/>
+<area shape="rect" id="Node000095" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrode_group.html#a4e6311727089b081d56bd9d948aeacb2" title="Initializes the ElectrodeGroup object." alt="" coords="6353,1725,6563,1766"/>
+<area shape="poly" id="edge95_Node000001_Node000095" title=" " alt="" coords="6687,1038,6680,1180,6660,1382,6644,1486,6623,1581,6598,1660,6583,1690,6567,1714,6551,1727,6549,1722,6563,1711,6579,1688,6593,1658,6618,1580,6639,1485,6654,1381,6674,1180,6684,1042"/>
+<area shape="rect" id="Node000096" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#affbc741c12e907450502581af769e044" title="Initialize the object." alt="" coords="6376,1791,6540,1831"/>
+<area shape="poly" id="edge97_Node000001_Node000096" title=" " alt="" coords="6688,1037,6682,1192,6664,1413,6648,1527,6627,1632,6600,1719,6585,1753,6567,1780,6541,1798,6540,1793,6563,1776,6580,1751,6595,1717,6622,1631,6643,1526,6658,1412,6677,1191,6684,1041"/>
+<area shape="rect" id="Node000097" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a6486ed799d4c499232718b1a66376e85" title="Read an arbitrary column of the DynamicTable." alt="" coords="6356,1137,6560,1178"/>
+<area shape="poly" id="edge99_Node000001_Node000097" title=" " alt="" coords="6667,1034,6622,1079,6566,1121,6529,1139,6527,1134,6563,1117,6619,1075,6662,1036"/>
+<area shape="rect" id="Node000098" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_registered_type.html#adc5ba3d9e27c74f8181944e505bba6e5" title="Support reading of arbitrary fields by their relative path." alt="" coords="6352,1856,6564,1897"/>
+<area shape="poly" id="edge103_Node000001_Node000098" title=" " alt="" coords="6688,1037,6684,1203,6667,1444,6652,1569,6631,1684,6603,1779,6586,1816,6567,1845,6552,1858,6550,1853,6563,1841,6581,1814,6598,1777,6626,1682,6647,1568,6662,1443,6679,1203,6684,1041"/>
+<area shape="rect" id="Node000099" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a6333bae28289cf9c88f5b03c5de9baa6" title="Returns the instance of the class representing the named MeaningsTable field." alt="" coords="6356,1268,6560,1309"/>
+<area shape="poly" id="edge104_Node000001_Node000099" title=" " alt="" coords="6682,1038,6669,1087,6646,1145,6612,1205,6591,1233,6566,1257,6547,1270,6545,1265,6563,1253,6587,1229,6608,1202,6641,1143,6664,1085,6678,1041"/>
+<area shape="rect" id="Node000100" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a66e291c3f0d3e0c104a74e0389c6f0c3" title="Constructor." alt="" coords="6376,1921,6540,1962"/>
+<area shape="poly" id="edge106_Node000001_Node000100" title=" " alt="" coords="6688,1037,6686,1214,6681,1339,6671,1475,6656,1610,6635,1735,6621,1790,6605,1839,6587,1879,6567,1910,6542,1929,6540,1924,6563,1907,6583,1876,6600,1837,6616,1789,6629,1734,6651,1609,6666,1474,6675,1339,6681,1214,6685,1041"/>
+<area shape="rect" id="Node000101" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a92eb896e9be793abc96417c4079d998f" title="Constructor for Subject." alt="" coords="6376,417,6540,458"/>
+<area shape="poly" id="edge107_Node000001_Node000101" title=" " alt="" coords="6681,981,6667,873,6643,722,6627,645,6608,575,6587,517,6563,478,6540,460,6541,455,6567,475,6591,515,6613,573,6632,644,6648,721,6673,873,6686,984"/>
+<area shape="rect" id="Node000107" href="$class_a_q_n_w_b_1_1_i_o_1_1_link_array_data_set_config.html#a005446a702308bafc732b3c4b9520a94" title="Validates the target dataset against expected requirements." alt="" coords="6365,1987,6551,2027"/>
+<area shape="poly" id="edge116_Node000001_Node000107" title=" " alt="" coords="6689,1038,6688,1226,6684,1360,6675,1506,6660,1652,6638,1786,6624,1846,6608,1898,6589,1942,6567,1975,6552,1989,6550,1984,6563,1972,6584,1939,6603,1896,6619,1845,6633,1785,6655,1651,6670,1505,6678,1359,6683,1225,6685,1042"/>
+<area shape="rect" id="Node000004" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a8c91ac320289a2bdc6c55aeb78b4a1ad" title="Finalizes the ElectrodesTable." alt="" coords="6090,57,6303,98"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="6338,85,6304,86,6303,80,6344,85"/>
+<area shape="rect" id="Node000006" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a2f74050c96301fd6dc939e47d14d8fb8" title=" " alt="" coords="5839,187,6026,227"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="6353,150,6228,152,6159,155,6090,163,6039,174,5991,189,5989,183,6038,169,6090,158,6158,150,6228,146,6358,150"/>
+<area shape="poly" id="edge34_Node000005_Node000042" title=" " alt="" coords="6353,171,6285,183,6283,178,6359,170"/>
+<area shape="rect" id="Node000007" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3fe7a591293e64ca560f52f77fc59b57" title=" " alt="" coords="5565,223,5759,263"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="5820,222,5760,233,5759,227,5826,221"/>
+<area shape="rect" id="Node000008" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a1609e4048024fdbf5776df794cba91de" title=" " alt="" coords="5313,257,5486,298"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="5547,258,5487,269,5486,264,5552,257"/>
+<area shape="rect" id="Node000009" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a116bb371a6ef2fec0a442530ce4c5344" title=" " alt="" coords="5062,280,5235,321"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="5295,287,5236,295,5235,290,5300,286"/>
+<area shape="rect" id="Node000010" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aab00aa182159eb7bee98657b42801a34" title="Create AnnotationSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="4819,280,4992,321"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="5044,301,4993,303,4992,298,5049,300"/>
+<area shape="rect" id="Node000011" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ae81ae76dea35d15be25ac40b32926e93" title="Create ElectricalSeries objects to record data into. Created objects are automatically added to the I..." alt="" coords="4819,345,4992,386"/>
+<area shape="poly" id="edge10_Node000009_Node000011" title=" " alt="" coords="5053,326,4985,347,4983,342,5058,324"/>
+<area shape="poly" id="edge11_Node000009_Node000012" title=" " alt="" coords="5108,329,4937,455,4935,450,5103,331"/>
+<area shape="rect" id="Node000013" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a76e1d15137f71cfc7e446afe298f0363" title=" " alt="" coords="4813,215,4998,255"/>
+<area shape="poly" id="edge12_Node000009_Node000013" title=" " alt="" coords="5053,276,4984,259,4984,253,5059,275"/>
+<area shape="rect" id="Node000014" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a18f2c6fb71dd2086c11a51b178bdf1cd" title=" " alt="" coords="4584,215,4758,255"/>
+<area shape="poly" id="edge13_Node000013_Node000014" title=" " alt="" coords="4795,235,4759,238,4758,232,4800,235"/>
+<area shape="rect" id="Node000015" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a842c1887072a2c15623a65e948c616d3" title=" " alt="" coords="4350,215,4524,255"/>
+<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="4567,236,4524,238,4523,232,4572,234"/>
+<area shape="rect" id="Node000016" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a550defd9bc5eb5c9b083b1882ff7d9e9" title=" " alt="" coords="4116,215,4289,255"/>
+<area shape="poly" id="edge15_Node000015_Node000016" title=" " alt="" coords="4332,236,4290,238,4289,232,4338,234"/>
+<area shape="rect" id="Node000017" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ad5da8d6471de64b78871264d5c308f6d" title=" " alt="" coords="3882,215,4055,255"/>
+<area shape="poly" id="edge16_Node000016_Node000017" title=" " alt="" coords="4098,236,4056,238,4055,232,4103,234"/>
+<area shape="rect" id="Node000018" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8fc9a82a6dbbf7c413d8e8cf5d4ded5f" title=" " alt="" coords="3647,215,3820,255"/>
+<area shape="poly" id="edge17_Node000017_Node000018" title=" " alt="" coords="3864,236,3821,238,3820,232,3869,234"/>
+<area shape="rect" id="Node000019" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aa60ba181a466d5c37f587610e7976b58" title=" " alt="" coords="3413,215,3586,255"/>
+<area shape="poly" id="edge18_Node000018_Node000019" title=" " alt="" coords="3629,236,3587,238,3586,232,3635,234"/>
+<area shape="rect" id="Node000020" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a96d5b68c451f20cb39201b2ffc078f6c" title=" " alt="" coords="3178,215,3352,255"/>
+<area shape="poly" id="edge19_Node000019_Node000020" title=" " alt="" coords="3395,236,3353,238,3352,232,3400,234"/>
+<area shape="rect" id="Node000021" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ac5b77ca3e6e2e86968cfa2fae7f6ee46" title=" " alt="" coords="2944,215,3118,255"/>
+<area shape="poly" id="edge20_Node000020_Node000021" title=" " alt="" coords="3161,236,3118,238,3117,232,3166,234"/>
+<area shape="rect" id="Node000022" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a49625d44c56903bf4a52213879dc5867" title=" " alt="" coords="2716,215,2890,255"/>
+<area shape="poly" id="edge21_Node000021_Node000022" title=" " alt="" coords="2926,236,2891,238,2890,232,2931,234"/>
+<area shape="rect" id="Node000023" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a206ba084dbcf342e5e269f3ec37d6ddf" title=" " alt="" coords="2495,215,2668,255"/>
+<area shape="poly" id="edge22_Node000022_Node000023" title=" " alt="" coords="2698,236,2670,238,2668,232,2703,234"/>
+<area shape="rect" id="Node000024" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ac7d8bb6d72b63acf45a548b8e43e6e17" title=" " alt="" coords="2274,215,2447,255"/>
+<area shape="poly" id="edge23_Node000023_Node000024" title=" " alt="" coords="2477,236,2448,238,2447,232,2482,234"/>
+<area shape="rect" id="Node000025" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a36b8fdbe33e6b5d3023b2e7823f85d7b" title=" " alt="" coords="2052,215,2226,255"/>
+<area shape="poly" id="edge24_Node000024_Node000025" title=" " alt="" coords="2256,236,2227,238,2225,232,2261,234"/>
+<area shape="rect" id="Node000026" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a5fca5623b44b1d448ebaddafc5ef3be4" title=" " alt="" coords="1831,215,2004,255"/>
+<area shape="poly" id="edge25_Node000025_Node000026" title=" " alt="" coords="2034,236,2006,237,2004,233,2039,234"/>
+<area shape="rect" id="Node000027" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3bd4e4aab65a944ea4ee40d905ad5d28" title=" " alt="" coords="1610,215,1783,255"/>
+<area shape="poly" id="edge26_Node000026_Node000027" title=" " alt="" coords="1813,236,1785,237,1783,233,1818,234"/>
+<area shape="rect" id="Node000028" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#ace89148e0e9c290ef44e74676c11dd36" title=" " alt="" coords="1388,215,1562,255"/>
+<area shape="poly" id="edge27_Node000027_Node000028" title=" " alt="" coords="1592,236,1563,237,1561,233,1597,234"/>
+<area shape="rect" id="Node000029" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a82b030eddb2a6a34d98e968c22a75b26" title=" " alt="" coords="1154,215,1340,255"/>
+<area shape="poly" id="edge28_Node000028_Node000029" title=" " alt="" coords="1371,236,1342,237,1340,233,1375,234"/>
+<area shape="rect" id="Node000030" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8654e5b838b305eda716fd81601101de" title=" " alt="" coords="933,215,1106,255"/>
+<area shape="poly" id="edge29_Node000029_Node000030" title=" " alt="" coords="1136,236,1108,237,1105,233,1141,234"/>
+<area shape="rect" id="Node000031" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a2a132886b5369537f717fdcc80bc9b49" title=" " alt="" coords="669,215,885,255"/>
+<area shape="poly" id="edge30_Node000030_Node000031" title=" " alt="" coords="915,236,887,237,884,233,919,234"/>
+<area shape="rect" id="Node000032" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#af515ce14c705e833c1ad96837cbe92d8" title=" " alt="" coords="448,215,621,255"/>
+<area shape="poly" id="edge31_Node000031_Node000032" title=" " alt="" coords="651,237,623,237,620,233,656,233"/>
+<area shape="rect" id="Node000033" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a3cebcab2c5ed464414d3c566e08a5b7f" title=" " alt="" coords="227,215,400,255"/>
+<area shape="poly" id="edge32_Node000032_Node000033" title=" " alt="" coords="430,237,402,237,399,233,435,233"/>
+<area shape="rect" id="Node000034" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#aa928ef570b33a28a2ba83b8edff18d79" title=" " alt="" coords="5,215,179,255"/>
+<area shape="poly" id="edge33_Node000033_Node000034" title=" " alt="" coords="209,237,181,237,177,233,213,233"/>
+<area shape="poly" id="edge35_Node000042_Node000006" title=" " alt="" coords="6092,198,6027,204,6026,199,6097,198"/>
+<area shape="poly" id="edge36_Node000042_Node000043" title=" " alt="" coords="6113,217,6091,228,5974,282,5973,277,6089,223,6108,219"/>
+<area shape="rect" id="Node000045" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af6bee79f772707a66de379c6f207e971" title="Adds a column to the table from a DataSpecPtr." alt="" coords="6095,532,6298,573"/>
+<area shape="poly" id="edge38_Node000044_Node000045" title=" " alt="" coords="6338,553,6299,555,6299,550,6343,552"/>
+<area shape="rect" id="Node000046" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a37d84b97bc18f362d6bc76e58afaf2a3" title="Configure multiple data objects." alt="" coords="6095,597,6298,638"/>
+<area shape="poly" id="edge39_Node000044_Node000046" title=" " alt="" coords="6362,576,6282,599,6280,594,6357,578"/>
+<area shape="rect" id="Node000047" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a98edee39e873a4246b928a112d41819d" title="Initializes the DynamicTable object by creating NWB attributes and optional configured data columns." alt="" coords="5831,597,6034,638"/>
+<area shape="poly" id="edge40_Node000046_Node000047" title=" " alt="" coords="6077,618,6035,620,6034,615,6082,617"/>
+<area shape="poly" id="edge43_Node000049_Node000050" title=" " alt="" coords="6347,712,6290,703,6290,698,6352,712"/>
+<area shape="rect" id="Node000051" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a87984ba6f9d5f86a3ba8a8c30e760683" title=" " alt="" coords="6104,728,6290,769"/>
+<area shape="poly" id="edge44_Node000049_Node000051" title=" " alt="" coords="6347,739,6291,745,6290,740,6352,739"/>
+<area shape="rect" id="Node000052" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af265a39e34b4fcf8b9db260775c6d73f" title=" " alt="" coords="5839,703,6026,743"/>
+<area shape="poly" id="edge45_Node000051_Node000052" title=" " alt="" coords="6086,738,6026,735,6026,729,6091,738"/>
+<area shape="rect" id="Node000053" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a6e74b051a3ea578a41ee33191f1ccf37" title=" " alt="" coords="5569,703,5755,743"/>
+<area shape="poly" id="edge46_Node000052_Node000053" title=" " alt="" coords="5821,723,5756,726,5756,720,5826,723"/>
+<area shape="rect" id="Node000054" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ab27f0f2b819123b27cf38ab0b6310fed" title=" " alt="" coords="5306,703,5493,743"/>
+<area shape="poly" id="edge47_Node000053_Node000054" title=" " alt="" coords="5551,723,5494,726,5493,720,5556,723"/>
+<area shape="rect" id="Node000055" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ad6bc67f0ab42e8aeaeeef1b1b51c082d" title=" " alt="" coords="5055,703,5242,743"/>
+<area shape="poly" id="edge48_Node000054_Node000055" title=" " alt="" coords="5288,723,5242,726,5241,720,5294,723"/>
+<area shape="rect" id="Node000056" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a055a5a6a5b9bebbd3f517cdb59ebd65a" title=" " alt="" coords="4812,703,4999,743"/>
+<area shape="poly" id="edge49_Node000055_Node000056" title=" " alt="" coords="5037,723,4999,726,4999,720,5042,723"/>
+<area shape="rect" id="Node000057" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#af32a022bd96207ee5eb2b26ac6ae8d2e" title=" " alt="" coords="4578,703,4764,743"/>
+<area shape="poly" id="edge50_Node000056_Node000057" title=" " alt="" coords="4794,723,4765,726,4764,720,4800,723"/>
+<area shape="rect" id="Node000058" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a3a85691477ada29012a8cb1a2ab4fb5e" title=" " alt="" coords="4344,703,4530,743"/>
+<area shape="poly" id="edge51_Node000057_Node000058" title=" " alt="" coords="4560,723,4531,726,4530,720,4565,723"/>
+<area shape="rect" id="Node000059" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#ade7280dcb98b4ce03104a3b9b7ee89d5" title=" " alt="" coords="4109,703,4296,743"/>
+<area shape="poly" id="edge52_Node000058_Node000059" title=" " alt="" coords="4326,723,4297,726,4296,720,4331,723"/>
+<area shape="rect" id="Node000060" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#aada7da514e40b99b1b7ff897c92f5b2d" title=" " alt="" coords="3875,703,4061,743"/>
+<area shape="poly" id="edge53_Node000059_Node000060" title=" " alt="" coords="4091,723,4062,726,4061,720,4097,723"/>
+<area shape="rect" id="Node000061" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a05f88b4ef3d51fd24e79f8f61df60b5c" title=" " alt="" coords="3641,703,3827,743"/>
+<area shape="poly" id="edge54_Node000060_Node000061" title=" " alt="" coords="3857,723,3828,726,3827,720,3862,723"/>
+<area shape="rect" id="Node000062" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a64808096931f82dbd378b2c21679ba03" title=" " alt="" coords="3406,703,3593,743"/>
+<area shape="poly" id="edge55_Node000061_Node000062" title=" " alt="" coords="3623,723,3594,726,3593,720,3628,723"/>
+<area shape="rect" id="Node000063" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a32e11a8254db9fad8682fc8d8d118370" title=" " alt="" coords="3172,703,3358,743"/>
+<area shape="poly" id="edge56_Node000062_Node000063" title=" " alt="" coords="3388,723,3359,726,3358,720,3394,723"/>
+<area shape="rect" id="Node000064" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_series.html#a185cdbb22cb299862e950576a6c9ecab" title=" " alt="" coords="2938,703,3124,743"/>
+<area shape="poly" id="edge57_Node000063_Node000064" title=" " alt="" coords="3154,724,3125,726,3124,720,3159,722"/>
+<area shape="poly" id="edge58_Node000064_Node000064" title=" " alt="" coords="3066,687,3054,684,3031,681,3009,683,2996,688,2991,694,2993,703,2988,701,2986,693,2993,684,3008,678,3031,676,3055,678,3072,687"/>
+<area shape="poly" id="edge60_Node000065_Node000066" title=" " alt="" coords="6340,840,6284,838,6284,833,6345,839"/>
+<area shape="rect" id="Node000070" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_time_intervals.html#a0de89711cca0902234ae9dc0a9261f09" title="Initializes the TimeIntervals table." alt="" coords="6097,875,6296,915"/>
+<area shape="poly" id="edge64_Node000065_Node000070" title=" " alt="" coords="6346,868,6297,879,6296,874,6340,869"/>
+<area shape="rect" id="Node000067" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a605a7ea462b38135d0ee6f95447dd8f0" title="Create the Epochs table in the INTERVALS_PATH group." alt="" coords="5846,768,6019,809"/>
+<area shape="poly" id="edge61_Node000066_Node000067" title=" " alt="" coords="6092,814,6020,805,6019,799,6097,814"/>
+<area shape="rect" id="Node000068" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a318c4be532893dafd593f6d9ccf99684" title="Create the Invalid Times table in the INTERVALS_PATH group." alt="" coords="5846,833,6019,874"/>
+<area shape="poly" id="edge62_Node000066_Node000068" title=" " alt="" coords="6092,839,6020,848,6019,843,6097,839"/>
+<area shape="rect" id="Node000069" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_n_w_b_file.html#a8b42c61ec6bf627b3eebd2dc2f06bbbd" title="Create the Trials table in the INTERVALS_PATH group." alt="" coords="5846,899,6019,939"/>
+<area shape="poly" id="edge63_Node000066_Node000069" title=" " alt="" coords="6113,855,6091,865,6043,888,6007,901,6006,896,6041,883,6089,861,6108,856"/>
+<area shape="poly" id="edge70_Node000074_Node000006" title=" " alt="" coords="6092,238,6026,228,6026,222,6098,238"/>
+<area shape="poly" id="edge71_Node000074_Node000043" title=" " alt="" coords="6092,275,6020,289,6019,284,6097,273"/>
+<area shape="rect" id="Node000077" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#af7db33b4f56fa8d6586bfcdc535ed430" title=" " alt="" coords="6095,1268,6298,1309"/>
+<area shape="poly" id="edge74_Node000076_Node000077" title=" " alt="" coords="6362,1247,6281,1270,6280,1265,6357,1248"/>
+<area shape="rect" id="Node000078" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a882f5dfaa2441030ec14d3f4567137f8" title="Get the number of rows in the table." alt="" coords="5831,1309,6034,1350"/>
+<area shape="poly" id="edge75_Node000077_Node000078" title=" " alt="" coords="6082,1306,6035,1316,6034,1311,6077,1307"/>
+<area shape="rect" id="Node000079" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ad2623ad55b9abf7df29b39b85ea970da" title="Read rows from the table." alt="" coords="5560,1256,5764,1297"/>
+<area shape="poly" id="edge86_Node000077_Node000079" title=" " alt="" coords="6077,1286,5764,1281,5764,1276,6083,1286"/>
+<area shape="rect" id="Node000081" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ae74c5411563ea84a97c106b882ef771f" title="Get the row indices of the rows with the given ids." alt="" coords="5831,1375,6034,1415"/>
+<area shape="poly" id="edge78_Node000077_Node000081" title=" " alt="" coords="6145,1315,6043,1364,6008,1377,6006,1371,6041,1359,6140,1317"/>
+<area shape="rect" id="Node000083" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a9538766579a7b74e216d450f9abb17e1" title="Load all configured columns and row element identifiers from the file." alt="" coords="5823,1195,6042,1235"/>
+<area shape="poly" id="edge80_Node000077_Node000083" title=" " alt="" coords="6103,1263,6008,1239,6009,1233,6109,1263"/>
+<area shape="rect" id="Node000087" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a34446a9d6ea954899edd127b6704820d" title=" " alt="" coords="5831,1440,6034,1481"/>
+<area shape="poly" id="edge84_Node000077_Node000087" title=" " alt="" coords="6170,1319,6115,1377,6080,1405,6043,1429,6016,1442,6014,1437,6041,1425,6077,1401,6111,1373,6165,1322"/>
+<area shape="poly" id="edge76_Node000078_Node000079" title=" " alt="" coords="5813,1307,5764,1299,5764,1294,5818,1307"/>
+<area shape="rect" id="Node000080" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ad9af4140c83b8dd49b842879be66a2f5" title="Convert the table to a string representation." alt="" coords="5298,1256,5501,1297"/>
+<area shape="poly" id="edge77_Node000079_Node000080" title=" " alt="" coords="5542,1277,5502,1279,5502,1274,5548,1276"/>
+<area shape="rect" id="Node000082" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a37319a6c8685c64e1487ac426677892a" title="Get the row index of the row with the given id." alt="" coords="5560,1375,5764,1415"/>
+<area shape="poly" id="edge79_Node000081_Node000082" title=" " alt="" coords="5813,1395,5764,1398,5764,1392,5818,1395"/>
+<area shape="rect" id="Node000084" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#ac43e333295fe72f2d87f0e88ced5be55" title="Ensure that all configured columns are loaded from the file." alt="" coords="5549,1191,5775,1231"/>
+<area shape="poly" id="edge81_Node000083_Node000084" title=" " alt="" coords="5804,1213,5775,1215,5775,1210,5810,1213"/>
+<area shape="rect" id="Node000085" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a2541ab21f542dfd45cfbcfe50314afd6" title="Adds multiple rows to the table." alt="" coords="5298,1191,5501,1231"/>
+<area shape="poly" id="edge82_Node000084_Node000085" title=" " alt="" coords="5531,1211,5502,1214,5502,1208,5537,1211"/>
+<area shape="rect" id="Node000086" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a7fb6730f68879bbba07b968cdecac4ba" title="Adds a single row to the table." alt="" coords="5047,1191,5250,1231"/>
+<area shape="poly" id="edge83_Node000085_Node000086" title=" " alt="" coords="5280,1211,5251,1214,5250,1208,5285,1211"/>
+<area shape="rect" id="Node000088" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_dynamic_table.html#a92ecab6494bb67f71a6c2eadb8c1978d" title=" " alt="" coords="5560,1440,5764,1481"/>
+<area shape="poly" id="edge85_Node000087_Node000088" title=" " alt="" coords="5813,1460,5764,1463,5764,1458,5818,1460"/>
+<area shape="poly" id="edge100_Node000097_Node000075" title=" " alt="" coords="6345,1133,6293,1124,6293,1119,6350,1134"/>
+<area shape="poly" id="edge102_Node000097_Node000079" title=" " alt="" coords="6338,1151,6206,1149,6056,1150,5919,1161,5864,1171,5824,1185,5808,1198,5800,1213,5792,1229,5776,1245,5752,1258,5751,1253,5773,1241,5788,1226,5795,1210,5804,1194,5821,1181,5863,1166,5918,1156,6055,1145,6206,1144,6344,1151"/>
+<area shape="poly" id="edge101_Node000097_Node000083" title=" " alt="" coords="6339,1172,6304,1179,6043,1207,6042,1201,6303,1174,6344,1172"/>
+<area shape="poly" id="edge105_Node000099_Node000077" title=" " alt="" coords="6338,1288,6299,1291,6299,1286,6344,1288"/>
+<area shape="poly" id="edge115_Node000101_Node000101" title=" " alt="" coords="6494,402,6482,398,6458,396,6436,398,6423,403,6418,409,6420,418,6415,415,6413,407,6420,398,6435,393,6458,391,6483,393,6499,402"/>
+<area shape="rect" id="Node000102" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a9855c9b30feab3f8c887b1773ee8b992" title=" " alt="" coords="6114,352,6279,393"/>
+<area shape="poly" id="edge108_Node000101_Node000102" title=" " alt="" coords="6358,413,6279,395,6279,390,6363,413"/>
+<area shape="rect" id="Node000103" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a9a2858c37a60aadb35488a9c428bac96" title=" " alt="" coords="6114,417,6279,458"/>
+<area shape="poly" id="edge110_Node000101_Node000103" title=" " alt="" coords="6358,438,6279,440,6279,435,6363,437"/>
+<area shape="poly" id="edge109_Node000102_Node000043" title=" " alt="" coords="6102,347,6010,324,6010,319,6108,347"/>
+<area shape="rect" id="Node000104" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a364f97dcd95e11fba3412bf0bcbf1b0f" title=" " alt="" coords="5850,417,6014,458"/>
+<area shape="poly" id="edge111_Node000103_Node000104" title=" " alt="" coords="6096,438,6015,440,6015,435,6102,437"/>
+<area shape="rect" id="Node000105" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a7e6533a5f2a23f98ce0744d56e60e977" title=" " alt="" coords="5580,417,5744,458"/>
+<area shape="poly" id="edge112_Node000104_Node000105" title=" " alt="" coords="5832,438,5745,440,5744,435,5837,437"/>
+<area shape="rect" id="Node000106" href="$class_a_q_n_w_b_1_1_n_w_b_1_1_subject.html#a5526aff2ea97ca5bded72f6c47bb27dd" title=" " alt="" coords="5318,417,5482,458"/>
+<area shape="poly" id="edge113_Node000105_Node000106" title=" " alt="" coords="5561,438,5483,440,5482,435,5567,437"/>
+<area shape="poly" id="edge114_Node000106_Node000106" title=" " alt="" coords="5439,402,5426,398,5400,396,5376,398,5361,403,5355,409,5357,418,5353,415,5350,407,5358,398,5375,393,5400,391,5427,393,5444,402"/>
 </map>

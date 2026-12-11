@@ -1,12 +1,13 @@
 var class_a_q_n_w_b_1_1_channel =
 [
-    [ "Channel", "class_a_q_n_w_b_1_1_channel.html#a34b1e454d60f3572681fa95df44d6dad", null ],
+    [ "Channel", "class_a_q_n_w_b_1_1_channel.html#a6bc52c31428007588c99b620f1def672", null ],
     [ "~Channel", "class_a_q_n_w_b_1_1_channel.html#a5f15ebd302464069f1a9e3f0ded14482", null ],
     [ "Channel", "class_a_q_n_w_b_1_1_channel.html#aed8e9c22d5899187a7ea6ab7416be9e7", null ],
     [ "Channel", "class_a_q_n_w_b_1_1_channel.html#a8c792ad66b071d73eb811a3c0118090e", null ],
     [ "getBitVolts", "class_a_q_n_w_b_1_1_channel.html#a9a1297853c6f0b358ad6fbc7d40e3332", null ],
     [ "getComments", "class_a_q_n_w_b_1_1_channel.html#ab4fc31a0c23211ac3c165741f375d527", null ],
     [ "getConversion", "class_a_q_n_w_b_1_1_channel.html#a5b8cbf2f2757c1744a3ac02b9cea993e", null ],
+    [ "getGlobalId", "class_a_q_n_w_b_1_1_channel.html#aa6fe6b29424a5acf7df4ac2e88e5e233", null ],
     [ "getGlobalIndex", "class_a_q_n_w_b_1_1_channel.html#ab9a4526b6c74d4b355b392f17e616c47", null ],
     [ "getGroupIndex", "class_a_q_n_w_b_1_1_channel.html#a44e4a1175f2921f85644c993371a9955", null ],
     [ "getGroupName", "class_a_q_n_w_b_1_1_channel.html#ae044e966e103001e1b58fb24df5851a9", null ],
@@ -22,7 +23,7 @@ var class_a_q_n_w_b_1_1_channel =
     [ "m_bitVolts", "class_a_q_n_w_b_1_1_channel.html#a050f702384dacf61b0aa8e6883c7b3fc", null ],
     [ "m_comments", "class_a_q_n_w_b_1_1_channel.html#afafd70b3e19f8608a6dbc22bae076a45", null ],
     [ "m_conversion", "class_a_q_n_w_b_1_1_channel.html#aedf43a2d74a95a953c5b1ce78f7bc452", null ],
-    [ "m_globalIndex", "class_a_q_n_w_b_1_1_channel.html#a379b5204aef2b8049fb7f92184f4b753", null ],
+    [ "m_globalId", "class_a_q_n_w_b_1_1_channel.html#ae23e868b0d61d77c16f98a646433efed", null ],
     [ "m_groupIndex", "class_a_q_n_w_b_1_1_channel.html#a2e18e06c67138c686a37346d22b95ee9", null ],
     [ "m_groupName", "class_a_q_n_w_b_1_1_channel.html#adbc406042b0ddaae2eee390eb21c71f9", null ],
     [ "m_localIndex", "class_a_q_n_w_b_1_1_channel.html#ad9784c661cc6d9a8562a7b6f783fc6f6", null ],

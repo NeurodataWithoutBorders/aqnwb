@@ -15,7 +15,7 @@ var class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table =
     [ "readLocationColumn", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a12b45f8a1b32e2e5f38f731497f55ca0", null ],
     [ "validateDataSpecs", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a1fa542387d054ab52d1ac218c70a7266", null ],
     [ "electrodesTablePath", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a869b69cfe13df06d73f174e466a267fd", null ],
-    [ "m_electrodeNumbers", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a9a3978208aa4d532b217ab285ea1d9ff", null ],
+    [ "m_electrodeIds", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#afa0db4c243fb2ccd7b2f6f2ef324aa0b", null ],
     [ "m_groupNames", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a107e66214970843375f996d8345a17d7", null ],
     [ "m_groupPathBase", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a50c332788befd926613686209c395f10", null ],
     [ "m_groupReferences", "class_a_q_n_w_b_1_1_n_w_b_1_1_electrodes_table.html#a190dcb87e05bf3a0e19d92405e8ea445", null ],
