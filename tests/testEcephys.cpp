@@ -617,6 +617,15 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
       double timestamp = mockTimestamps[e];
       ses->writeSpike(numSamples, 1, mockData[e].data(), &timestamp);
     }
+
+    // an event without samples or channels fails and writes nothing
+    double timestamp = 100.0;
+    REQUIRE(ses->writeSpike(0, 1, mockData[0].data(), &timestamp)
+            == Status::Failure);
+    REQUIRE(ses->writeSpike(numSamples, 0, mockData[0].data(), &timestamp)
+            == Status::Failure);
+    REQUIRE(ses->readTimestamps()->getShape() == SizeArray {numEvents});
+    REQUIRE(ses->readData()->getShape() == SizeArray {numEvents, numSamples});
     io->close();
 
     // Read data back from file

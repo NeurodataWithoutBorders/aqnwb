@@ -52,10 +52,11 @@ public:
   /**
    * @brief Writes a channel to an AnnotationSeries dataset.
    * @param numSamples The number of samples to write (length in time).
-   * @param dataInput A vector of strings.
+   * @param dataInput A vector of strings. Must have numSamples elements.
    * @param timestampsInput A pointer to the timestamps block.
    * @param controlInput A pointer to the control block data (optional)
-   * @return The status of the write operation.
+   * @return The status of the write operation. Status::Failure if the size of
+   * dataInput does not match numSamples, in which case nothing is written.
    */
   Status writeAnnotation(const SizeType& numSamples,
                          const std::vector<std::string>& dataInput,

@@ -817,7 +817,7 @@ TEST_CASE("createElectricalSeries", "[nwb]")
   std::vector<float> mockData = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f};
   std::vector<double> mockTimestamps = {0.1, 0.3, 0.4, 0.5, 0.8};
   SizeArray positionOffset = {0, 0};
-  SizeArray dataShape = {mockData.size(), 0};
+  SizeArray dataShape = {mockData.size(), 1};
 
   auto ts0 = std::dynamic_pointer_cast<NWB::TimeSeries>(
       recordingObjects->getRecordingObject(containerIndices[0]));
@@ -917,7 +917,7 @@ TEST_CASE("createMultipleEcephysDatasets", "[nwb]")
   std::vector<double> mockTimestamps = {
       0.1, 0.3, 0.4, 0.5, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3};
   SizeArray positionOffset = {0, 0};
-  SizeArray dataShape = {mockData.size(), 0};
+  SizeArray dataShape = {mockData.size(), 1};
 
   auto ts0 = std::dynamic_pointer_cast<NWB::TimeSeries>(
       recordingObjects->getRecordingObject(containerIndices[0]));
