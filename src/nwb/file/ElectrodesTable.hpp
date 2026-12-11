@@ -117,9 +117,10 @@ public:
 
 private:
   /**
-   * @brief The global indices for each added electrode.
+   * @brief The global ids of the added electrodes, which are written as the
+   * ids of the rows of the table.
    */
-  std::vector<int> m_electrodeNumbers;
+  std::vector<int> m_electrodeIds;
 
   /**
    * @brief The names of the ElectrodeGroup object for each added electrode.
