@@ -1469,6 +1469,52 @@ TEST_CASE("testAttributeAndDatasetFields", "[nwb]")
   io->stopRecording();
 }
 
+TEST_CASE("createElectrodesTable creates the groups of all channels", "[nwb]")
+{
+  std::string filename = getTestFilePath("createElectrodesTableGroups.nwb");
+  std::shared_ptr<IO::HDF5::HDF5IO> io =
+      std::make_shared<IO::HDF5::HDF5IO>(filename);
+  io->open();
+  auto nwbfile = NWB::NWBFile::create(io);
+  nwbfile->initialize(generateUuid(),
+                      "Test electrode groups",
+                      "Test data collection",
+                      getCurrentTime(),
+                      getCurrentTime(),
+                      getTestSubjectSpec());
+
+  SECTION("one ChannelVector with channels of two groups")
+  {
+    Types::ChannelVector channels = {Channel("c0", "shankA", 0, 0, 0),
+                                     Channel("c1", "shankB", 1, 1, 1)};
+    REQUIRE(nwbfile->createElectrodesTable({channels}) != nullptr);
+    REQUIRE(io->objectExists("/general/extracellular_ephys/shankA"));
+    REQUIRE(io->objectExists("/general/extracellular_ephys/shankB"));
+    REQUIRE(io->objectExists("/general/devices/shankB"));
+    REQUIRE(io->objectExists("/general/extracellular_ephys/electrodes/group"));
+  }
+
+  SECTION("an empty ChannelVector fails")
+  {
+    REQUIRE(nwbfile->createElectrodesTable({Types::ChannelVector {}})
+            == nullptr);
+  }
+
+  SECTION("createSpikeEventSeries fails for an empty ChannelVector")
+  {
+    Types::ChannelVector channels = {Channel("c0", "shankA", 0, 0, 0)};
+    REQUIRE(nwbfile->createElectrodesTable({channels}) != nullptr);
+    std::vector<SizeType> containerIndices = {};
+    REQUIRE(nwbfile->createSpikeEventSeries({Types::ChannelVector {}},
+                                            {"spikes"},
+                                            BaseDataType::I16,
+                                            containerIndices,
+                                            32)
+            == Status::Failure);
+  }
+  io->close();
+}
+
 TEST_CASE(
     "createElectricalSeries maps channels to the rows of their electrodes",
     "[nwb]")
