@@ -608,6 +608,63 @@ TEST_CASE("DynamicTable", "[table]")
     io->close();
   }
 
+  SECTION("test getRowIndices")
+  {
+    std::string path = getTestFilePath("testDynamicTableGetRowIndices.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    // Missing id column
+    auto missingTable = NWB::DynamicTable::create("/missing_table", io);
+    REQUIRE_THROWS_AS(missingTable->getRowIndices({0}), std::runtime_error);
+    REQUIRE_THROWS_AS(missingTable->getRowIndex(0), std::runtime_error);
+
+    // Table with custom ids
+    auto table = NWB::DynamicTable::create("/table_i32", io);
+    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
+    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
+        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
+    specs.push_back(NWB::VectorData::createDataSpec(
+        "col_str",
+        IO::ArrayDataSetConfig(IO::BaseDataType::V_STR, {0}, {10}),
+        "String column"));
+    REQUIRE(table->initialize("Table with custom ids", specs)
+            == Status::Success);
+    std::vector<AQNWB::Types::RowData> rows = {
+        {{"col_str", std::string("row0")}},
+        {{"col_str", std::string("row1")}},
+        {{"col_str", std::string("row2")}},
+        {{"col_str", std::string("row3")}}};
+    REQUIRE(table->addRows(rows, {100, 5, 7, 42}) == Status::Success);
+    REQUIRE(table->finalize() == Status::Success);
+
+    // The same ids stored as I64, e.g., as written by pynwb. AqNWB writes the
+    // ids as I32, so we create this id column directly with the IO.
+    io->createGroup("/table_i64");
+    std::vector<int64_t> ids64 = {100, 5, 7, 42};
+    auto idData = io->createArrayDataSet(
+        IO::ArrayDataSetConfig(IO::BaseDataType::I64, {4}, {4}),
+        "/table_i64/id");
+    REQUIRE(
+        idData->writeDataBlock({4}, {0}, IO::BaseDataType::I64, ids64.data())
+        == Status::Success);
+    io->close();
+
+    io = createIO("HDF5", path);
+    io->open();
+    for (const std::string& tPath : {"/table_i32", "/table_i64"}) {
+      auto readTable = NWB::DynamicTable::create(tPath, io);
+      std::vector<SizeType> readRows =
+          readTable->getRowIndices({5, 100, 99, 42, 7});
+      REQUIRE(readRows
+              == std::vector<SizeType>({1, 0, Types::SizeTypeNotSet, 3, 2}));
+      REQUIRE(readTable->getRowIndex(5) == 1);
+      REQUIRE(readTable->getRowIndex(99) == Types::SizeTypeNotSet);
+      REQUIRE(readTable->getRowIndices({}).empty());
+    }
+    io->close();
+  }
+
   SECTION("test row-wise append with explicit IDs")
   {
     std::string path = getTestFilePath("testDynamicTableExplicitIDs.h5");

@@ -1074,6 +1074,12 @@ public:
 
   /**
    * @brief Writes a block of data (any number of dimensions).
+   *
+   * The block is written to the selection of the dataset defined by dataShape
+   * and positionOffset. An invalid selection (see isValidSelection) returns
+   * Status::Failure. An empty selection (see isEmptySelection) writes
+   * nothing, does not extend the dataset, and returns Status::Success.
+   *
    * @param dataShape The size of the data block.
    * @param positionOffset The position of the data block to write to.
    * @param type The data type of the elements in the data block.
@@ -1087,6 +1093,13 @@ public:
 
   /**
    * @brief Writes a block of string data (any number of dimensions).
+   *
+   * The block is written to the selection of the dataset defined by dataShape
+   * and positionOffset. An invalid selection (see isValidSelection) returns
+   * Status::Failure. The number of strings must match the number of elements
+   * of the selection. An empty selection (see isEmptySelection) writes
+   * nothing, does not extend the dataset, and returns Status::Success.
+   *
    * @param dataShape The size of the data block.
    * @param positionOffset The position of the data block to write to.
    * @param type The data type of the elements in the data block. Either
@@ -1117,6 +1130,40 @@ public:
    * @return Vector containing the position in each dimension.
    */
   inline const SizeArray& getPosition() const { return m_position; }
+
+  /**
+   * @brief Check whether a selection selects no elements.
+   *
+   * The selection is the region of the dataset that a write targets:
+   * dataShape elements in each dimension, starting at positionOffset. A
+   * selection with a dimension of length 0 is empty, and writeDataBlock
+   * writes nothing for it. Whether the selection is empty does not depend on
+   * positionOffset.
+   *
+   * @param dataShape The number of elements of the selection in each
+   * dimension.
+   * @return True if dataShape has a dimension of length 0.
+   */
+  static bool isEmptySelection(const SizeArray& dataShape);
+
+  /**
+   * @brief Check whether a selection is valid for this dataset.
+   *
+   * The selection is the region of the dataset that a write targets:
+   * dataShape elements in each dimension, starting at positionOffset. A
+   * selection is valid if dataShape and positionOffset have the number of
+   * dimensions of the dataset. A valid selection may extend past the end of
+   * the dataset, in which case writeDataBlock extends the dataset if
+   * possible.
+   *
+   * @param dataShape The number of elements of the selection in each
+   * dimension.
+   * @param positionOffset The start of the selection in each dimension.
+   * @return True if dataShape and positionOffset have the number of
+   * dimensions of the dataset.
+   */
+  bool isValidSelection(const SizeArray& dataShape,
+                        const SizeArray& positionOffset) const;
 
 protected:
   /**

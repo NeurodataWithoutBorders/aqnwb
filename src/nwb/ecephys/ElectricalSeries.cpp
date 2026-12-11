@@ -46,36 +46,66 @@ Status ElectricalSeries::initialize(
     return Status::Failure;
   }
 
-  auto tsInitStatus = TimeSeries::initialize(dataConfig,
-                                             "volts",
-                                             description,
-                                             channelVector[0].getComments(),
-                                             conversion,
-                                             resolution,
-                                             offset);
+  // The electrodes dataset is a DynamicTableRegion and stores the row of each
+  // channel in the electrodes table. ElectrodesTable::addElectrodes uses the
+  // global id of a channel as the id of its row, so we look up the rows by
+  // id. Resolve the rows before creating the TimeSeries so that an invalid
+  // channel does not leave a partial group.
+  std::vector<int64_t> globalIds(channelVector.size());
+  for (size_t i = 0; i < channelVector.size(); ++i) {
+    globalIds[i] = static_cast<int64_t>(channelVector[i].getGlobalId());
+  }
+  if (!ioPtr->objectExists(ElectrodesTable::electrodesTablePath)) {
+    std::cerr << "ElectricalSeries::initialize: the electrodes table does not "
+                 "exist."
+              << std::endl;
+    return Status::Failure;
+  }
+  auto electrodesTable = ElectrodesTable::create(ioPtr);
+  if (!electrodesTable) {
+    std::cerr << "ElectricalSeries::initialize: failed to access the "
+                 "electrodes table."
+              << std::endl;
+    return Status::Failure;
+  }
+  std::vector<SizeType> electrodeRowIndices;
+  try {
+    electrodeRowIndices = electrodesTable->getRowIndices(globalIds);
+  } catch (const std::exception& e) {
+    std::cerr << "ElectricalSeries::initialize: failed to read the ids of the "
+                 "electrodes table: "
+              << e.what() << std::endl;
+    return Status::Failure;
+  }
 
-  this->m_channelVector = channelVector;
-
-  // get the number of electrodes from the electrode table
-  std::string idPath =
-      AQNWB::mergePaths(ElectrodesTable::electrodesTablePath, "id");
-  SizeArray elecTableDsetSize = ioPtr->getStorageObjectShape(idPath);
-  SizeType numElectrodes = elecTableDsetSize[0];
-
-  // setup variables based on number of channels
   std::vector<int> electrodeInds(channelVector.size());
   std::vector<float> channelConversions(channelVector.size());
   for (size_t i = 0; i < channelVector.size(); ++i) {
-    SizeType globalIndex = channelVector[i].getGlobalIndex();
-    if (globalIndex >= numElectrodes) {
-      std::cerr << "ElectricalSeries::initialize electrode index "
-                << globalIndex << " is out of range. Max index is "
-                << (numElectrodes - 1) << std::endl;
+    if (electrodeRowIndices[i] == Types::SizeTypeNotSet) {
+      std::cerr << "ElectricalSeries::initialize: global id " << globalIds[i]
+                << " does not match the id of any row of the electrodes table."
+                << std::endl;
       return Status::Failure;
     }
-    electrodeInds[i] = static_cast<int>(channelVector[i].getGlobalIndex());
+    electrodeInds[i] = static_cast<int>(electrodeRowIndices[i]);
     channelConversions[i] = channelVector[i].getConversion();
   }
+
+  Status tsInitStatus = TimeSeries::initialize(dataConfig,
+                                               "volts",
+                                               description,
+                                               channelVector[0].getComments(),
+                                               conversion,
+                                               resolution,
+                                               offset);
+  if (tsInitStatus != Status::Success) {
+    std::cerr << "ElectricalSeries::initialize: failed to initialize the "
+                 "TimeSeries."
+              << std::endl;
+    return Status::Failure;
+  }
+
+  this->m_channelVector = channelVector;
   m_samplesRecorded = SizeArray(channelVector.size(), 0);
 
   // use default chunk size of 8192 or use the num_channels if less than 2

@@ -71,5 +71,13 @@ TEST_CASE("AnnotationSeries", "[misc]")
     auto readTimestampsDataTyped = readTimestampsWrapper->values();
     REQUIRE_THAT(readTimestampsDataTyped.data,
                  Catch::Matchers::Approx(expectedTimestamps));
+
+    // numSamples must match the number of annotations. Nothing is written
+    // otherwise, so that the timestamps stay in sync with the data.
+    REQUIRE(as->writeAnnotation(
+                numSamples + 1, mockAnnotations, mockTimestamps.data())
+            == Status::Failure);
+    REQUIRE(as->readData()->getShape() == SizeArray {2 * numSamples});
+    REQUIRE(as->readTimestamps()->getShape() == SizeArray {2 * numSamples});
   }
 }

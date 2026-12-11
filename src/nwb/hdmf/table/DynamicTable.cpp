@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <stdexcept>
 #include <type_traits>
+#include <variant>
 
 #include "nwb/hdmf/table/DynamicTable.hpp"
 
@@ -220,6 +222,54 @@ SizeType DynamicTable::getNumberOfRows() const
     return 0;
   }
   return shape[0];
+}
+
+std::vector<SizeType> DynamicTable::getRowIndices(
+    const std::vector<int64_t>& ids) const
+{
+  auto idCol = readIdColumn();
+  if (!idCol || !idCol->readData()->exists()) {
+    throw std::runtime_error("DynamicTable::getRowIndices: the id column of "
+                             + m_path + " does not exist.");
+  }
+
+  // Map each id to its row
+  std::unordered_map<int64_t, SizeType> rowOfId;
+  auto idValues = idCol->readData()->valuesGeneric().as_variant();
+  std::visit(
+      [&](const auto& values)
+      {
+        using T = std::decay_t<decltype(values)>;
+        if constexpr (std::is_same_v<T, std::monostate>) {
+          throw std::runtime_error(
+              "DynamicTable::getRowIndices: unsupported data type of the id "
+              "column.");
+        } else if constexpr (!std::is_integral_v<typename T::value_type>) {
+          throw std::runtime_error(
+              "DynamicTable::getRowIndices: the id column does not have an "
+              "integer data type.");
+        } else {
+          rowOfId.reserve(values.size());
+          for (SizeType row = 0; row < values.size(); ++row) {
+            rowOfId.emplace(static_cast<int64_t>(values[row]), row);
+          }
+        }
+      },
+      idValues);
+
+  std::vector<SizeType> rows(ids.size(), Types::SizeTypeNotSet);
+  for (SizeType i = 0; i < ids.size(); ++i) {
+    auto it = rowOfId.find(ids[i]);
+    if (it != rowOfId.end()) {
+      rows[i] = it->second;
+    }
+  }
+  return rows;
+}
+
+SizeType DynamicTable::getRowIndex(int64_t id) const
+{
+  return getRowIndices({id})[0];
 }
 
 std::vector<AQNWB::Types::RowData> DynamicTable::readRows(
