@@ -67,6 +67,16 @@
  * critical for mapping information about which \ref AQNWB::NWB::ElectricalSeries "ElectricalSeries"
  * were recorded from which electrodes.
  *
+ * The global id of each \ref AQNWB::Channel "Channel" is the unique id of the electrode across
+ * the acquisition system, e.g., the channel number used by the acquisition system. The
+ * \ref AQNWB::NWB::ElectrodesTable "ElectrodesTable" stores it as the id of the row of the electrode,
+ * and each \ref AQNWB::NWB::ElectricalSeries "ElectricalSeries" uses it to look up the row of
+ * each of its channels. The global ids must be unique. For usability, we recommend global ids that
+ * are contiguous and ordered, i.e., 0, 1, 2, ... in the order in which the channels are added to the
+ * \ref AQNWB::NWB::ElectrodesTable "ElectrodesTable", so that the global id of a channel is also the
+ * index of its row in the table. However, the global ids do not need to be contiguous or ordered if a
+ * different numbering more closely matches how the acquisition system manages its electrodes.
+ *
  * \snippet tests/examples/testWorkflowExamples.cpp example_workflow_electrodes_table_snippet
  * 
  *

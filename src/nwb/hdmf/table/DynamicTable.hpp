@@ -185,6 +185,36 @@ public:
   SizeType getNumberOfRows() const;
 
   /**
+   * @brief Get the row indices of the rows with the given ids.
+   *
+   * Reads the `id` column once and looks up each id. The ids of a table must
+   * be unique. This is not checked, and the result for an id that occurs in
+   * more than one row is unspecified.
+   *
+   * @param ids The row ids to look up.
+   * @return The row index for each id, or Types::SizeTypeNotSet if the id is
+   * not in the table.
+   * @throws std::runtime_error if the `id` column does not exist or does not
+   * have an integer data type.
+   */
+  std::vector<SizeType> getRowIndices(const std::vector<int64_t>& ids) const;
+
+  /**
+   * @brief Get the row index of the row with the given id.
+   *
+   * Convenience function for getRowIndices for a single id. Each call reads
+   * the `id` column and builds the lookup of the ids again, so use
+   * getRowIndices to look up multiple ids at once.
+   *
+   * @param id The row id to look up.
+   * @return The row index, or Types::SizeTypeNotSet if the id is not in the
+   * table.
+   * @throws std::runtime_error if the `id` column does not exist or does not
+   * have an integer data type.
+   */
+  SizeType getRowIndex(int64_t id) const;
+
+  /**
    * @brief Read rows from the table.
    *
    * @param start The starting row index.

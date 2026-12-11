@@ -321,6 +321,22 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     io->close();
   }
 
+  SECTION("test initialize fails without electrodes table")
+  {
+    std::string path = getTestFilePath("ElectricalSeriesNoElectrodesTable.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    auto es = NWB::ElectricalSeries::create(dataPath, io);
+    IO::ArrayDataSetConfig config(
+        dataType, SizeArray {0, mockArrays[0].size()}, SizeArray {1, 1});
+    REQUIRE(es->initialize(config, mockArrays[0], "no description")
+            == Status::Failure);
+    // The electrodes are resolved before the TimeSeries is created
+    REQUIRE_FALSE(io->objectExists(dataPath));
+    io->close();
+  }
+
   SECTION("test writing electrodes")
   {
     std::vector<Types::ChannelVector> mockArraysElectrodes =
@@ -357,14 +373,24 @@ TEST_CASE("ElectricalSeries", "[ecephys]")
     io = createIO("HDF5", path);
     io->open();
 
-    // Verify electrodes dataset exists and contains correct data
+    // Verify electrodes dataset exists and contains correct data. The
+    // electrodes dataset stores the row of each channel in the electrodes
+    // table, and the id of that row is the global id of the channel.
     auto readElectricalSeries =
         NWB::RegisteredType::create<NWB::ElectricalSeries>(dataPath, io);
     auto readElectrodesWrapper = readElectricalSeries->readElectrodes();
     auto readElectrodesValues = readElectrodesWrapper->values();
+    auto readIds = NWB::ElectrodesTable::create(io)
+                       ->readIdColumn()
+                       ->readData()
+                       ->values()
+                       .data;
+    REQUIRE(readElectrodesValues.data.size() == mockArraysElectrodes[0].size());
     for (size_t i = 0; i < mockArraysElectrodes[0].size(); ++i) {
-      REQUIRE(static_cast<SizeType>(readElectrodesValues.data[i])
-              == mockArraysElectrodes[0][i].getGlobalIndex());
+      auto row = static_cast<size_t>(readElectrodesValues.data[i]);
+      REQUIRE(row < readIds.size());
+      REQUIRE(static_cast<SizeType>(readIds[row])
+              == mockArraysElectrodes[0][i].getGlobalId());
     }
 
     // Verify dataset attributes
@@ -591,6 +617,15 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
       double timestamp = mockTimestamps[e];
       ses->writeSpike(numSamples, 1, mockData[e].data(), &timestamp);
     }
+
+    // an event without samples or channels fails and writes nothing
+    double timestamp = 100.0;
+    REQUIRE(ses->writeSpike(0, 1, mockData[0].data(), &timestamp)
+            == Status::Failure);
+    REQUIRE(ses->writeSpike(numSamples, 0, mockData[0].data(), &timestamp)
+            == Status::Failure);
+    REQUIRE(ses->readTimestamps()->getShape() == SizeArray {numEvents});
+    REQUIRE(ses->readData()->getShape() == SizeArray {numEvents, numSamples});
     io->close();
 
     // Read data back from file

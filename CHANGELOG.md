@@ -8,7 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+* Added `DynamicTable::getRowIndices` and `DynamicTable::getRowIndex` to look up the row indices of a table by id. (@oruebel, @claude, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+* Added `BaseRecordingData::isEmptySelection` and `BaseRecordingData::isValidSelection` to check whether the selection of a write, defined by the shape and position of the data block, is empty or has the number of dimensions of the dataset. (@oruebel, @claude, [#407](https://github.com/NeurodataWithoutBorders/aqnwb/pull/407))
+
+### Changed
+* Renamed `Channel::getGlobalIndex` to `Channel::getGlobalId`, since the value is the id of the electrode in the electrodes table, which does not need to be contiguous or ordered. `Channel::getGlobalIndex` is deprecated. (@oruebel, @claude, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+
 ### Fixed
+* Fixed `ElectricalSeries` referencing the wrong electrodes. The `electrodes` dataset of an `ElectricalSeries` must store, for each channel, the index of the electrode's row in the electrodes table, but it stored the channel's global id instead. The two only match if the channels are added to the electrodes table in the order of their global ids, starting at 0 without gaps. `ElectricalSeries::initialize` now also returns `Status::Failure` without creating the `TimeSeries` if the global id of a channel is not in the electrodes table or if `TimeSeries::initialize` fails. (@AxelNoun, [#408](https://github.com/NeurodataWithoutBorders/aqnwb/pull/408))
+* Fixed writing data blocks with a dimension of length 0 and blocks of strings that do not match their shape. (@AxelNoun, [#407](https://github.com/NeurodataWithoutBorders/aqnwb/pull/407))
+  * Fixed `HDF5RecordingData::writeDataBlock` to write nothing and not extend the dataset for a block with a dimension of length 0, e.g., `ElectricalSeries::writeChannel` with `numSamples = 0`.
+  * Fixed `TimeSeries::writeData` to write no timestamps or control for an empty data block, and to return `Status::Failure` without writing anything if the shape and position of the block do not match the data. `SpikeEventSeries::writeSpike` now returns `Status::Failure` for an event without samples or channels. (@oruebel, @claude)
+  * Fixed the string variant of `HDF5RecordingData::writeDataBlock` and `AnnotationSeries::writeAnnotation` to return `Status::Failure` without writing anything if the number of strings does not match the block. (@oruebel, @claude)
 * Fixed `convertFloatToInt16LE`, used by `transformToInt16`, to write 0 for a NaN sample instead of casting NaN to an integer, which is undefined behavior. (@AxelNoun, [#411](https://github.com/NeurodataWithoutBorders/aqnwb/pull/411))
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 

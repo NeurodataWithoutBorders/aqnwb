@@ -168,6 +168,37 @@ TEST_CASE("TimeSeries", "[base]")
     readio->close();
   }
 
+  SECTION("test an empty or invalid data block writes no timestamps")
+  {
+    std::string path = getTestFilePath("testTimeseriesEmptyBlock.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+    auto ts = NWB::TimeSeries::create(dataPath, io);
+    IO::ArrayDataSetConfig config(dataType, SizeArray {0, 2}, SizeArray {8, 1});
+    REQUIRE(ts->initialize(config, "volts", "Test TimeSeries")
+            == Status::Success);
+
+    // A block with samples but no channels holds no data
+    REQUIRE(ts->writeData(SizeArray {numSamples, 0},
+                          SizeArray {0, 0},
+                          data.data(),
+                          timestamps.data())
+            == Status::Success);
+    REQUIRE(ts->readData()->getShape() == SizeArray {0, 2});
+    REQUIRE(ts->readTimestamps()->getShape() == SizeArray {0});
+
+    // A block with the wrong number of dimensions fails before the
+    // timestamps are written
+    REQUIRE(ts->writeData(SizeArray {numSamples},
+                          SizeArray {0},
+                          data.data(),
+                          timestamps.data())
+            == Status::Failure);
+    REQUIRE(ts->readData()->getShape() == SizeArray {0, 2});
+    REQUIRE(ts->readTimestamps()->getShape() == SizeArray {0});
+    io->close();
+  }
+
   SECTION("test writing and reading timeseries with starting time")
   {
     // Create a separate file for this test

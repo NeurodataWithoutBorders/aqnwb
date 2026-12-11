@@ -8,7 +8,7 @@ Channel::Channel(const std::string& name,
                  const std::string& groupName,
                  const SizeType groupIndex,
                  const SizeType localIndex,
-                 const SizeType globalIndex,
+                 const SizeType globalId,
                  const float conversion,
                  const float samplingRate,
                  const float bitVolts,
@@ -18,7 +18,7 @@ Channel::Channel(const std::string& name,
     , m_groupName(groupName)
     , m_groupIndex(groupIndex)
     , m_localIndex(localIndex)
-    , m_globalIndex(globalIndex)
+    , m_globalId(globalId)
     , m_conversion(conversion)
     , m_samplingRate(samplingRate)
     , m_bitVolts(bitVolts)

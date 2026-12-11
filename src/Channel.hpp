@@ -22,7 +22,7 @@ public:
           const std::string& groupName,
           const SizeType groupIndex,
           const SizeType localIndex,
-          const SizeType globalIndex,
+          const SizeType globalId,
           const float conversion = 1e6f,  // uV to V
           const float samplingRate = 30000.f,  // placeholder
           const float bitVolts = 0.05f,  // least significant bit needed to
@@ -99,10 +99,35 @@ public:
   inline SizeType getLocalIndex() const { return m_localIndex; }
 
   /**
-   * @brief Get the index of the channel across the recording system.
-   * @return The globalIndex value.
+   * @brief Get the id of the channel across the recording system.
+   *
+   * The global id is the unique id of the electrode across the recording
+   * system, e.g., the channel number used by the acquisition system. The
+   * ElectrodesTable uses it as the id of the row of the electrode, and the
+   * ElectricalSeries uses it to look up that row. The global ids must be
+   * unique. For usability, we recommend contiguous global ids in the order in
+   * which the channels are added to the ElectrodesTable, so that the global id
+   * is also the index of the row. However, the global ids do not need to be
+   * contiguous or ordered if a different numbering more closely matches how
+   * the acquisition system manages its electrodes.
+   *
+   * @return The globalId value.
    */
-  inline SizeType getGlobalIndex() const { return m_globalIndex; }
+  inline SizeType getGlobalId() const { return m_globalId; }
+
+  /**
+   * @brief Get the id of the channel across the recording system.
+   * @return The globalId value.
+   * @deprecated The value is the id of the electrode, not an index. Use
+   * getGlobalId() instead.
+   */
+  [[deprecated(
+      "The value is the id of the electrode, not an index. Use getGlobalId() "
+      "instead.")]]
+  inline SizeType getGlobalIndex() const
+  {
+    return m_globalId;
+  }
 
   /**
    * @brief Get the coordinates of channel (x, y, z) within the recording array.
@@ -162,9 +187,10 @@ private:
   SizeType m_localIndex;
 
   /**
-   * @brief Index of channel across the recording system.
+   * @brief Id of the channel across the recording system, used as the id of
+   * the electrode in the ElectrodesTable. See getGlobalId().
    */
-  SizeType m_globalIndex;
+  SizeType m_globalId;
 
   /**
    * @brief Conversion factor.

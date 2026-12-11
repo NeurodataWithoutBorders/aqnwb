@@ -1,3 +1,5 @@
+#include <iostream>
+
 #include "nwb/ecephys/SpikeEventSeries.hpp"
 
 using namespace AQNWB::NWB;
@@ -42,6 +44,15 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
                                     const void* timestampsInput,
                                     const void* controlInput)
 {
+  // An event without samples or channels has no data. Writing it would write
+  // a timestamp without data and count an event that is not in the data.
+  if (numSamples == 0 || numChannels == 0) {
+    std::cerr << "SpikeEventSeries::writeSpike: an event must have at least "
+                 "one sample and one channel."
+              << std::endl;
+    return Status::Failure;
+  }
+
   // get offsets and datashape
   SizeArray dataShape;
   SizeArray positionOffset;
