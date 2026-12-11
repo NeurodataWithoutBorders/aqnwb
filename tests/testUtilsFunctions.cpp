@@ -1,4 +1,5 @@
 #include <ctime>
+#include <limits>
 #include <regex>
 
 #include "testUtils.hpp"
@@ -218,4 +219,14 @@ TEST_CASE("Test endian conversion", "[utils]")
   } else {
     REQUIRE(converted == 0x3412);
   }
+}
+
+TEST_CASE("transformToInt16 converts NaN to 0", "[utils]")
+{
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float data[3] = {nan, 0.0f, -nan};
+  auto converted = AQNWB::transformToInt16(3, 1.0f, data);
+  REQUIRE(converted[0] == 0);
+  REQUIRE(converted[1] == 0);
+  REQUIRE(converted[2] == 0);
 }
