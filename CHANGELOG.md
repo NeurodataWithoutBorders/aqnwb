@@ -8,7 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+* Added `BaseRecordingData::isEmptySelection` and `BaseRecordingData::isValidSelection` to check whether the selection of a write, defined by the shape and position of the data block, is empty or has the number of dimensions of the dataset. (@oruebel, @claude, [#407](https://github.com/NeurodataWithoutBorders/aqnwb/pull/407))
+
 ### Fixed
+* Fixed writing data blocks with a dimension of length 0 and blocks of strings that do not match their shape. (@AxelNoun, [#407](https://github.com/NeurodataWithoutBorders/aqnwb/pull/407))
+  * Fixed `HDF5RecordingData::writeDataBlock` to write nothing and not extend the dataset for a block with a dimension of length 0, e.g., `ElectricalSeries::writeChannel` with `numSamples = 0`.
+  * Fixed `TimeSeries::writeData` to write no timestamps or control for an empty data block, and to return `Status::Failure` without writing anything if the shape and position of the block do not match the data. `SpikeEventSeries::writeSpike` now returns `Status::Failure` for an event without samples or channels. (@oruebel, @claude)
+  * Fixed the string variant of `HDF5RecordingData::writeDataBlock` and `AnnotationSeries::writeAnnotation` to return `Status::Failure` without writing anything if the number of strings does not match the block. (@oruebel, @claude)
 * Updated the SWMR documentation in `docs/pages/userdocs/hdf5io.dox` to explain that SWMR mode keeps the file consistent while periodic calls to `HDF5IO::flush` bound how much data a crash can lose, how to open a file after a crash, and to fix the example for reading in SWMR mode. (@claude, @oruebel, [#372](https://github.com/NeurodataWithoutBorders/aqnwb/pull/372))
 
 ## [0.5.1] - 2026-11-21

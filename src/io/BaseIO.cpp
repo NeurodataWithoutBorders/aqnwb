@@ -438,3 +438,16 @@ Status BaseRecordingData::writeDataBlock(const SizeArray& dataShape,
 {
   return writeDataBlock(dataShape, m_position, type, data);
 }
+
+bool BaseRecordingData::isEmptySelection(const SizeArray& dataShape)
+{
+  return std::any_of(
+      dataShape.begin(), dataShape.end(), [](SizeType n) { return n == 0; });
+}
+
+bool BaseRecordingData::isValidSelection(const SizeArray& dataShape,
+                                         const SizeArray& positionOffset) const
+{
+  return dataShape.size() == this->getNumDimensions()
+      && positionOffset.size() == this->getNumDimensions();
+}

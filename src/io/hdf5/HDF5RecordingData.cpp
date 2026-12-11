@@ -2,8 +2,10 @@
 #include <codecvt>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <iostream>
 #include <memory>
+#include <numeric>
 #include <vector>
 
 #include "io/hdf5/HDF5RecordingData.hpp"
@@ -58,6 +60,17 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
       return Status::Failure;
     }
 
+    if (!isValidSelection(dataShape, positionOffset)) {
+      std::cerr << "HDF5RecordingData::writeDataBlock: the shape and position "
+                   "of the block do not match the dimensions of the dataset"
+                << std::endl;
+      return Status::Failure;
+    }
+    // An empty selection holds no data: write nothing
+    if (isEmptySelection(dataShape)) {
+      return Status::Success;
+    }
+
     // Fast path for numeric data in datasets with at least one dimension
     const hid_t memType = HDF5IO::getNativeNumericTypeId(type);
     if (memType != H5I_INVALID_HID && this->getNumDimensions() > 0) {
@@ -106,6 +119,29 @@ Status HDF5RecordingData::writeDataBlock(const SizeArray& dataShape,
                  "exactly one string"
               << std::endl;
     return Status::Failure;
+  }
+  if (!isValidSelection(dataShape, positionOffset)) {
+    std::cerr << "HDF5RecordingData::writeDataBlock: the shape and position "
+                 "of the block do not match the dimensions of the dataset"
+              << std::endl;
+    return Status::Failure;
+  }
+  if (getNumDimensions() > 0) {
+    const SizeType numElements = std::accumulate(dataShape.begin(),
+                                                 dataShape.end(),
+                                                 SizeType {1},
+                                                 std::multiplies<SizeType>());
+    if (data.size() != numElements) {
+      std::cerr << "HDF5RecordingData::writeDataBlock: the number of strings ("
+                << data.size()
+                << ") does not match the number of elements of the block ("
+                << numElements << ")" << std::endl;
+      return Status::Failure;
+    }
+  }
+  // An empty selection holds no data: write nothing
+  if (isEmptySelection(dataShape)) {
+    return Status::Success;
   }
   try {
     const DataType& nativeType = getMemType(type);
@@ -200,12 +236,10 @@ Status HDF5RecordingData::prepareWrite(const SizeArray& dataShape,
 {
   // Check that the dataShape and positionOffset inputs match the dimensions
   // of the dataset
-  const SizeType numDimensions = this->getNumDimensions();
-  if (dataShape.size() != numDimensions
-      || positionOffset.size() != numDimensions)
-  {
+  if (!isValidSelection(dataShape, positionOffset)) {
     return Status::Failure;
   }
+  const SizeType numDimensions = this->getNumDimensions();
 
   // Ensure that we have enough space to accommodate new data. A scalar
   // dataset has no dimensions: the write replaces its value.
@@ -215,7 +249,7 @@ Status HDF5RecordingData::prepareWrite(const SizeArray& dataShape,
   bool needsExtend = false;
   for (SizeType i = 0; i < numDimensions; ++i) {
     offset[i] = static_cast<hsize_t>(positionOffset[i]);
-    count[i] = dataShape[i] == 0 ? 1 : static_cast<hsize_t>(dataShape[i]);
+    count[i] = static_cast<hsize_t>(dataShape[i]);
     const hsize_t end = static_cast<hsize_t>(dataShape[i]) + offset[i];
     dims[i] = std::max(static_cast<hsize_t>(m_shape[i]), end);
     needsExtend = needsExtend || end > m_shape[i];

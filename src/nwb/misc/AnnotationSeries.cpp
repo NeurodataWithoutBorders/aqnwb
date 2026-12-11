@@ -1,3 +1,5 @@
+#include <iostream>
+
 #include "nwb/misc/AnnotationSeries.hpp"
 
 #include "Utils.hpp"
@@ -41,6 +43,16 @@ Status AnnotationSeries::writeAnnotation(
     const void* timestampsInput,
     const void* controlInput)
 {
+  // Check the data before writing the timestamps, so that the timestamps are
+  // not written if the data cannot be written
+  if (dataInput.size() != numSamples) {
+    std::cerr << "AnnotationSeries::writeAnnotation: the number of annotations "
+                 "("
+              << dataInput.size() << ") does not match numSamples ("
+              << numSamples << ")" << std::endl;
+    return Status::Failure;
+  }
+
   SizeArray dataShape = {numSamples};
   SizeArray positionOffset = {this->m_samplesRecorded};
 

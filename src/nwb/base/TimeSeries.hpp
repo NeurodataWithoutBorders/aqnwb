@@ -61,6 +61,14 @@ public:
 
   /**
    * @brief Writes a timeseries data block to the file.
+   *
+   * If the shape and position of the data block do not match the dimensions
+   * of the data (see BaseRecordingData::isValidSelection), nothing is written
+   * and the function returns Status::Failure. A data block with a dimension
+   * of length 0 (see BaseRecordingData::isEmptySelection) holds no data:
+   * nothing is written, including no timestamps and control, and the
+   * function returns Status::Success.
+   *
    * @param dataShape The size of the data block.
    * @param positionOffset The position of the data block to write to.
    * @param dataInput A pointer to the data block.

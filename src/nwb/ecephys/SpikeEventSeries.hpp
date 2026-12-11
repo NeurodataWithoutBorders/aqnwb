@@ -79,6 +79,8 @@ public:
    * @param dataInput The data of the event
    * @param timestampsInput The timestamps of the event
    * @param controlInput A pointer to the control block data (optional)
+   * @return The status of the write operation. Status::Failure if numSamples
+   * or numChannels is 0, in which case nothing is written.
    */
   Status writeSpike(const SizeType& numSamples,
                     const SizeType& numChannels,

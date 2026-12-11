@@ -249,6 +249,20 @@ Status TimeSeries::writeData(const SizeArray& dataShape,
                              const void* timestampsInput,
                              const void* controlInput)
 {
+  // Check the selection of the data before writing the timestamps and
+  // control, so that they stay in sync with the data. An invalid selection
+  // fails, and an empty selection holds no data, so nothing is written.
+  auto dataRecorder = this->recordData();
+  if (!dataRecorder->isValidSelection(dataShape, positionOffset)) {
+    std::cerr << "TimeSeries::writeData: the shape and position of the data "
+                 "block do not match the dimensions of the data"
+              << std::endl;
+    return Status::Failure;
+  }
+  if (IO::BaseRecordingData::isEmptySelection(dataShape)) {
+    return Status::Success;
+  }
+
   // Write timestamps if they exist
   Status tsStatus = Status::Success;
   if (timestampsInput != nullptr) {
@@ -263,7 +277,6 @@ Status TimeSeries::writeData(const SizeArray& dataShape,
   }
 
   // Write the data
-  auto dataRecorder = this->recordData();
   Status dataStatus = dataRecorder->writeDataBlock(
       dataShape, positionOffset, this->m_dataType, dataInput);
 
