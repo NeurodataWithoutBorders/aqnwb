@@ -84,9 +84,9 @@ TEST_CASE("writeContinuousData", "[recording]")
         const auto& channelVector = mockRecordingArrays[i];
         for (const auto& channel : channelVector) {
           // copy data into buffer
-          std::copy(mockData[channel.getGlobalIndex()].begin()
+          std::copy(mockData[channel.getGlobalId()].begin()
                         + static_cast<std::ptrdiff_t>(samplesRecorded),
-                    mockData[channel.getGlobalIndex()].begin()
+                    mockData[channel.getGlobalId()].begin()
                         + static_cast<std::ptrdiff_t>(samplesRecorded
                                                       + samplesToWrite),
                     dataBuffer.begin());

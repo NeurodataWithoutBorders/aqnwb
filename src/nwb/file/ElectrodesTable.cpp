@@ -104,7 +104,7 @@ void ElectrodesTable::addElectrodes(const std::vector<Channel>& channelsInput)
     m_groupReferences.push_back(
         AQNWB::mergePaths(m_groupPathBase, ch.getGroupName()));
     m_groupNames.push_back(ch.getGroupName());
-    m_electrodeNumbers.push_back(static_cast<int>(ch.getGlobalIndex()));
+    m_electrodeIds.push_back(static_cast<int>(ch.getGlobalId()));
     m_locationNames.push_back("unknown");
   }
 }
@@ -113,10 +113,10 @@ Status ElectrodesTable::finalize()
 {
   Status status = Status::Success;
   // Check if new values have been added for the columns and update them
-  // Updated electrode numbers
-  if (m_electrodeNumbers.size() > 0) {
-    Status rowIdStatus = setRowIDs(m_electrodeNumbers);
-    m_electrodeNumbers.clear();  // clear after writing
+  // Write the global ids of the added electrodes as the ids of the rows
+  if (m_electrodeIds.size() > 0) {
+    Status rowIdStatus = setRowIDs(m_electrodeIds);
+    m_electrodeIds.clear();  // clear after writing
     status = status && rowIdStatus;
   }
   // Add the location names

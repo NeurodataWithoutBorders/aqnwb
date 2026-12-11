@@ -13,7 +13,7 @@ TEST_CASE("Test Channel Construction and Basic Operations", "[channel]")
     REQUIRE(ch.getGroupName() == "test_group");
     REQUIRE(ch.getGroupIndex() == 1);
     REQUIRE(ch.getLocalIndex() == 2);
-    REQUIRE(ch.getGlobalIndex() == 3);
+    REQUIRE(ch.getGlobalId() == 3);
     REQUIRE(ch.getConversion()
             == Catch::Approx(0.05e-6f).epsilon(
                 0.001));  // bitVolts/conversion = 0.05/1e6
@@ -45,7 +45,7 @@ TEST_CASE("Test Channel Construction and Basic Operations", "[channel]")
     REQUIRE(ch.getGroupName() == "test_group");
     REQUIRE(ch.getGroupIndex() == 1);
     REQUIRE(ch.getLocalIndex() == 2);
-    REQUIRE(ch.getGlobalIndex() == 3);
+    REQUIRE(ch.getGlobalId() == 3);
     REQUIRE(ch.getConversion() == Catch::Approx(0.1f / 2e6f).epsilon(0.001));
     REQUIRE(ch.getSamplingRate() == Catch::Approx(44100.f).epsilon(0.001));
     REQUIRE(ch.getBitVolts() == Catch::Approx(0.1f).epsilon(0.001));
@@ -103,7 +103,7 @@ TEST_CASE("Test Channel Copy and Move Operations", "[channel]")
     REQUIRE(copy.getGroupName() == original.getGroupName());
     REQUIRE(copy.getGroupIndex() == original.getGroupIndex());
     REQUIRE(copy.getLocalIndex() == original.getLocalIndex());
-    REQUIRE(copy.getGlobalIndex() == original.getGlobalIndex());
+    REQUIRE(copy.getGlobalId() == original.getGlobalId());
     REQUIRE(copy.getConversion()
             == Catch::Approx(original.getConversion()).epsilon(0.001));
     REQUIRE(copy.getSamplingRate()
@@ -130,7 +130,7 @@ TEST_CASE("Test Channel Copy and Move Operations", "[channel]")
     // cppcheck-suppress knownConditionTrueFalse
     REQUIRE(copy.getLocalIndex() == original.getLocalIndex());
     // cppcheck-suppress knownConditionTrueFalse
-    REQUIRE(copy.getGlobalIndex() == original.getGlobalIndex());
+    REQUIRE(copy.getGlobalId() == original.getGlobalId());
     REQUIRE(copy.getConversion()
             == Catch::Approx(original.getConversion()).epsilon(0.001));
     REQUIRE(copy.getSamplingRate()
@@ -153,7 +153,7 @@ TEST_CASE("Test Channel Copy and Move Operations", "[channel]")
     REQUIRE(moved.getGroupName() == original.getGroupName());
     REQUIRE(moved.getGroupIndex() == original.getGroupIndex());
     REQUIRE(moved.getLocalIndex() == original.getLocalIndex());
-    REQUIRE(moved.getGlobalIndex() == original.getGlobalIndex());
+    REQUIRE(moved.getGlobalId() == original.getGlobalId());
     REQUIRE(moved.getConversion()
             == Catch::Approx(original.getConversion()).epsilon(0.001));
     REQUIRE(moved.getSamplingRate()
@@ -176,7 +176,7 @@ TEST_CASE("Test Channel Copy and Move Operations", "[channel]")
     REQUIRE(moved.getGroupName() == original.getGroupName());
     REQUIRE(moved.getGroupIndex() == original.getGroupIndex());
     REQUIRE(moved.getLocalIndex() == original.getLocalIndex());
-    REQUIRE(moved.getGlobalIndex() == original.getGlobalIndex());
+    REQUIRE(moved.getGlobalId() == original.getGlobalId());
     REQUIRE(moved.getConversion()
             == Catch::Approx(original.getConversion()).epsilon(0.001));
     REQUIRE(moved.getSamplingRate()

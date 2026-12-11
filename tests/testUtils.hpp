@@ -79,7 +79,7 @@ inline std::vector<Types::ChannelVector> getMockChannelArrays(
                  groupName + std::to_string(i),
                  i,
                  j,
-                 i * numArrays + j);
+                 i * numChannels + j);
       chGroup.push_back(ch);
     }
     arrays[i] = chGroup;
