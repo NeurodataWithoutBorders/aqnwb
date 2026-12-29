@@ -135,7 +135,7 @@ TEST_CASE("Subject", "[file]")
     io->close();
   }
 
-  SECTION("rejects invalid date of birth without writing it")
+  SECTION("rejects invalid date of birth without writing anything")
   {
     const std::string filename = getTestFilePath("subject_invalid_dob.h5");
     auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
@@ -143,12 +143,43 @@ TEST_CASE("Subject", "[file]")
     io->createGroup("/general");
 
     NWB::Subject::SubjectSpec subjectSpec;
+    subjectSpec.age = "P90D";
     subjectSpec.dateOfBirth = "January 15, 2024";
     auto subject = NWB::Subject::create("/general/subject", io);
 
     REQUIRE(subject->initialize(subjectSpec) == Status::Failure);
     REQUIRE_FALSE(subject->readDateOfBirth()->exists());
-    REQUIRE_FALSE(io->objectExists("/general/subject/date_of_birth"));
+    REQUIRE_FALSE(io->objectExists("/general/subject"));
+
+    io->close();
+  }
+
+  SECTION("NWBFile initialization can be retried after an invalid spec")
+  {
+    const std::string filename = getTestFilePath("nwbfile_subject_retry.nwb");
+    auto io = std::make_shared<IO::HDF5::HDF5IO>(filename);
+    io->open();
+
+    NWB::Subject::SubjectSpec subjectSpec;
+    subjectSpec.subjectId = "subject-001";
+    subjectSpec.dateOfBirth = "January 15, 2024";
+    auto nwbFile = NWB::NWBFile::create(io);
+    REQUIRE(nwbFile->initialize(
+                generateUuid(), "Subject retry test", "", "", "", subjectSpec)
+            == Status::Failure);
+
+    subjectSpec.dateOfBirth = "2024-01-15T00:00:00.000000+00:00";
+    subjectSpec.species = "Mus musculus";
+    REQUIRE(nwbFile->initialize(
+                generateUuid(), "Subject retry test", "", "", "", subjectSpec)
+            == Status::Success);
+    auto subject = NWB::Subject::create(io);
+    REQUIRE(subject->readSubjectId()->values().data
+            == std::vector<std::string> {"subject-001"});
+    REQUIRE(subject->readDateOfBirth()->values().data
+            == std::vector<std::string> {"2024-01-15T00:00:00.000000+00:00"});
+    REQUIRE(subject->readSpecies()->values().data
+            == std::vector<std::string> {"Mus musculus"});
 
     io->close();
   }
