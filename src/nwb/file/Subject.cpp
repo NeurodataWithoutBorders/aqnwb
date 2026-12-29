@@ -43,6 +43,13 @@ Status Subject::initialize(const SubjectSpec& subjectSpec)
   if (!ioPtr->canModifyObjects()) {
     return Status::Failure;
   }
+  if (subjectSpec.dateOfBirth.has_value()
+      && !isISO8601Date(subjectSpec.dateOfBirth.value()))
+  {
+    std::cerr << "Subject::initialize date_of_birth is not in ISO8601 format: "
+              << subjectSpec.dateOfBirth.value() << std::endl;
+    return Status::Failure;
+  }
 
   // Call parent initialize method.
   Status initStatus = Status::Success;
@@ -70,18 +77,12 @@ Status Subject::initialize(const SubjectSpec& subjectSpec)
 
   // Initialize date_of_birth dataset if date_of_birth is provided
   if (subjectSpec.dateOfBirth.has_value()) {
-    if (isISO8601Date(subjectSpec.dateOfBirth.value()) == false) {
-      std::cerr << "Warning: date_of_birth is not in ISO8601 format: "
-                << subjectSpec.dateOfBirth.value() << std::endl;
-      initStatus = Status::Failure;
-    } else {
-      Status dobStatus =
-          ioPtr->createStringDataSet(mergePaths(this->m_path, "date_of_birth"),
-                                     subjectSpec.dateOfBirth.value());
-      initStatus = initStatus && dobStatus;
-      if (dobStatus != Status::Success) {
-        std::cerr << "Failed to create date_of_birth dataset." << std::endl;
-      }
+    Status dobStatus =
+        ioPtr->createStringDataSet(mergePaths(this->m_path, "date_of_birth"),
+                                   subjectSpec.dateOfBirth.value());
+    initStatus = initStatus && dobStatus;
+    if (dobStatus != Status::Success) {
+      std::cerr << "Failed to create date_of_birth dataset." << std::endl;
     }
   }
   // Initialize description dataset if description is provided
