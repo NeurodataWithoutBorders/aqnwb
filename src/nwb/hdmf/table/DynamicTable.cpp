@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 #include <variant>
@@ -640,6 +641,15 @@ Status DynamicTable::addRows(const std::vector<AQNWB::Types::RowData>& rows,
                   // signed integers as well, in case we are appending to an
                   // existing non-strict dataset.
                   if constexpr (std::is_integral_v<ValType>) {
+                    if (newIndex > static_cast<uint64_t>(
+                            std::numeric_limits<ValType>::max()))
+                    {
+                      std::cerr << "DynamicTable::addRows: index " << newIndex
+                                << " does not fit in the data type of "
+                                   "VectorIndex '"
+                                << col.name << "'." << std::endl;
+                      return Status::Failure;
+                    }
                     vec.push_back(static_cast<ValType>(newIndex));
                     return Status::Success;
                   } else {
