@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <limits>
 
 #include "nwb/hdmf/table/VectorIndex.hpp"
 
@@ -466,6 +467,43 @@ Status VectorIndex::initializeAppendState()
   return readStatus;
 }
 
+namespace
+{
+uint64_t getMaxIndex(const BaseDataType& dataType)
+{
+  switch (dataType.type) {
+    case BaseDataType::Type::T_U8:
+      return std::numeric_limits<uint8_t>::max();
+    case BaseDataType::Type::T_U16:
+      return std::numeric_limits<uint16_t>::max();
+    case BaseDataType::Type::T_U32:
+      return std::numeric_limits<uint32_t>::max();
+    default:
+      return std::numeric_limits<uint64_t>::max();
+  }
+}
+
+uint64_t getNumElements(const AQNWB::Types::CellValue& cellValue)
+{
+  const auto* vectorVariant =
+      std::get_if<AQNWB::Types::VectorDataVariant>(&cellValue.value);
+  if (!vectorVariant) {
+    return 1;
+  }
+  return std::visit(
+      [](const auto& values) -> uint64_t
+      {
+        using T = std::decay_t<decltype(values)>;
+        if constexpr (std::is_same_v<T, std::monostate>) {
+          return 0;
+        } else {
+          return values.size();
+        }
+      },
+      *vectorVariant);
+}
+}  // namespace
+
 Status VectorIndex::appendData(const AQNWB::Types::CellValue& targetValues,
                                size_t& elementsAppended)
 {
@@ -484,6 +522,14 @@ Status VectorIndex::appendData(const AQNWB::Types::CellValue& targetValues,
   }
 
   elementsAppended = 0;
+  const uint64_t maxIndex = getMaxIndex(m_dataType);
+  if (getNumElements(targetValues) > maxIndex - m_currentIndex) {
+    std::cerr << "VectorIndex::appendData: the new index does not fit in the "
+                 "data type of "
+              << m_path << " (maximum " << maxIndex << ")." << std::endl;
+    return Status::Failure;
+  }
+
   Status appendStatus = target->appendData(targetValues, elementsAppended);
   if (appendStatus != Status::Success) {
     return appendStatus;

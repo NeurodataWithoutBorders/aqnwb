@@ -1125,6 +1125,49 @@ TEST_CASE("DynamicTable", "[table]")
     testBadIndexInit(IO::BaseDataType::V_STR, "V_STR");
   }
 
+  SECTION("test addRows fails if a ragged index does not fit in its data type")
+  {
+    std::string path = getTestFilePath("testDynamicTableIndexOverflow.h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    auto table = NWB::DynamicTable::create(tablePath, io);
+    std::vector<NWB::DynamicTable::DataSpecPtr> specs;
+    specs.push_back(NWB::ElementIdentifiers::createDataSpec(
+        "id", IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10})));
+    REQUIRE(table->initialize("Table with ragged array", specs)
+            == Status::Success);
+
+    auto targetCol =
+        NWB::VectorData::create(mergePaths(tablePath, "ragged_data"), io);
+    targetCol->initialize(
+        IO::ArrayDataSetConfig(IO::BaseDataType::I32, {0}, {10}),
+        "Target data for ragged array");
+    REQUIRE(table->addColumn(targetCol) == Status::Success);
+    auto indexCol = NWB::VectorIndex::create(
+        mergePaths(tablePath, "ragged_data_index"), io);
+    indexCol->initialize(
+        IO::ArrayDataSetConfig(IO::BaseDataType::U8, {0}, {10}),
+        "Index for ragged array",
+        targetCol->getPath());
+    REQUIRE(table->addColumn(indexCol) == Status::Success);
+
+    REQUIRE(table->addRow({{"ragged_data", std::vector<int>(200, 1)}})
+            == Status::Success);
+    REQUIRE(table->addRow({{"ragged_data", std::vector<int>(100, 2)}})
+            == Status::Failure);
+    REQUIRE(table->getNumberOfRows() == 1);
+    REQUIRE(targetCol->readData()->getShape()[0] == 200);
+    REQUIRE(indexCol->readData()->getShape()[0] == 1);
+
+    REQUIRE(table->addRow({{"ragged_data", std::vector<int>(55, 3)}})
+            == Status::Success);
+    REQUIRE(indexCol->readData<uint8_t>()->values().data
+            == std::vector<uint8_t> {200, 255});
+
+    io->close();
+  }
+
   SECTION("test readRows")
   {
     std::string path = getTestFilePath("testDynamicTableReadRows.h5");

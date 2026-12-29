@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include "Types.hpp"
 #include "io/BaseIO.hpp"
@@ -418,6 +419,47 @@ TEST_CASE("VectorIndex", "[table]")
         io->close();
       }
     }
+  }
+
+  SECTION("appendData fails if the index does not fit in its data type")
+  {
+    const auto [type, maxIndex] =
+        GENERATE(std::make_pair(BaseDataType::Type::T_U8, 255),
+                 std::make_pair(BaseDataType::Type::T_U16, 65535));
+    const std::string path =
+        getTestFilePath("testVectorIndexOverflow_"
+                        + std::to_string(static_cast<int>(type)) + ".h5");
+    std::shared_ptr<BaseIO> io = createIO("HDF5", path);
+    io->open();
+
+    auto target = NWB::VectorData::create("/target", io);
+    target->initialize(IO::ArrayDataSetConfig(BaseDataType::I32, {0}, {10}),
+                       "Target");
+    auto vectorIndex = NWB::VectorIndex::create("/index", io);
+    vectorIndex->initialize(
+        IO::ArrayDataSetConfig(BaseDataType(type), {0}, {10}),
+        "Index",
+        "/target");
+
+    const std::vector<int> first(static_cast<size_t>(maxIndex) - 1, 1);
+    const std::vector<int> tooMany = {2, 3};
+    const std::vector<int> last = {4};
+    size_t elementsAppended = 0;
+    REQUIRE(vectorIndex->appendData(first, elementsAppended)
+            == Status::Success);
+    REQUIRE(vectorIndex->appendData(tooMany, elementsAppended)
+            == Status::Failure);
+    REQUIRE(elementsAppended == 0);
+    REQUIRE(target->readData()->getShape()[0] == first.size());
+    REQUIRE(vectorIndex->readData()->getShape()[0] == 1);
+
+    REQUIRE(vectorIndex->appendData(last, elementsAppended) == Status::Success);
+    auto cells = vectorIndex->readIndexedCellValues();
+    REQUIRE(cells.size() == 2);
+    REQUIRE(cells[0].get<std::vector<int>>() == first);
+    REQUIRE(cells[1].get<std::vector<int>>() == last);
+
+    io->close();
   }
 
   SECTION("Uninitialized VectorIndex")
