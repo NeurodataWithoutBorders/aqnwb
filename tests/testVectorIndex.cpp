@@ -277,6 +277,12 @@ TEST_CASE("VectorIndex", "[table]")
     REQUIRE(sliceCells[0].get<std::vector<float>>() == vec2);
     REQUIRE(sliceCells[1].get<std::vector<float>>() == vec3);
 
+    // Read from start until the end
+    auto lastCells = vectorIndex->readIndexedCellValues(2);
+    REQUIRE(lastCells.size() == 2);
+    REQUIRE(lastCells[0].get<std::vector<float>>() == vec3);
+    REQUIRE(lastCells[1].get<std::vector<float>>() == vec4);
+
     // Read out of bounds
     REQUIRE_THROWS(vectorIndex->readIndexedCellValues(10, 2));
 

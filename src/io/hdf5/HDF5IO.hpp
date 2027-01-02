@@ -228,8 +228,10 @@ public:
    * @brief Reads a dataset or attribute and determines the data type.
    *
    * @param dataPath The path to the dataset or attribute within the file.
-   * @param start The starting indices for the slice (optional).
+   * @param start The starting indices for the slice (optional). If empty, the
+   *              slice starts at the beginning of each dimension.
    * @param count The number of elements to read for each dimension (optional).
+   *              If empty, the slice extends to the end of each dimension.
    * @param stride The stride for each dimension (optional).
    * @param block The block size for each dimension (optional).
    *

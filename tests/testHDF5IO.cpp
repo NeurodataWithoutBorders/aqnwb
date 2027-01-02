@@ -2361,6 +2361,40 @@ TEST_CASE("HDF5IO; read dataset subset", "[hdf5io]")
       REQUIRE(readDataTyped.data == expectedData);
     }
 
+    // Reads the selection and checks the shape and the values
+    auto requireSelection = [&](const SizeArray& start,
+                                const SizeArray& count,
+                                const SizeArray& stride,
+                                const SizeArray& block,
+                                const SizeArray& expectedShape,
+                                const std::vector<int32_t>& expectedData)
+    {
+      auto readData =
+          hdf5io->readDataset(dataPath, start, count, stride, block);
+      REQUIRE(readData.shape == expectedShape);
+      REQUIRE(DataBlock<int32_t>::fromGeneric(readData).data == expectedData);
+    };
+
+    // Test case 6: Without count, read until the end of each dimension
+    requireSelection({1, 1}, {}, {}, {}, {2, 2}, {5, 6, 8, 9});
+    requireSelection({1, 0}, {}, {2, 2}, {}, {1, 2}, {4, 6});
+    requireSelection({0, 0}, {}, {3, 3}, {2, 2}, {2, 2}, {1, 2, 4, 5});
+    requireSelection({3, 0}, {}, {}, {}, {0, 3}, {});
+
+    // Test case 7: Without start, read from the beginning of each dimension
+    requireSelection({}, {1, 2}, {}, {}, {1, 2}, {1, 2});
+    requireSelection({}, {}, {2, 2}, {}, {2, 2}, {1, 3, 7, 9});
+
+    // Test case 8: Invalid selections
+    REQUIRE_THROWS_AS(hdf5io->readDataset(dataPath, {4, 0}),
+                      std::runtime_error);
+    REQUIRE_THROWS_AS(hdf5io->readDataset(dataPath, {0}, {2}),
+                      std::invalid_argument);
+    REQUIRE_THROWS_AS(hdf5io->readDataset(dataPath, {0, 0}, {2, 2}, {1}),
+                      std::invalid_argument);
+    REQUIRE_THROWS_AS(hdf5io->readDataset(dataPath, {0, 0}, {}, {0, 1}),
+                      std::invalid_argument);
+
     hdf5io->close();
   }
 }
