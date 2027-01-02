@@ -735,8 +735,10 @@ public:
    * specific type via DataBlock::fromGeneric.
    *
    * @param dataPath The path to the dataset within the file.
-   * @param start The starting indices for the slice (optional).
+   * @param start The starting indices for the slice (optional). If empty, the
+   *              slice starts at the beginning of each dimension.
    * @param count The number of elements to read for each dimension (optional).
+   *              If empty, the slice extends to the end of each dimension.
    * @param stride The stride for each dimension (optional).
    * @param block The block size for each dimension (optional).
    *

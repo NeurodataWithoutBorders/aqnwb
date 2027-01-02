@@ -873,12 +873,34 @@ AQNWB::IO::DataBlockGeneric HDF5IO::readDataset(const std::string& dataPath,
 
   // Create a memory dataspace for the slice
   H5::DataSpace memspace;
-  if (!start.empty() && !count.empty()) {
+  if (!start.empty() || !count.empty() || !stride.empty() || !block.empty()) {
+    for (const SizeArray* selection : {&start, &count, &stride, &block}) {
+      if (!selection->empty() && selection->size() != rank) {
+        throw std::invalid_argument(
+            "HDF5IO::readDataset: start, count, stride and block must have one "
+            "element per dimension of the dataset.");
+      }
+    }
+
     std::vector<hsize_t> offset(rank);
     std::vector<hsize_t> block_count(rank);
     for (SizeType i = 0; i < rank; ++i) {
-      offset[i] = start[i];
-      block_count[i] = count[i];
+      // Without start, read from the beginning of the dimension
+      offset[i] = start.empty() ? 0 : start[i];
+      if (!count.empty()) {
+        block_count[i] = count[i];
+      } else if (offset[i] <= dims[i]) {
+        // Without count, read all blocks that fit before the end
+        const hsize_t blockSize = block.empty() ? 1 : block_hsize[i];
+        const hsize_t step = stride.empty() ? 1 : stride_hsize[i];
+        if (blockSize == 0 || step == 0) {
+          throw std::invalid_argument(
+              "HDF5IO::readDataset: stride and block must not be 0.");
+        }
+        const hsize_t available = dims[i] - offset[i];
+        block_count[i] =
+            available < blockSize ? 0 : (available - blockSize) / step + 1;
+      }
       // Check that the offset and block count are within the dimensions
       if (offset[i] + block_count[i] > dims[i]) {
         throw std::runtime_error(
