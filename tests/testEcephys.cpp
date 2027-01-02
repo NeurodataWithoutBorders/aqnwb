@@ -550,6 +550,29 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
       double timestamp = mockTimestamps[e];
       ses->writeSpike(numSamples, numChannels, mockData[e].data(), &timestamp);
     }
+
+    // an event with a different number of channels than the data fails and
+    // writes nothing
+    double timestamp = 100.0;
+    std::vector<float> otherEvent(numSamples * (numChannels + 1), 1.0f);
+    for (SizeType otherNumChannels :
+         {SizeType {1}, numChannels - 1, numChannels + 1})
+    {
+      REQUIRE(ses->writeSpike(
+                  numSamples, otherNumChannels, otherEvent.data(), &timestamp)
+              == Status::Failure);
+      REQUIRE(ses->readTimestamps()->getShape() == SizeArray {numEvents});
+      REQUIRE(ses->readData()->getShape()
+              == SizeArray {numEvents, numChannels, numSamples});
+    }
+
+    // the next event is written directly after the last one
+    REQUIRE(
+        ses->writeSpike(numSamples, numChannels, otherEvent.data(), &timestamp)
+        == Status::Success);
+    REQUIRE(ses->readData()->getShape()
+            == SizeArray {numEvents + 1, numChannels, numSamples});
+    numEvents += 1;
     io->close();
 
     // Read data back from file
@@ -623,6 +646,11 @@ TEST_CASE("SpikeEventSeries", "[ecephys]")
     REQUIRE(ses->writeSpike(0, 1, mockData[0].data(), &timestamp)
             == Status::Failure);
     REQUIRE(ses->writeSpike(numSamples, 0, mockData[0].data(), &timestamp)
+            == Status::Failure);
+
+    // an event with more than the one channel of the data fails too
+    std::vector<float> otherEvent(numSamples * 2, 1.0f);
+    REQUIRE(ses->writeSpike(numSamples, 2, otherEvent.data(), &timestamp)
             == Status::Failure);
     REQUIRE(ses->readTimestamps()->getShape() == SizeArray {numEvents});
     REQUIRE(ses->readData()->getShape() == SizeArray {numEvents, numSamples});

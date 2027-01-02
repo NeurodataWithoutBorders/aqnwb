@@ -53,6 +53,21 @@ Status SpikeEventSeries::writeSpike(const SizeType& numSamples,
     return Status::Failure;
   }
 
+  // The data is events x samples for one channel and events x channels x
+  // samples for several. Fewer channels would leave the others at the fill
+  // value. More channels would extend the dataset, or fail after the timestamp
+  // is written if the dataset cannot be extended.
+  auto dataRecorder = this->recordData();
+  const SizeArray& recordedShape = dataRecorder->getShape();
+  const SizeType expectedChannels =
+      recordedShape.size() == 3 ? recordedShape[1] : 1;
+  if (numChannels != expectedChannels) {
+    std::cerr << "SpikeEventSeries::writeSpike: numChannels (" << numChannels
+              << ") does not match the number of channels of the data ("
+              << expectedChannels << ")." << std::endl;
+    return Status::Failure;
+  }
+
   // get offsets and datashape
   SizeArray dataShape;
   SizeArray positionOffset;
