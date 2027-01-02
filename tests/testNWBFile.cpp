@@ -935,10 +935,16 @@ TEST_CASE("createMultipleEcephysDatasets", "[nwb]")
   auto ses1 = std::dynamic_pointer_cast<NWB::SpikeEventSeries>(
       recordingObjects->getRecordingObject(containerIndices[3]));
   for (SizeType i = 0; i < numEvents; ++i) {
-    ses0->writeSpike(
-        numSamples, mockArrays.size(), mockData.data(), &mockTimestamps[i]);
-    ses1->writeSpike(
-        numSamples, mockArrays.size(), mockData.data(), &mockTimestamps[i]);
+    REQUIRE(ses0->writeSpike(numSamples,
+                             mockArrays[0].size(),
+                             mockData.data(),
+                             &mockTimestamps[i])
+            == Status::Success);
+    REQUIRE(ses1->writeSpike(numSamples,
+                             mockArrays[1].size(),
+                             mockData.data(),
+                             &mockTimestamps[i])
+            == Status::Success);
   }
 
   io->stopRecording();

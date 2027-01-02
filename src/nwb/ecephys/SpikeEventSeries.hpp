@@ -75,12 +75,14 @@ public:
    * 0.
    *
    * @param numSamples The number of samples in the event
-   * @param numChannels The number of channels in the event
+   * @param numChannels The number of channels in the event. Must match the
+   * number of channels of the data.
    * @param dataInput The data of the event
    * @param timestampsInput The timestamps of the event
    * @param controlInput A pointer to the control block data (optional)
    * @return The status of the write operation. Status::Failure if numSamples
-   * or numChannels is 0, in which case nothing is written.
+   * or numChannels is 0 or numChannels does not match the data, in which case
+   * nothing is written.
    */
   Status writeSpike(const SizeType& numSamples,
                     const SizeType& numChannels,
